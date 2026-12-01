@@ -719,7 +719,7 @@ cleanup:
   turbo_runtime_json_destroy(arguments);
   free(tool_copy);
   free(step_copy);
-  data_bind_record_free(record);
+  data_bind_object_free(record);
   data_bind_free(codec);
   return status;
 }

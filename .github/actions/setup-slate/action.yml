@@ -19,6 +19,16 @@ runs:
         ref: v0.1.9
         path: build/ci-infrastructure/vcpkg-cache
         persist-credentials: false
+    - if: runner.os == 'Windows'
+      shell: bash
+      run: python build/ci-infrastructure/vcpkg-cache/scripts/windows_pkgconf.py
+    - if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        # Slate resolves the native executable by its upstream name.
+        $bin = Split-Path -Parent $env:PKG_CONFIG
+        Copy-Item -LiteralPath $env:PKG_CONFIG -Destination (Join-Path $bin pkgconf.exe)
+        $bin >> $env:GITHUB_PATH
     - if: runner.os == 'macOS'
       shell: bash
       run: |

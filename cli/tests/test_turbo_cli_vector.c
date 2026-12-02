@@ -1,3 +1,6 @@
+#if defined(__linux__) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include "tinytest.h"
 #include "turbo_cli.h"
 #include "turbo_cli_vector.h"

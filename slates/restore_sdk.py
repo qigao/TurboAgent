@@ -88,6 +88,13 @@ def consumer_packages(destination, specs):
                 usage = pkg["public"]
                 items = [canonical(item, key) for item in usage.get(key, [])]
                 usage[key] = list(dict.fromkeys(items)) if key != "libs" else items
+            if pkg.get("os") == "macos":
+                # Slate deduplicates flags. Keep each framework and its operand together.
+                flags = iter(usage.get("linkFlags", []))
+                usage["linkFlags"] = [
+                    "-Wl,-framework," + next(flags) if flag == "-framework" else flag
+                    for flag in flags
+                ]
             runtime = []
             for item in pkg.get("runtimeBins", []):
                 file = (path.parent / item).resolve()

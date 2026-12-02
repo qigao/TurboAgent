@@ -1,3 +1,6 @@
+#if defined(__linux__) && !defined(_XOPEN_SOURCE)
+#define _XOPEN_SOURCE 700
+#endif
 #include "turbo_cli.h"
 #include "turbo_cli_approval.h"
 #include "turbo_cli_storage.h"

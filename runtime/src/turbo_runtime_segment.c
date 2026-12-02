@@ -1,3 +1,6 @@
+#if defined(__linux__) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include "turbo_runtime_segment.h"
 #include "turbo_runtime_head_internal.h"
 #include "turbo_event_log.h"

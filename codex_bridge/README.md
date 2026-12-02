@@ -1,6 +1,6 @@
 # TurboAgent Codex Bridge
 
-`TurboAgent::CodexBridge` connects TurboAgent to a separately running Codex App
+`codex_bridge` connects TurboAgent to a separately running Codex App
 Server. It is a client/adapter, not a Codex-compatible replacement server.
 
 ```text
@@ -47,10 +47,8 @@ The alternatives considered were:
   and turn state owned by Codex while TurboAgent owns workflow, policy and tool
   admission. This is the selected boundary.
 
-Migration is additive: enable `ENABLE_CODEX_BRIDGE`, create one client and
-register `codex.delegate` only in policies that grant the `delegate`
-capability. Rollback consists of unregistering that tool or disabling the CMake
-option; existing Harness and tool APIs are unchanged.
+The native SDK includes `codex_bridge`. Create one client and register `codex.delegate` only in policies that grant the `delegate`
+capability. Unregister the tool to remove the bridge from the host.
 
 ## Approval boundary
 

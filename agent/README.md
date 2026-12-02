@@ -8,7 +8,7 @@ keeps a general Agent product and an [engineering task workbench](../docs/design
 as separately deliverable routes over the same native kernel. It defines shared
 ownership and independent acceptance; the proposed products add no implemented runtime or API guarantee.
 
-`TurboAgent::Agent` is the reusable Agent kernel for graph-driven LLM workflows.
+`turbo_agent` is the reusable Agent kernel for graph-driven LLM workflows.
 It composes Runtime, Provider and RuntimeTools with Agent policy and state for
 desktop, server, and embedded-friendly native builds:
 
@@ -101,7 +101,7 @@ The [Session Inbox process-crash regressions](docs/session-inbox-process-crash.m
 check durable input application separately from workflow completion and delivery,
 including a later Run that publishes a different thread head.
 
-Workspace operations belong to the optional `TurboAgent::CodingTools` target,
+Workspace operations belong to the optional `coding_tools` target,
 which provides bounded `fs.read`, `fs.list`, `fs.search`, `fs.write`, `fs.edit`
 and shell command tools. Hosts explicitly select the admitted tools **and**
 the per-Agent capability policy. `turbo_agent_policy_default()` is
@@ -113,7 +113,7 @@ resets to denied; model text/Skills never grant authority. Direct
 
 ## Long-term aim
 
-`TurboAgent::Agent` is intended to grow into a reusable agent kernel for coding
+`turbo_agent` is intended to grow into a reusable agent kernel for coding
 and operator-style hosts, closer in spirit to tools such as OpenClaw or Claude
 Code than to a one-off demo loop.
 
@@ -129,17 +129,17 @@ The target shape is:
 This module should own the reusable semantics. Concrete CLIs, shells, approval
 UX, and product-specific orchestration remain outside it.
 
-## CMake targets
+## Slate modules
 
 Runtime, Provider, Agent and Harness are always built: the repository's purpose
 is to build an agent, and these modules form its core. Optional tool backends
 retain their own switches. The LangChain compatibility target, header and wrappers have been removed;
 see [migration instructions](docs/module-separation.md#compatibility-migration-and-rollback).
 
-- `TurboAgent::Agent`: Agent policy/state, App/Session (including asynchronous Session submission), provider adapters, durable commands and inspection projections.
-- `TurboAgent::Runtime`: generic graph/checkpoint and event execution, StateGraph stores, durable records/segments and raw history; no Agent or HTTP dependency.
-- `TurboAgent::Provider`: request encoding, prompt/SSE/response conversion, and embedding helpers; no Agent or transport dependency.
-- `TurboAgent::Harness`: embedded Harness, transport-neutral Harness Server, and JSON-lines adapter.
+- `turbo_agent`: Agent policy/state, App/Session (including asynchronous Session submission), provider adapters, durable commands and inspection projections.
+- `turbo_runtime`: generic graph/checkpoint and event execution, StateGraph stores, durable records/segments and raw history; no Agent or HTTP dependency.
+- `turbo_provider`: request encoding, prompt/SSE/response conversion, and embedding helpers; no Agent or transport dependency.
+- `turbo_agent_harness`: embedded Harness, transport-neutral Harness Server, and JSON-lines adapter.
 
 The source ownership map, binary migration, and acceptance evidence are
 recorded in [module separation](docs/module-separation.md).
@@ -207,7 +207,7 @@ For the optional TurboWasm-backed runtime backend, use:
 #include "turbo_tool_runtime_wasm.h"
 ```
 
-That backend loads guest modules through `TurboWasm::Runtime`. The host supplies
+That backend loads guest modules through the TurboWasm runtime. The host supplies
 one immutable TurboWasm policy as the sole source of module-root, capability,
 memory, execution, host-call, and byte quotas. Tool descriptors and invocation
 payloads cross the guest boundary through bounded App I/O; raw guest pointers
@@ -852,7 +852,7 @@ The runtime store is intentionally separate from `turbo_agent_set_store(...)`:
 The smallest end-to-end example lives in
 `agent/examples/runtime_review_resume.c`.
 
-If you build examples through CMake, the target name is:
+The native example target is:
 
 - `runtime_review_resume`
 
@@ -868,7 +868,7 @@ That example shows:
 - `load_history_events_json_value(...)`
 - stable nullable `summary.parent_*` fields
 
-Its CMake target name is:
+Its Slate target is:
 
 - `runtime_history_inspect`
 
@@ -1311,7 +1311,7 @@ example still serves as the entrypoint for the full supervisor/orchestration/
 child-multi-agent inspect trio without turning one example into a huge remote
 round-trip stress test.
 
-Its CMake target name is:
+Its Slate target is:
 
 - `runtime_remote_inspect_helpers`
 
@@ -1591,12 +1591,7 @@ Other descriptors may still add command-routing fields such as `primary_key`,
 
 ## Link model
 
-```cmake
-target_link_libraries(my_app PRIVATE TurboAgent::Agent)
-```
-
-If you need builtin shell/file tools or engineering-agent helpers, link
-`TurboNet::Agent` instead.
+Import the installed `share/slate/turbo_agent/pkg.json` in the consumer project and add `turbo_agent` to the target’s private dependencies. Add `coding_tools` for the shell and workspace tools. See [SDK setup and installation](../BUILD.md).
 
 ## Cross-platform intent
 

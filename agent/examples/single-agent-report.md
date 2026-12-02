@@ -91,10 +91,8 @@ failure has committed a run/checkpoint.
 
 ## Build and run
 
-Use the existing SDK configure/build presets and build the configured graph normally.
-`BUILD_EXAMPLES=ON` creates `single_agent_report` through the Agent example glob.
-Native `BUILD_TESTS=ON` builds it even when examples are off, and the existing CTest
-suite runs the offline `test_single_agent_report` integration scenarios. No live model
+The native Slate `examples` and `tests` presets build `single_agent_report`.
+The latter runs the offline `test_single_agent_report` integration scenarios. No live model
 or paid request is used by those tests. For a configured Linux CI preset, for example:
 
 ```sh

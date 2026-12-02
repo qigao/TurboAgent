@@ -3,13 +3,13 @@
 **No native microphone is opened in the deterministic tests.** M2 supplies
 two explicit layers under SpeechInput's unchanged single PCM queue:
 
-1. `TurboAgent::SpeechCaptureBridge`: standalone C11 `uint8_t*` borrowed
+1. `turbo_agent_speech_capture_bridge`: standalone C11 `uint8_t*` borrowed
    capture callback adapter. It validates **exactly 640 bytes**, decodes
    little-endian signed S16 mono/16kHz/20ms into one aligned stack frame,
    then copies that frame into the existing bounded SpeechInput queue.
    There is no second buffering queue, no inference and no Provider callback
    from the capture thread.
-2. `TurboAgent::SpeechCaptureSalts`: separately opted-in, native
+2. `turbo_agent_speech_capture_salts`: separately opted-in, native
    `media` device owner. It calls the existing public
    `audio_capture_create`, `set_callback`, `start`, `stop` and
    `destroy` APIs with exact 16kHz, 1-channel, 16-bit, 20-ms format.

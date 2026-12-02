@@ -19,7 +19,7 @@ def main():
     profile.add_argument("--android", action="store_true", help="cross-link consumers for Android arm64")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="TurboAgent SDK ") as tmp:
-        workspace = Path(tmp)
+        workspace = Path(tmp).resolve()
         sdk = workspace / "relocated"
         shutil.copytree(args.prefix, sdk, symlinks=True)
         project = workspace / "consumer"
@@ -65,7 +65,7 @@ def main():
                 if "/" in item:
                     artifact = (path.parent / item).resolve()
                     if not artifact.is_relative_to(sdk) or not artifact.exists():
-                        raise ValueError(f"{path.name}: invalid SDK dependency {item}")
+                        raise ValueError(f"{pkg['name']}: {item} resolved to {artifact} in SDK {sdk}, exists={artifact.exists()}")
         config = {**tools, "env": ["LLVM_MINGW_ROOT", "ANDROID_NDK_HOME"], "defaultPreset": "consumer",
                   "presets": {"consumer": {"tests": True, "config": "release", "cStd": "c11", "cxxStd": "c++17"}},
                   "libraries": [m.as_posix() for m in manifests], "modules": ["."]}

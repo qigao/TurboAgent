@@ -4,7 +4,7 @@
 
 TurboAgent 已分别提供 App/Session、durable runtime、workflow graph、tool schema、启动诊断、事件 sink 和异步 Execution。宿主在接入时仍需自行组合这些接口，并自行处理 graph 生命周期、取消令牌、Session 运行摘要同步和单写者约束。
 
-本设计增加 `TurboAgent::Harness` 作为嵌入式宿主入口。它是薄适配层，不新增 Agent 状态、工具状态或持久化副本，也不改变既有 App/Session API。
+本设计增加 `turbo_agent_harness` 作为嵌入式宿主入口。它是薄适配层，不新增 Agent 状态、工具状态或持久化副本，也不改变既有 App/Session API。
 
 ## 候选方案
 
@@ -22,7 +22,7 @@ TurboAgent 已分别提供 App/Session、durable runtime、workflow graph、tool
 
 ## 公开边界
 
-`TurboAgent::Harness` 是拥有嵌入式适配器、Server 和 Transport 的独立动态库，公开链接 `TurboAgent::Agent`。嵌入式适配器通过 `turbo_agent_session_execution.h` 的 `turbo_agent_session_submit()` 提交操作，不再包含 Agent 私有头文件。Session 摘要同步、inbox 提交与后续轮次仍由 Agent 内部完成，错误先写入执行结果再发布终态。两者不新增状态 owner。拆分边界见 [module separation](module-separation.md)。
+`turbo_agent_harness` 是拥有嵌入式适配器、Server 和 Transport 的独立动态库，公开链接 `turbo_agent`。嵌入式适配器通过 `turbo_agent_session_execution.h` 的 `turbo_agent_session_submit()` 提交操作，不再包含 Agent 私有头文件。Session 摘要同步、inbox 提交与后续轮次仍由 Agent 内部完成，错误先写入执行结果再发布终态。两者不新增状态 owner。拆分边界见 [module separation](module-separation.md)。
 
 公开对象：
 
@@ -222,7 +222,7 @@ return rc == TURBO_OK ? EXIT_SUCCESS : EXIT_FAILURE;
 
 这是新增 ABI v1，不修改原有 App/Session/Execution 函数签名与同步行为。已有调用方无需迁移；新宿主可以逐个入口替换为 Harness。
 
-若不使用异步适配器，可直接链接 `TurboAgent::Agent` 并调用原 App/Session API。若回滚模块拆分，恢复先前完整 SDK 及匹配的宿主二进制。Runtime Store 数据格式没有变化，无需数据迁移。
+若不使用异步适配器，可直接链接 `turbo_agent` 并调用原 App/Session API。若回滚模块拆分，恢复先前完整 SDK 及匹配的宿主二进制。Runtime Store 数据格式没有变化，无需数据迁移。
 
 ## 验证范围
 
@@ -232,4 +232,4 @@ return rc == TURBO_OK ? EXIT_SUCCESS : EXIT_FAILURE;
 - cooperative cancel 与 resumable terminal summary
 - review workflow 的 resume/fork command 语义
 - deadline 传播
-- Execution、App、Session 相邻回归与完整 CTest
+- Execution、App、Session 相邻回归与完整 Slate 测试套件

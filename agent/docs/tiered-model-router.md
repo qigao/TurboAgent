@@ -331,7 +331,7 @@ partial queue rejection, Provider failure with sibling cancellation, unresolved 
 proposals, one-time collection, quiescent generation invalidation, heartbeat/deadline
 gates, retained live ownership, oversized text and the escaped serialized limit across
 sixteen individually valid worker outputs. Existing Router and tool-loop regressions
-remain enabled through the unchanged native CMake/CTest presets.
+run with the native Slate test presets.
 
 ## One application over these primitives
 

@@ -616,24 +616,23 @@ after successful execution and failed result persistence to check that side
 effects are not repeated. These are process/storage tests, not power-loss or
 physical-device durability tests.
 
-The storage CTest budget covers the entire suite: 90s on Windows and 30s on
-other hosts; each storage child process retains its 5s deadline. In [CI #1004](https://github.com/qigao/TurboAgent/actions/runs/39765105887),
+Slate gives the full storage test suite 90 seconds; each storage child process retains its 5s deadline. In [CI #1004](https://github.com/qigao/TurboAgent/actions/runs/39765105887),
 Windows completed all 46 cases/1046 assertions in 29.68s. Five fresh-process
 repetitions on the same runner completed in 21.67–28.05s, with case-body progress
 throughout. The old 30s total budget left only 0.32s at the observed full-suite
 duration. The 90s Windows allowance is bounded and preserves every assertion,
 SQLite FULL synchronization and cleanup checks; it is not a per-operation limit.
 
-Ordinary CI runs the full storage CTest once. Manual `TurboAgent CI` acceptance
-also records five serial repetitions, verbose case times, CTest/JUnit logs,
-wrapper wall times, runner/toolchain context and SDK asset digests in artifact
+Ordinary CI runs the full storage suite once. Manual `TurboAgent CI` acceptance
+also records five serial repetitions, per-run logs, elapsed times, runner/toolchain
+context and SDK asset digests in artifact
 `cli-storage-timing-windows`. Investigate any new assertion failure, timeout or
 stalled case from those records (#180); the measured budget does not establish
 the exact historical runner/SQLite wait cause or prove absence of every hang.
 
 ## Optional live model verification
 
-`test_turbo_cli_live` is a separate CTest integration test. It is skipped unless
+`test_turbo_cli_live` is a separate Slate integration test. It is skipped unless
 `TURBOAGENT_LIVE_TESTS=1`; having a key in `.env` alone never enables it. It launches
 the real CLI with the repository root as its initial working directory so
 CmdParser can load that `.env`. `OPENAI_BASE_URL`, model and provider settings
@@ -698,10 +697,10 @@ It also verifies recorded `fs.read`, `fs.edit` and `shell.exec` calls in the
 persisted completed run, resolving provider wire aliases through the registry.
 Only generated fixtures are sent as task content; no repository source or
 `.env` is copied into its workspace. The CLI retains its ordinary host-shell
-capabilities. Process output is captured without printing it into CTest logs.
+capabilities. Process output is captured without printing it into the test logs.
 Each retrieval-case process is bounded to 90 seconds, each skill/workflow process
 to two minutes, and each coding repair process to three minutes. The complete
-CTest suite has a fifteen-minute deadline. Temporary files are
+Slate test has a fifteen-minute deadline. Temporary files are
 removed after the process tree stops on normal test completion or assertion
 failure; external termination of the test runner can leave the fixture behind.
 

@@ -109,7 +109,7 @@ turbo_agent_workspace_tool_capability_t required[] = {
 
 ## 迁移、回滚与验证
 
-新增 target 是 `TurboAgent::McpTools`，对已有 target 和公开行为没有默认影响。接入方先
+新增 target 是 `mcp_tools`，对已有 target 和公开行为没有默认影响。接入方先
 创建/刷新 pack，再选择单独使用其 registry，或与 WasmToolPack registry compose。回滚只需
 停止链接该 target 并移除 `mcp_tools` 子目录，不涉及数据格式迁移。
 

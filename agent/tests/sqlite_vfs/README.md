@@ -68,7 +68,7 @@ These cuts skip SQLite rollback and all destructors. They occur before the
 transaction commit point, including after database sync but before journal
 invalidation, so the interrupted transition must roll back.
 
-Before recovery, CMake copies and hashes the database/rollback-journal bytes
+Before recovery, the process driver copies and hashes the database/rollback-journal bytes
 without opening SQLite. No helper repairs the files first: the production Store
 is the first database opener after the cut. For database-write/sync cuts its VFS
 must observe actual main-file recovery writes and syncs during Store open.
@@ -137,11 +137,9 @@ checks integrity, exact prior phase/admitted fence, identities and effect counts
 
 ## Running and scope
 
-Normal native `BUILD_TESTS=ON` builds include all 58 CTests with label
-`sqlite-vfs`. `TURBOAGENT_SQLITE_VFS_CONFORMANCE=ON` builds only this fixture when
-the full test suite is disabled. The macOS SDK profile uses that option and runs
-`slate test --preset tests --label sqlite-vfs`; Linux and Windows
-run the cases as part of their full suite. Cross-compiled Android does not run
+Native Slate test presets include the 58 cases labeled `sqlite-vfs`. Linux,
+Windows and macOS run them as part of the full suite. For a focused run, use
+`slate test --preset tests --label sqlite-vfs`. Cross-compiled Android does not run
 this host-native fixture.
 The 14 recovery-restart cases also have label `sqlite-recovery-restart`.
 

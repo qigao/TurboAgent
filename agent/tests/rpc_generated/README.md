@@ -1,6 +1,6 @@
 # Generated RPC Provider conformance
 
-The native CTest `test_turboagent_typed_rpc` uses the installed `salts-idlc`,
+The native Slate test `test_turboagent_typed_rpc` uses the installed `salts-idlc`,
 DataBind MethodPlan, CHttp Client/Server and a separately loaded Provider DSO.
 It runs in the normal Linux/Windows test graph. Cross-compilation does not
 establish native execution or DLL unload acceptance.

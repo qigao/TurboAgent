@@ -1,12 +1,12 @@
 # Session Inbox process-crash recovery
 
-These native CTests exercise the real Session before-turn claim/message/event
+These native tests exercise the real Session before-turn claim/message/event
 path and SQLite Runtime Store. A fresh private directory with spaces is created
 per case. Independent processes initialize counters, exit at a selected cut,
 inspect persisted evidence, configure/recover the Inbox and reopen once more.
 Only exact C11 `_Exit(86)` satisfies the crash stage; unrelated errors, missed
 cuts and timeouts fail. Evidence is retained on failure. The custom CLI main
-follows the existing process fixture pattern; CMake only orchestrates processes.
+follows the existing process fixture pattern; the Python driver orchestrates processes.
 
 | Cut | Observed model entries | Durable owning-Run event | Raw transition | Expected recovered state |
 | --- | ---: | ---: | --- | --- |
@@ -66,5 +66,5 @@ This is not automatic workflow resumption, tool-effect reconciliation, a durable
 authority epoch, concurrent Inbox ownership, arbitrary OS kill, mid-transaction
 interruption, power-loss qualification or a globally exactly-once delivery
 protocol. Policy setters remain quiescent. Linux/Windows native process behavior
-requires actual CTest evidence; SDK-only macOS/Android jobs do not qualify it.
+requires a passing native run. An Android cross-build does not exercise these cases.
 Issues #74 and #213 remain open for the remaining recovery/admission matrix.

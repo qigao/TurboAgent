@@ -73,7 +73,7 @@
       "hostOs": "macos",
       "cc": "/usr/bin/clang",
       "cxx": "/usr/bin/clang++",
-      "ar": "ar",
+      "ar": "llvm-ar",
       "ld": "/usr/bin/clang++"
     },
     "android-arm64": {

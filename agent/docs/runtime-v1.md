@@ -226,7 +226,7 @@ The first supported commands are:
 
 ## Example targets
 
-Two examples are wired into CMake.
+The native Slate presets build two examples.
 
 `runtime_review_resume` shows:
 

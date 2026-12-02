@@ -760,7 +760,7 @@ checkpoint/run 写入失败后从原 checkpoint 恢复的调用次数和完整�
 
 ## 9. 能力 5：coding tool pack
 
-当前实现状态：可选 `TurboAgent::CodingTools` target 已提供 `fs.read/fs.list/fs.search`、
+当前实现状态：可选 `coding_tools` target 已提供 `fs.read/fs.list/fs.search`、
 原子文件替换 `fs.write`、单次精确匹配替换 `fs.edit` 和 `shell.exec`。文件操作通过
 Salts retained filesystem root capability 拒绝符号链接/reparse component；参数与
 schema 由 IDL/DataBind 生成。shell 使用宿主权限和继承环境，cwd 不构成隔离。

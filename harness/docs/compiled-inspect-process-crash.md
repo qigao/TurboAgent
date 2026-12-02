@@ -1,13 +1,13 @@
 # Compiled Inspect process-crash qualification
 
 Issue #74 includes recovery gates beyond the synchronous read-only Inspect slice.
-These nine native CTests extend the [Direct Journal process tests](../../agent/docs/tool-journal-process-crash.md)
+These nine native tests extend the [Direct Journal process tests](../../agent/docs/tool-journal-process-crash.md)
 to the actual public Harness attempt API, compiler, Session Run and bounded SQLite
 Runtime Store. They do not introduce a recovery service or broaden Inspect effects.
 
 ## Process and ownership
 
-CTest runs a CMake driver which creates a fresh private directory with spaces in
+Slate runs the Python process driver which creates a fresh private directory with spaces in
 its name. It launches independent native fixture processes for initialization,
 crash, evidence inspection, denied authority, changed plan, stale generation,
 explicit recovery and another replay. The absent-attempt case skips plan/stale
@@ -23,9 +23,8 @@ retain evidence. No source markers or stdout strings establish success.
 
 The C fixture checks real returned statuses, persisted JSON and independent
 counters. Its custom CLI main follows the existing Agent/coding process fixtures;
-ordinary unit suites continue to use TinyTest. CMake only orchestrates processes.
-The target links `TurboAgent::Harness` through public interfaces, runs under native
-`BUILD_TESTS`, and is excluded from cross compilation. No workflow, dependency pin,
+ordinary unit suites continue to use TinyTest. The Python driver orchestrates processes.
+The native test presets link `turbo_agent_harness` through its public interfaces. No workflow, dependency pin,
 public API, production execution or schema changes are needed.
 
 `compiled_inspect_attempts` (schema 2) is the sole canonical typed-result owner;

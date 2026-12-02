@@ -2,7 +2,7 @@
 
 ## 决策背景
 
-`TurboAgent::Harness` 已封装单个 App/Session 的异步执行生命周期，但它不是面向 IDE、CLI、
+`turbo_agent_harness` 已封装单个 App/Session 的异步执行生命周期，但它不是面向 IDE、CLI、
 桌面端或远程宿主的控制协议。宿主仍缺少连接握手、thread/turn 路由、流式事件恢复、审批响应和
 多客户端隔离。
 
@@ -159,7 +159,7 @@ capability 和 TurboWasm sandbox 共同执行，Server 不绕过策略。
 或 JSONL Adapter 接入 stdio/WebSocket。不得让旧 replay consumer 与新 pump 同时消费同一
 connection；迁移时应在连接粒度切换。
 
-回滚只需停止创建 Harness Server connection，继续直接使用 `TurboAgent::Harness`。Runtime Store
+回滚只需停止创建 Harness Server connection，继续直接使用 `turbo_agent_harness`。Runtime Store
 没有迁移或双写，因此不需要数据回滚。
 
 ## 验证范围
@@ -171,4 +171,4 @@ connection；迁移时应在连接粒度切换。
 - event FIFO、cursor replay、阻塞 wait 唤醒、ack、容量背压和 close 唤醒
 - JSONL 单帧输出、notification 无响应、事件批量排空与 writer 失败后重放
 - review approval request、approve_once 恢复、deny 终止
-- Harness、Execution、Inbox、Runtime Remote 相邻回归与完整 CTest
+- Harness、Execution、Inbox、Runtime Remote 相邻回归与完整 Slate 测试套件

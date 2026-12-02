@@ -1,7 +1,7 @@
 # Tool Journal process-crash regression
 
 The existing Tool Journal tests close/reopen SQLite owners and inject storage errors.
-The native `test_tool_journal_crash_*` CTests additionally terminate a real process
+The native `test_tool_journal_crash_*` tests additionally terminate a real process
 without cleanup at ten actual Executor/SQLite/tool/delivery boundaries. Independent
 processes then reopen the database and verify stored evidence, current authorization,
 identity rejection, explicit recovery and another replay.
@@ -14,21 +14,21 @@ UNKNOWN recovery or complete either issue gate.
 
 ## Native fixture and independent evidence
 
-CTest runs a CMake process driver which requires exit **86** from the crash worker.
+Slate runs the Python process driver which requires exit **86** from the crash worker.
 An unrelated failure, loader error, timeout, missing cut or successful return fails
 the case. It does not use WILL_FAIL or parse a success marker. All state/result/effect
 assertions execute in the C fixture against actual Runtime Store/ToolExecutor APIs;
-CMake only launches processes, checks exact exit codes and bounds execution time.
+The Python driver launches processes, checks exact exit codes and bounds execution time.
 The fixture needs a custom C main instead of a generated TinyTest main so each
 subprocess can select its mode and intentionally skip all cleanup. The existing
 unit/integration TinyTest suites remain enabled and unchanged.
 
-Each case creates fresh private databases in the CTest build tree, including spaces
+Each case creates fresh private databases in the Slate build tree, including spaces
 in the path. Normal verification processes close all owners. The crash worker uses
 C11 `_Exit(86)`, skipping Runtime/Executor/SQLite destructors and exit handlers; it is
 not owner destruction followed by reopen inside the same process. The driver waits
 for that process to exit before starting a new one. Each child has a ten-second bound;
-each case has a ninety-second CTest timeout. Only its newly created case directory is
+each case has a ninety-second Slate test timeout. Only its newly created case directory is
 removed on success; failures retain database evidence and print its exact location.
 
 The registered context Tool has explicit SEQUENTIAL execution, NONE idempotency,
@@ -89,10 +89,8 @@ Policy replacement remains quiescent and no callback-time setter is introduced.
 
 ## Scope and reproduction
 
-The process fixture is built under the existing BUILD_TESTS/native configuration and
-excluded from cross compilation. Normal CI still configures/builds the full graph
-and executes CTest. Workflows, presets, dependency pins, public ABI, main Journal schema,
-identity hashing and product scheduling/ownership are unchanged. The auxiliary
+Native CI builds this process fixture with the full graph and runs it with Slate.
+Cross-compiled SDKs omit the host fixture. The auxiliary
 `agent_tool_claims` collection contains only the versioned identity/strategy and
 `phase=admitted`; it is not a result or authority store. Example focused runs
 after the usual native configure/build are:
@@ -101,7 +99,7 @@ after the usual native configure/build are:
 slate test --preset tests --filter test_tool_journal_crash_
 ```
 
-Qualify only the exact commits/platforms where these CTests actually ran. A macOS or
+Qualify only the exact commits/platforms where these tests actually ran. A macOS or
 Android SDK build with tests disabled does not qualify process-crash behavior there.
 These are abrupt process exits after/before completed record operations, not OS kill
 at arbitrary instructions, power loss, partial-sector writes, mid-SQLite-transaction
@@ -157,7 +155,7 @@ controlled abnormal-owner-exit boundary using the **same real production
 Store**. Once the contender has observed `SALTS_EBUSY` and confirmed the
 exclusive Owner, the holder starts a distinct Tool effect. Its callback closes
 an externally visible second marker and then invokes exactly `_Exit(86)`
-before returning a result or committing the Tool Journal. CMake requires the
+before returning a result or committing the Tool Journal. The process driver requires the
 independent holder/contender exit vector `86;0`; an unrelated failure is RED.
 A fresh process then opens SQLite without an Owner lease or fallback, verifies
 the exact original `COMMITTED` and interrupted `STARTED` records with both
@@ -188,7 +186,7 @@ Journal entry eviction/retention and the remaining backend matrix stay open.
 
 ## Test-only SQLite VFS I/O failures
 
-`agent/tests/sqlite_vfs` originally added twelve independent-process CTests: STARTED and
+`agent/tests/sqlite_vfs` originally added twelve independent-process tests: STARTED and
 COMMITTED persistence each run a passing control and five one-shot native-file
 failures (rollback-journal write/full/sync and database write/sync). Its phase
 adapter arms a forwarding VFS and always delegates to the real production Store.
@@ -205,8 +203,7 @@ Disk inspection also checks integrity, full persisted identity, output, an
 untouched sentinel and independently committed effect counts. The controls replay
 their exact committed result. See [fixture details](../tests/sqlite_vfs/README.md).
 
-Linux and Windows include the cases in the normal suite; the macOS SDK profile
-builds this fixture and runs its dedicated runtime CTest preset. Android remains
+Linux, Windows and macOS run these cases in their native Slate suites. Android remains
 cross-build-only for this fixture. A platform is qualified only after its actual
 VFS cases pass. The original reported I/O errors followed by normal close/reopen
 did not qualify process interruption or partial writes. Power loss, arbitrary

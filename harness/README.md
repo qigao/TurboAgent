@@ -1,6 +1,6 @@
 # Harness host boundary
 
-Link `TurboAgent::Harness` for the embedded App/Session host adapter,
+Link `turbo_agent_harness` for the embedded App/Session host adapter,
 transport-neutral server, and JSON-lines transport. Public header names remain
 `turbo_agent_harness.h`, `turbo_agent_harness_server.h`, and
 `turbo_agent_harness_transport.h`.

@@ -1,6 +1,6 @@
 # Provider wire adapters
 
-Link `TurboAgent::Provider` for request encoding and response/SSE conversion
+Link `turbo_provider` for request encoding and response/SSE conversion
 without linking Agent or CHttp. Include `turbo_provider.h` for the
 format/request API, `turbo_prompt.h` for canonical messages and templates,
 `turbo_agent_sse.h` for the existing SSE aggregation API, and `turbo_embedding.h`

@@ -37,14 +37,13 @@ Reference identity verification is not factual verification. Request an explicit
 Host export when saving is required.
 ```
 
-Enable the repository's existing `BUILD_EXAMPLES` option with a configured SDK preset and build normally;
-the Agent example glob creates `workspace_document_render`. Run it with the absolute workspace directory.
+Build the native examples with `slate build --preset examples` to create `workspace_document_render`. Run it with the absolute workspace directory.
 It renders a fixed, offline fixture with source ID `brief` and revision `fixture-v1`, then writes Markdown to stdout.
 It has no model connection or automatic file export. The Host grants only `runtime_tools` before selection,
 explicitly checks policy before its direct RuntimeTools call, and explicitly validates the canonical result afterward.
 Direct RuntimeTools does not itself provide Agent approval/journal/compiler guarantees.
 
-`test_turbo_document_render_example.c` is included in the normal Harness CTest suite.
+`test_turbo_document_render_example.c` is included in the native Harness test suite.
 It checks rendering/escaping and UTF-8, embedded NUL, invalid sources and parameters, ambiguous catalogs, Skill grant projection,
 and the same tool under compiled Inspect: default denial, committed replay without callback re-entry,
 quiescent same-grant generation invalidation, revoked result delivery and invalid-result rejection.

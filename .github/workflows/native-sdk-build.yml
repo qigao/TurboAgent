@@ -59,6 +59,26 @@ jobs:
       - run: slate build --preset "$PRESET" --build-dir build/native
       - if: matrix.profile != 'android-arm64'
         run: slate test --preset "$PRESET" --build-dir build/native
+      - name: Measure Windows CLI storage in five fresh processes
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          $dir = New-Item -ItemType Directory -Path build/cli-storage-timing -Force
+          Copy-Item slates/sdk-lock.json,build/native/toolchains.json -Destination $dir
+          "commit=$env:GITHUB_SHA image=$env:ImageVersion preset=$env:PRESET" | Set-Content "$dir/context.txt"
+          foreach ($iteration in 1..5) {
+            $watch = [Diagnostics.Stopwatch]::StartNew()
+            slate test --preset $env:PRESET --build-dir build/native --filter test_turbo_cli_storage > "$dir/iteration-$iteration.log" 2>&1
+            $result = $LASTEXITCODE
+            [pscustomobject]@{iteration=$iteration; wall_ms=$watch.ElapsedMilliseconds; exit_code=$result} |
+              Export-Csv "$dir/measurements.csv" -NoTypeInformation -Append
+            if ($result -ne 0) { exit $result }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
+        with:
+          name: cli-storage-timing-windows
+          path: build/cli-storage-timing/
       - run: |
           slate install --preset "$PRESET" --build-dir build/native --components runtime,dev --prefix "build/sdk/$RID"
       - name: Qualify Job file recovery on macOS arm64

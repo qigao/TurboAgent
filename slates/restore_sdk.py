@@ -95,6 +95,10 @@ def consumer_packages(destination, specs):
                     "-Wl,-framework," + next(flags) if flag == "-framework" else flag
                     for flag in flags
                 ]
+            elif pkg.get("os") == "linux":
+                # Resolve the explicit graph with LLD. GNU ld reopens transitive
+                # libraries from the upstream bundles, including their older DataBind.
+                usage.setdefault("linkFlags", []).append("-fuse-ld=lld")
             runtime = []
             for item in pkg.get("runtimeBins", []):
                 file = (path.parent / item).resolve()

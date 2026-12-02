@@ -53,7 +53,7 @@ Runtime's record selection, checkpoint loading and history traversal; those
 projections do not own a second checkpoint or execution store.
 
 The checkpoint/history migration was qualified on Windows x64 Release with the
-compatibility facade disabled: the full build (including examples), 67/67 CTest
+compatibility facade disabled: the full build (including examples), 67/67
 tests, and installation passed. The subsequent explicit request to remove
 LangChain retires the facade and its configuration switches. The public API
 test's remaining module coverage now lives in Harness and includes each module's
@@ -63,7 +63,7 @@ public headers directly. Current validation results are recorded in the
 | Issue #30 acceptance item | Evidence |
 |---|---|
 | Source/target ownership map | The ownership table above and each module's `module.json` |
-| Agent/Harness public identity | Separate public headers, shared libraries and `TurboAgent::Agent` / `TurboAgent::Harness` exports |
+| Agent/Harness public identity | Separate public headers, shared libraries and `turbo_agent` / `turbo_agent_harness` exports |
 | Compiler phases independent of LangChain | `agent_compiler/module.json` links RuntimeTools, RuntimeData, Salts DataBind and CFlow; its formal tests pass with the facade disabled |
 | No duplicate runtime/session/checkpoint owner | Runtime owns graph checkpoints and the record-store handle; Agent owns Session/Execution; Harness uses public Session submission |
 | Installed TurboAgent targets | Installed exports include RuntimeCore, RuntimeData, RuntimeTools, Runtime, Provider, Agent, Harness, AgentCompiler and WasmTools |
@@ -207,7 +207,7 @@ directory layout; this extraction adds no atomic-replace or crash-durability
 guarantee. It does not alter persisted schemas, ID generation, or record ordering.
 
 Five old `runtime_v1_{command,file_store,memory_store,observability,util}.c`
-copies were excluded by CMake and not included by the compiled implementation.
+copies were excluded from the original build.
 They are removed; the extraction uses the active monolithic implementation as
 its source. The remaining Agent runtime has one implementation of each command
 and projection. Storage definitions are compiled only into Runtime.

@@ -26,11 +26,11 @@ static bool DATA_BIND_NATIVE_CALL turboagent_rpc_provider_dso_invoke(
     return false;
   if (probe != NULL)
     atomic_fetch_add_explicit(&probe->invoked, 1, memory_order_acq_rel);
-  if (probe != NULL &&
-      atomic_load_explicit(&probe->enabled, memory_order_acquire)) {
+  const int gate = probe ? atomic_load_explicit(&probe->gate, memory_order_acquire) : 0;
+  if (gate != 0) {
     const uint64_t deadline = monotonic_ms() + 3000u;
     atomic_fetch_add_explicit(&probe->entered, 1, memory_order_acq_rel);
-    while (!atomic_load_explicit(&probe->release, memory_order_acquire)) {
+    while (atomic_load_explicit(&probe->released_gate, memory_order_acquire) < gate) {
       if (monotonic_ms() >= deadline) return false;
       sync_thread_yield();
     }

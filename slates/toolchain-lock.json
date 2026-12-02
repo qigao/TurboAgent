@@ -1,22 +1,22 @@
 {
   "cache": "0.1.9",
   "slate": {
-    "version": "0.1.21",
+    "version": "0.1.22",
     "assets": {
       "linux-x64": {
-        "name": "slate-0.1.21-linux-x64.tar.gz",
-        "sha256": "e63fe19994cb2d256ef42f99c4d10208f27d670737866d0b5852869a6d60d51a",
-        "size": 2073592
+        "name": "slate-0.1.22-linux-x64.tar.gz",
+        "sha256": "42c433be148db99e8ff4f887e0a48f6d921dc5b0a51fbe05ec91046d72f76d3c",
+        "size": 2073646
       },
       "macos-arm64": {
-        "name": "slate-0.1.21-macos-arm64.tar.gz",
-        "sha256": "e81188f659d300a90002ae7f10b8fc25122f1cbf4fb29cb96d6e7c78ece9d2da",
-        "size": 1585225
+        "name": "slate-0.1.22-macos-arm64.tar.gz",
+        "sha256": "d085c013a3135c58224e06eb6b1439fd46e73114d3fcc4898b8f806a5eea04c6",
+        "size": 1585249
       },
       "windows-x64": {
-        "name": "slate-0.1.21-windows-x64.zip",
-        "sha256": "0cf9f7e3982ca196a34323f4af83979a7e08ee6668e536665c775d2cebfc914e",
-        "size": 1820274
+        "name": "slate-0.1.22-windows-x64.zip",
+        "sha256": "7d061c0fca4e1cf2d288aff0c3df3e416b15340d79884f1744af3665ece03e5d",
+        "size": 1820382
       }
     }
   }

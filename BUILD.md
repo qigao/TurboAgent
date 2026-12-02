@@ -1,6 +1,6 @@
 # Build TurboAgent with Slate
 
-Use Slate 0.1.21, Ninja, Python 3.11 or later, Git and the GitHub CLI. Native test builds also use a host Clang with the wasm32 backend and wasm-ld on PATH to compile guest fixtures. Windows x64 uses LLVM-MinGW and the `qigao-x64-windows-llvm-mingw` vcpkg-cache triplet. The Linux x64, macOS arm64 and Android arm64 profiles use Clang. Android builds use NDK API 26 on Linux x64 or Windows x64 hosts. Select the matching native dependency tree before generating a graph.
+Use Slate 0.1.22, Ninja, Python 3.11 or later, Git and the GitHub CLI. Native test builds also use a host Clang with the wasm32 backend and wasm-ld on PATH to compile guest fixtures. Windows x64 uses LLVM-MinGW and the `qigao-x64-windows-llvm-mingw` vcpkg-cache triplet. The Linux x64, macOS arm64 and Android arm64 profiles use Clang. Android builds use NDK API 26 on Linux x64 or Windows x64 hosts. Select the matching native dependency tree before generating a graph.
 
 ## Restore dependencies
 

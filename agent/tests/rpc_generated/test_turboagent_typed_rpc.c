@@ -15,6 +15,7 @@
 #include <string.h>
 
 enum { TYPED_TIMEOUT_MS = 5000 };
+enum { RPC_GATE_DEADLINE = 1, RPC_GATE_CANCEL, RPC_GATE_STOP };
 
 /* Native binding is owned independently by this external TurboAgent consumer.
  * Only published CHttp.Native / Salts.Native / SaltsUtils.Native are linked. */
@@ -812,9 +813,9 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
         entry->value.function.context, &offer, NULL, 0u));
     check_not_null(offer);
     check_true(offer->invoke != NULL);
-    atomic_init(&probe.enabled, 0);
+    atomic_init(&probe.gate, 0);
     atomic_init(&probe.entered, 0);
-    atomic_init(&probe.release, 0);
+    atomic_init(&probe.released_gate, 0);
     atomic_init(&probe.invoked, 0);
     execution.function = FunctionMeta(turboagent_typed_add);
     execution.abi = FunctionAbi(turboagent_typed_add);
@@ -942,8 +943,8 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
       deadline_options.response_bytes = sizeof(deadline_response);
 
       atomic_store_explicit(&probe.entered, 0, memory_order_release);
-      atomic_store_explicit(&probe.release, 0, memory_order_release);
-      atomic_store_explicit(&probe.enabled, 1, memory_order_release);
+
+      atomic_store_explicit(&probe.gate, RPC_GATE_DEADLINE, memory_order_release);
       check_equal(chttp_async_client_init(
           &deadline_client, &deadline_client_config), SALTS_OK);
       check_equal(chttp_async_client_rpc_call(
@@ -974,8 +975,8 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
         premature_unload = cmeta_plugin_registry_unload(&registry, ref);
       /* Always release native DSO execution BEFORE any assertion, including
        * the failure paths. No callback may retain unbounded test ownership. */
-      atomic_store_explicit(&probe.release, 1, memory_order_release);
-      atomic_store_explicit(&probe.enabled, 0, memory_order_release);
+      atomic_store_explicit(&probe.released_gate, RPC_GATE_DEADLINE, memory_order_release);
+      atomic_store_explicit(&probe.gate, 0, memory_order_release);
 
       check_equal(poll_status, SALTS_OK);
       check_equal(saw_entered, 1);
@@ -1044,8 +1045,8 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
       async_options.response_bytes = sizeof(async_result);
 
       atomic_store_explicit(&probe.entered, 0, memory_order_release);
-      atomic_store_explicit(&probe.release, 0, memory_order_release);
-      atomic_store_explicit(&probe.enabled, 1, memory_order_release);
+
+      atomic_store_explicit(&probe.gate, RPC_GATE_CANCEL, memory_order_release);
       check_equal(chttp_async_client_init(&async_client, &async_config), SALTS_OK);
       check_equal(chttp_async_client_rpc_call(
           &async_client, &async_options, turboagent_typed_async_complete,
@@ -1072,8 +1073,8 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
         duplicate_cancel =
             chttp_async_request_cancel(&async_client, async_handle);
       }
-      atomic_store_explicit(&probe.release, 1, memory_order_release);
-      atomic_store_explicit(&probe.enabled, 0, memory_order_release);
+      atomic_store_explicit(&probe.released_gate, RPC_GATE_CANCEL, memory_order_release);
+      atomic_store_explicit(&probe.gate, 0, memory_order_release);
       check_equal(poll_status, SALTS_OK);
       check_equal(async_entered, 1);
       check_equal(unload_while_executing, CMETA_PLUGIN_BUSY);
@@ -1119,8 +1120,8 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
     check_true(snprintf(pending.uri, sizeof(pending.uri), "%s", uri) > 0);
     atomic_init(&pending.finished, 0);
     atomic_store_explicit(&probe.entered, 0, memory_order_release);
-    atomic_store_explicit(&probe.release, 0, memory_order_release);
-    atomic_store_explicit(&probe.enabled, 1, memory_order_release);
+
+    atomic_store_explicit(&probe.gate, RPC_GATE_STOP, memory_order_release);
     check_equal(sync_thread_create(
         &blocked, turboagent_typed_call_worker, &pending), SALTS_OK);
     deadline = monotonic_ms() + 2500u;
@@ -1139,7 +1140,7 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
           &registry, ref, &lifecycle), CMETA_PLUGIN_OK);
       check_equal(lifecycle.active_leases, (size_t)1u);
     }
-    atomic_store_explicit(&probe.release, 1, memory_order_release);
+    atomic_store_explicit(&probe.released_gate, RPC_GATE_STOP, memory_order_release);
     check_equal(sync_thread_join(&blocked), SALTS_OK);
     sync_thread_destroy(&blocked);
     check_equal(entered, 1);
@@ -1219,7 +1220,7 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
       check_true(offer->invoke != NULL);
       execution.invoke = offer->invoke;
       atomic_store_explicit(&probe.invoked, 0, memory_order_release);
-      atomic_store_explicit(&probe.enabled, 0, memory_order_release);
+      atomic_store_explicit(&probe.gate, 0, memory_order_release);
       replacement_rpc.method_capacity = 1u;
       typed_rpc_configure(&replacement_server, &replacement_config, &replacement_rpc);
 
@@ -1362,9 +1363,9 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
         entry->value.function.context, &offer, NULL, 0u));
     check_not_null(offer);
     check_true(offer->invoke != NULL);
-    atomic_init(&provider.enabled, 1);
+    atomic_init(&provider.gate, RPC_GATE_CANCEL);
     atomic_init(&provider.entered, 0);
-    atomic_init(&provider.release, 0);
+    atomic_init(&provider.released_gate, 0);
     atomic_init(&provider.invoked, 0);
     execution.function = FunctionMeta(turboagent_typed_add);
     execution.abi = FunctionAbi(turboagent_typed_add);
@@ -1443,7 +1444,7 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
     }
     /* Always unblock the DSO before evaluating test assertions, including
      * the negative-path preconditions: never strand a running callback. */
-    atomic_store_explicit(&provider.release, 1, memory_order_release);
+    atomic_store_explicit(&provider.released_gate, RPC_GATE_CANCEL, memory_order_release);
     check_equal(poll_status, SALTS_OK);
     check_equal(entered, 1);
     check_equal(cancel_status, SALTS_OK);

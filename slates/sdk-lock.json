@@ -1,22 +1,22 @@
 {
   "salts-base": {
-    "tag": "v0.1.14",
+    "tag": "v0.1.15",
     "assets": {
       "windows-llvm-mingw-x64": {
-        "file": "salts-base-0.1.14-windows-llvm-mingw-x64.tar",
-        "sha256": "534100bbe0c53bdbb1a35edf98a62f1848969d2c669ba7b5c3068a564b0ee3a0"
+        "file": "salts-base-0.1.15-windows-llvm-mingw-x64.tar",
+        "sha256": "26b1ced391534c76c439f4d9e5f86cfcc415db42a83cfcd539313868b1320832"
       },
       "linux-clang-x64": {
-        "file": "salts-base-0.1.14-linux-clang-x64.tar",
-        "sha256": "f34f669a24c76b7e417202d9ff307fc2bb3a52fcef8ef3fd62e128797599b82b"
+        "file": "salts-base-0.1.15-linux-clang-x64.tar",
+        "sha256": "f85697dd6818a11163c5a8cca22ec7beb40d7f91e44dffcd90f57c0cb878022d"
       },
       "macos-clang-arm64": {
-        "file": "salts-base-0.1.14-macos-clang-arm64.tar",
-        "sha256": "0fba02ef87e34e06b7b5bf64eaf45aeae3223a36d3ff7d6d24707f62d9f19e99"
+        "file": "salts-base-0.1.15-macos-clang-arm64.tar",
+        "sha256": "6e6520b4494f845d6a24e373e4d94dc6b3d8040a6b44e54a9e23d6935b9955cb"
       },
       "android-arm64": {
-        "file": "salts-base-0.1.14-android-arm64.tar",
-        "sha256": "7bb0dc6a14d1e0a480f8bb8d178c5e8d837aa45414ee54d7b12fbf851aadd01c"
+        "file": "salts-base-0.1.15-android-arm64.tar",
+        "sha256": "1b11b37d3cf7bf0df5b310f2016cabb74b3058a59f57a2cb08aa1f5d12694f47"
       }
     }
   },

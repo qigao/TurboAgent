@@ -9,9 +9,10 @@
 
 /* One shared probe ABI across the host test and the actual loaded DSO. */
 typedef struct turboagent_rpc_provider_dso_probe {
-  atomic_int enabled;
+  /* A later call cannot close a gate that an earlier call already passed. */
+  atomic_int gate;
   atomic_int entered;
-  atomic_int release;
+  atomic_int released_gate;
   /* Count actual provider entries, including unblocked requests. */
   atomic_int invoked;
 } turboagent_rpc_provider_dso_probe;

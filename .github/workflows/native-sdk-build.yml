@@ -96,9 +96,9 @@ jobs:
           archive="build/TurboAgent-$VERSION-$RID.tar.gz"
           slate fs pack -C build/sdk "$archive" "$RID"
           slate fs unpack "$archive" build/extracted
-          args=()
+          args=("build/extracted/$RID")
           if [[ "$RID" == android-* ]]; then args+=(--android); fi
-          python slates/verify_install.py "build/extracted/$RID" "${args[@]}"
+          python slates/verify_install.py "${args[@]}"
       - uses: actions/upload-artifact@v4
         with:
           name: turboagent-sdk-${{ matrix.rid }}

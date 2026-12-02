@@ -4,9 +4,9 @@
 #include "turbo_runtime_store_sqlite.h"
 #include "../../src/turbo_agent_tool_journal_internal.h"
 #include "../../src/turbo_agent_workflow_graph_internal.h"
-#include <salts/clock.h>
-#include <fmt.h>
-#include <tstr.h>
+#include <core/clock.h>
+#include <core/fmt.h>
+#include <core/tstr.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,7 +23,7 @@ typedef struct fixture_s {
   turbo_tool_registry_t *tools;
   turbo_agent_t *authority, *child;
   turbo_agent_router_t *router;
-  cmeta_threadpool_t *pool;
+  threadpool_t *pool;
   atomic_int queue_entered, queue_open;
   json_value_t **handoff_summary, **handoff_state;
 } fixture_t;
@@ -70,9 +70,9 @@ static int store_create(void *user, const char *collection, const char *id, cons
     if (!strcmp(f->cut, "handoff_before_write")) crash_now(f, "handoff_before_atomic_create");
   }
   if (!strcmp(collection, TURBO_AGENT_ROUTER_REVIEW_INTENT_COLLECTION)) {
-    cmeta_threadpool_stats_t stats = {0};
+    threadpool_stats_t stats = {0};
     int expected = selected && !strcmp(f->cut, "queue_rejected") ? 3 : 1;
-    cmeta_threadpool_get_stats(f->pool, &stats);
+    threadpool_get_stats(f->pool, &stats);
     if (stats.submitted_tasks != expected) return SALTS_EPROTO;
     fprintf(stderr, "REVIEW_PREQUEUE expected=%d submitted=%lld\n", expected, (long long)stats.submitted_tasks);
   }
@@ -144,7 +144,7 @@ static int setup_router(fixture_t *f, int allowed) {
   turbo_tool_definition_v6_t tool = {0}; turbo_agent_config_t ac = {0};
   turbo_agent_router_endpoint_t endpoint = {0}; turbo_agent_router_config_t config;
   turbo_agent_policy_t policy = turbo_agent_policy_default(); turbo_agent_guardrail_t gr = {0};
-  cmeta_threadpool_config_t pc = {.num_threads = 1, .queue_capacity = 1};
+  threadpool_config_t pc = {.num_threads = 1, .queue_capacity = 1};
   f->tools = turbo_tool_registry_create(); REQUIRE(f->tools);
   tool.struct_size = sizeof(tool); tool.abi_version = TURBO_TOOL_DEFINITION_V6_ABI_VERSION;
   tool.definition.name = "review.effect"; tool.definition.description = "Independent test effect";
@@ -167,7 +167,7 @@ static int setup_router(fixture_t *f, int allowed) {
   turbo_agent_router_config_init(&config); config.authority_agent = f->authority;
   config.endpoints = &endpoint; config.endpoint_count = 1;
   REQUIRE(turbo_agent_router_create(&config, &f->router) == SALTS_OK);
-  f->pool = cmeta_threadpool_create_with_config(&pc); REQUIRE(f->pool); return 0;
+  f->pool = threadpool_create_with_config(&pc); REQUIRE(f->pool); return 0;
 }
 static int submit(fixture_t *f, const char *id, turbo_agent_router_task_t **out) {
   turbo_agent_router_request_t request; turbo_agent_runtime_parent_link_t parent = {0};
@@ -183,7 +183,7 @@ static int submit(fixture_t *f, const char *id, turbo_agent_router_task_t **out)
 }
 static void queue_block(void *user) {
   fixture_t *f = user; atomic_store_explicit(&f->queue_entered, 1, memory_order_release);
-  while (!atomic_load_explicit(&f->queue_open, memory_order_acquire)) cmeta_thread_yield();
+  while (!atomic_load_explicit(&f->queue_open, memory_order_acquire)) sync_thread_yield();
 }
 static int crash_stage(fixture_t *f) {
   turbo_agent_router_task_t *task = NULL; json_value_t *view = NULL, *summary = NULL, *state = NULL;
@@ -195,10 +195,10 @@ static int crash_stage(fixture_t *f) {
   REQUIRE(turbo_agent_router_task_record_observation(task, f->oracle, "initial") == SALTS_OK);
   f->inject = 1;
   if (!strcmp(f->cut, "queue_rejected")) {
-    uint64_t end = cmeta_monotonic_ms() + 2000;
-    REQUIRE(cmeta_threadpool_try_submit(f->pool, queue_block, f) == SALTS_OK);
-    while (!atomic_load_explicit(&f->queue_entered, memory_order_acquire) && cmeta_monotonic_ms() < end) cmeta_thread_yield();
-    REQUIRE(atomic_load(&f->queue_entered)); REQUIRE(cmeta_threadpool_try_submit(f->pool, queue_block, f) == SALTS_OK);
+    uint64_t end = monotonic_ms() + 2000;
+    REQUIRE(threadpool_try_submit(f->pool, queue_block, f) == SALTS_OK);
+    while (!atomic_load_explicit(&f->queue_entered, memory_order_acquire) && monotonic_ms() < end) sync_thread_yield();
+    REQUIRE(atomic_load(&f->queue_entered)); REQUIRE(threadpool_try_submit(f->pool, queue_block, f) == SALTS_OK);
   }
   rc = turbo_agent_router_task_review_with_intent(task, f->pool, f->host, "review", f->approved);
   if (!strcmp(f->cut, "lost_ack") || !strcmp(f->cut, "queue_rejected")) {
@@ -342,7 +342,7 @@ static int recover(fixture_t *f) {
   return 0;
 }
 static void cleanup(fixture_t *f) {
-  atomic_store(&f->queue_open, 1); cmeta_threadpool_destroy(f->pool); turbo_agent_router_destroy(f->router);
+  atomic_store(&f->queue_open, 1); threadpool_destroy(f->pool); turbo_agent_router_destroy(f->router);
   turbo_agent_destroy(f->child); turbo_agent_destroy(f->authority); turbo_tool_registry_destroy(f->tools);
   turbo_agent_runtime_destroy(f->host); turbo_agent_runtime_destroy(f->worker); turbo_agent_runtime_destroy(f->oracle);
 }

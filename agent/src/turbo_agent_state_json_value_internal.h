@@ -1,6 +1,8 @@
 #ifndef TURBO_AGENT_STATE_JSON_VALUE_INTERNAL_H
 #define TURBO_AGENT_STATE_JSON_VALUE_INTERNAL_H
 
+#include <turbo_agent_api.h>
+
 #include <stddef.h>
 
 #include "turbo_agent_state_core_internal.h"
@@ -9,41 +11,41 @@
 extern "C" {
 #endif
 
-CXX_C_API const json_value_t *turbo_agent_state_planner_event_versions_impl(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_planner_event_versions_impl(
     const json_value_t *state);
-CXX_C_API size_t turbo_agent_state_planner_event_version_count_impl(
+TURBO_AGENT_API size_t turbo_agent_state_planner_event_version_count_impl(
     const json_value_t *state);
-CXX_C_API const json_value_t *turbo_agent_state_planner_event_version_at_impl(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_planner_event_version_at_impl(
     const json_value_t *state, size_t index);
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_planner_event_version_json_value_impl(const json_value_t *state,
                                                   size_t index);
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_latest_planner_event_version_json_value_impl(
     const json_value_t *state);
-CXX_C_API const json_value_t *turbo_agent_state_executor_event_versions_impl(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_executor_event_versions_impl(
     const json_value_t *state);
-CXX_C_API size_t turbo_agent_state_executor_event_version_count_impl(
+TURBO_AGENT_API size_t turbo_agent_state_executor_event_version_count_impl(
     const json_value_t *state);
-CXX_C_API const json_value_t *turbo_agent_state_executor_event_version_at_impl(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_executor_event_version_at_impl(
     const json_value_t *state, size_t index);
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_executor_event_version_json_value_impl(const json_value_t *state,
                                                    size_t index);
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_latest_executor_event_version_json_value_impl(
     const json_value_t *state);
-CXX_C_API const json_value_t *turbo_agent_state_completed_steps_impl(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_completed_steps_impl(
     const json_value_t *state);
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_completed_steps_json_value_impl(const json_value_t *state);
-CXX_C_API size_t turbo_agent_state_completed_step_count_impl(const json_value_t *state);
-CXX_C_API const json_value_t *turbo_agent_state_completed_step_at_impl(
+TURBO_AGENT_API size_t turbo_agent_state_completed_step_count_impl(const json_value_t *state);
+TURBO_AGENT_API const json_value_t *turbo_agent_state_completed_step_at_impl(
     const json_value_t *state, size_t index);
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_completed_step_json_value_impl(const json_value_t *state,
                                            size_t index);
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_latest_completed_step_json_value_impl(
     const json_value_t *state);
 

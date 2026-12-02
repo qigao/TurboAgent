@@ -5,7 +5,7 @@
 
 #include <http_client/http.h>
 #include <json_parser.h>
-#include <tstr.h>
+#include <core/tstr.h>
 
 typedef struct turbo_mcp_client_s turbo_mcp_client_t;
 

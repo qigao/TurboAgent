@@ -3,7 +3,7 @@
 #include "turbo_agent_session.h"
 #include "turbo_agent_state.h"
 #include "turbo_agent_state_core_internal.h"
-#include <salts/clock.h>
+#include <core/clock.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -57,9 +57,9 @@ int turbo_agent_router_group_wait(turbo_agent_router_group_t *group, uint64_t ti
   size_t i;
   int rc;
   if (!group) return SALTS_EINVAL;
-  started = cmeta_monotonic_ms();
+  started = monotonic_ms();
   for (i = 0; i < group->count; ++i) {
-    elapsed = cmeta_monotonic_ms() - started;
+    elapsed = monotonic_ms() - started;
     remaining = timeout_ms == TURBO_RUNTIME_WAIT_INFINITE ? timeout_ms
         : elapsed < timeout_ms ? timeout_ms - elapsed : 0;
     rc = turbo_agent_execution_wait(group->tasks[i]->execution, remaining);

@@ -1,6 +1,8 @@
 #ifndef TURBO_AGENT_TEMPLATES_H
 #define TURBO_AGENT_TEMPLATES_H
 
+#include <turbo_agent_api.h>
+
 #include "turbo_agent_dag_compiler.h"
 
 #ifdef __cplusplus
@@ -65,13 +67,13 @@ typedef enum turbo_agent_template_outcome_e {
 
 typedef struct turbo_agent_template_plan_s turbo_agent_template_plan_t;
 
-CXX_C_API void
+TURBO_AGENT_COMPILER_API void
 turbo_agent_template_slot_init(turbo_agent_template_slot_t *slot);
 
-CXX_C_API void
+TURBO_AGENT_COMPILER_API void
 turbo_agent_change_source_init(turbo_agent_change_source_t *source);
 
-CXX_C_API void
+TURBO_AGENT_COMPILER_API void
 turbo_agent_repair_source_init(turbo_agent_repair_source_t *source);
 
 /**
@@ -82,7 +84,7 @@ turbo_agent_repair_source_init(turbo_agent_repair_source_t *source);
  * inspect/verify must resolve to READ_ONLY tools. change must not resolve to a
  * READ_ONLY tool and always receives APPROVAL_BEFORE + CHECKPOINT_AFTER.
  */
-CXX_C_API turbo_agent_compile_status_t turbo_agent_compile_change_template(
+TURBO_AGENT_COMPILER_API turbo_agent_compile_status_t turbo_agent_compile_change_template(
     const turbo_agent_compiler_config_t *config,
     const turbo_tool_registry_t *source_registry,
     const turbo_agent_change_source_t *source,
@@ -99,34 +101,34 @@ CXX_C_API turbo_agent_compile_status_t turbo_agent_compile_change_template(
  * certificate/hash. turbo_agent_template_finish_verify() only classifies the
  * terminal verify result; it never advances the generation itself.
  */
-CXX_C_API turbo_agent_compile_status_t turbo_agent_compile_repair_template(
+TURBO_AGENT_COMPILER_API turbo_agent_compile_status_t turbo_agent_compile_repair_template(
     const turbo_agent_compiler_config_t *config,
     const turbo_tool_registry_t *source_registry,
     const turbo_agent_repair_source_t *source,
     turbo_agent_template_plan_t **out_plan,
     turbo_agent_compile_diagnostic_t *diagnostic);
 
-CXX_C_API void
+TURBO_AGENT_COMPILER_API void
 turbo_agent_template_plan_destroy(turbo_agent_template_plan_t *plan);
 
-CXX_C_API turbo_agent_template_kind_t
+TURBO_AGENT_COMPILER_API turbo_agent_template_kind_t
 turbo_agent_template_plan_kind(const turbo_agent_template_plan_t *plan);
 
-CXX_C_API uint32_t
+TURBO_AGENT_COMPILER_API uint32_t
 turbo_agent_template_plan_version(const turbo_agent_template_plan_t *plan);
 
-CXX_C_API uint32_t
+TURBO_AGENT_COMPILER_API uint32_t
 turbo_agent_template_plan_max_replans(const turbo_agent_template_plan_t *plan);
 
-CXX_C_API uint64_t
+TURBO_AGENT_COMPILER_API uint64_t
 turbo_agent_template_plan_hash(const turbo_agent_template_plan_t *plan);
 
 /** Borrow the immutable admitted DAG owned by the template plan. */
-CXX_C_API const turbo_agent_executable_dag_t *
+TURBO_AGENT_COMPILER_API const turbo_agent_executable_dag_t *
 turbo_agent_template_plan_dag(const turbo_agent_template_plan_t *plan);
 
 /** Borrow the exact RuntimeTools projection frozen by DAG admission. */
-CXX_C_API const turbo_tool_registry_t *
+TURBO_AGENT_COMPILER_API const turbo_tool_registry_t *
 turbo_agent_template_plan_approved_tools(
     const turbo_agent_template_plan_t *plan);
 
@@ -138,7 +140,7 @@ turbo_agent_template_plan_approved_tools(
  * has replan budget. A subsequent Harness/model/compiler turn must create the
  * next plan version.
  */
-CXX_C_API turbo_agent_template_outcome_t
+TURBO_AGENT_COMPILER_API turbo_agent_template_outcome_t
 turbo_agent_template_finish_verify(
     const turbo_agent_template_plan_t *plan,
     turbo_agent_verify_status_t verify_status);
@@ -159,12 +161,12 @@ turbo_agent_template_finish_verify(
  *
  * The function is pure and never invokes Praktor, a model, or a tool.
  */
-CXX_C_API turbo_agent_verify_status_t
+TURBO_AGENT_COMPILER_API turbo_agent_verify_status_t
 turbo_agent_template_verify_status_from_praktor_result(
     const json_value_t *praktor_result);
 
 /** Caller-owned deterministic certificate for template + underlying DAG. */
-CXX_C_API json_value_t *
+TURBO_AGENT_COMPILER_API json_value_t *
 turbo_agent_template_plan_certificate_json_value(
     const turbo_agent_template_plan_t *plan);
 

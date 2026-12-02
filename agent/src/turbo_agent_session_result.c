@@ -7,7 +7,7 @@
 
 /* Preserve the public malloc/free result ABI; Session's internal tstr ownership
  * must not escape through this caller-owned text result. */
-CXX_C_API char *turbo_agent_session_result_text(const json_value_t *state) {
+TURBO_AGENT_API char *turbo_agent_session_result_text(const json_value_t *state) {
   const char *text;
   char *copy = NULL;
   size_t len;

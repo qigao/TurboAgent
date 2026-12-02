@@ -1,7 +1,7 @@
 #include "../src/turbo_agent_tool_executor_internal.h"
 #include "tinytest.h"
-#include <salts/clock.h>
-#include <salts/thread.h>
+#include <core/clock.h>
+#include <threads/threads.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,11 +20,11 @@ typedef struct identity_probe_s {
 } identity_probe_t;
 
 static int identity_wait(atomic_int *flag, int expected, uint64_t timeout_ms) {
-  uint64_t start = cmeta_monotonic_ms();
+  uint64_t start = monotonic_ms();
   do {
     if (atomic_load(flag) == expected) return 1;
-    cmeta_thread_yield();
-  } while (cmeta_monotonic_ms() - start < timeout_ms);
+    sync_thread_yield();
+  } while (monotonic_ms() - start < timeout_ms);
   return atomic_load(flag) == expected;
 }
 
@@ -106,7 +106,7 @@ spec("ToolExecutor effect identity admission and replay") {
   static turbo_agent_tool_execution_t calls[3], replay;
   static turbo_agent_policy_t policy, denied_policy;
   static json_value_t *records;
-  static cmeta_thread_t threads[2];
+  static sync_thread_t threads[2];
   static identity_caller_t callers[2];
   static int started;
   static turbo_cancel_source_t *source;
@@ -159,7 +159,7 @@ spec("ToolExecutor effect identity admission and replay") {
     /* TinyTest assertions may exit the body while a callback is held. Drain
      * both callers before releasing any borrowed calls, policy or registry. */
     atomic_store(&probe.release_callback, 1);
-    for (int i = 0; i < started; ++i) cmeta_thread_join(&threads[i]);
+    for (int i = 0; i < started; ++i) sync_thread_join(&threads[i]);
     turbo_cancel_token_release(token);
     turbo_cancel_source_destroy(source);
     token = NULL;
@@ -210,7 +210,7 @@ spec("ToolExecutor effect identity admission and replay") {
             turbo_cancel_source_config_t cancel_config = {0};
             cancel_config.struct_size = sizeof(cancel_config);
             cancel_config.abi_version = TURBO_RUNTIME_CONTROL_ABI_VERSION;
-            cancel_config.deadline_mono_ms = cmeta_monotonic_ms() + 100;
+            cancel_config.deadline_mono_ms = monotonic_ms() + 100;
             check_equal(turbo_cancel_source_create(&cancel_config, &source), SALTS_OK);
           } else {
             check_equal(turbo_cancel_source_create(NULL, &source), SALTS_OK);
@@ -229,10 +229,10 @@ spec("ToolExecutor effect identity admission and replay") {
         }
         callers[1].token = token;
         if (denied) callers[1].policy = &denied_policy;
-        check_equal(cmeta_thread_create(&threads[0], identity_execute, &callers[0]), SALTS_OK);
+        check_equal(sync_thread_create(&threads[0], identity_execute, &callers[0]), SALTS_OK);
         ++started;
         check_true(identity_wait(&probe.callbacks, 1, IDENTITY_GATE_TIMEOUT_MS));
-        check_equal(cmeta_thread_create(&threads[1], identity_execute, &callers[1]), SALTS_OK);
+        check_equal(sync_thread_create(&threads[1], identity_execute, &callers[1]), SALTS_OK);
         ++started;
         check_true(identity_wait(&callers[1].entered, 1, IDENTITY_GATE_TIMEOUT_MS));
         if (cancelled && !deadline)
@@ -248,7 +248,7 @@ spec("ToolExecutor effect identity admission and replay") {
         check_equal(atomic_load(&probe.journal_writes), 2);
         atomic_store(&probe.release_callback, 1);
         for (int i = 0; i < started; ++i)
-          check_equal(cmeta_thread_join(&threads[i]), SALTS_OK);
+          check_equal(sync_thread_join(&threads[i]), SALTS_OK);
         started = 0;
         check_equal(atomic_load(&probe.gate_timed_out), 0);
         check_equal(callers[0].result, SALTS_OK);

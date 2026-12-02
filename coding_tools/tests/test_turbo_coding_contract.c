@@ -2,7 +2,7 @@
 #include "turbo_coding_tools.h"
 #include "workspace_native.h"
 
-#include <cmeta_fs.h>
+#include <file/fs.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -60,7 +60,7 @@ spec("generated workspace tool contract") {
                             "{\"path\":\"x\",\"extra\":1}",
                             "{\"path\":\"x\\u0000suffix\"}"};
     size_t i;
-    check_equal(cmeta_fs_get_tmpdir(workspace, sizeof(workspace)), 0);
+    check_equal(fs_get_tmpdir(workspace, sizeof(workspace)), 0);
     turbo_coding_tools_config_init(&config);
     config.workspace_root = workspace;
     check_equal(turbo_coding_tools_add_read_only(registry, &config), TURBO_TOOL_OK);

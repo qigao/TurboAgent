@@ -1,8 +1,8 @@
 #include "turbo_cli_approval.h"
 #include "turbo_runtime_json.h"
-#include <cmeta_uuid.h>
-#include <fmt.h>
-#include <salts/clock.h>
+#include <core/uuid.h>
+#include <core/fmt.h>
+#include <core/clock.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -144,7 +144,7 @@ done:
 
 static int approval_stopped(const atomic_int *interrupted, uint64_t deadline) {
   return (interrupted && atomic_load_explicit(interrupted, memory_order_relaxed)) ||
-         cmeta_monotonic_ms() >= deadline;
+         monotonic_ms() >= deadline;
 }
 
 int turbo_cli_approval_resume(turbo_cli_approval_t *approval,
@@ -162,7 +162,7 @@ int turbo_cli_approval_resume(turbo_cli_approval_t *approval,
   tstr checkpoint = NULL, generation = NULL, deadline = NULL;
   const char *text, *id, *name, *args, *session_checkpoint, *run_id, *thread_id;
   size_t remaining = APPROVAL_MAX_NODES;
-  cmeta_uuid_t uuid;
+  uuid_t uuid;
   char challenge[SALTS_UUID_STRING_SIZE];
   turbo_tool_effect_flags_t effects = 0;
   int result = -1, run_rc = -1, decision;
@@ -201,7 +201,7 @@ int turbo_cli_approval_resume(turbo_cli_approval_t *approval,
       !effects || (effects & (TURBO_TOOL_EFFECT_UNKNOWN | ~TURBO_TOOL_EFFECT_KNOWN_MASK)) ||
       !(effects & ~(TURBO_TOOL_EFFECT_READ | TURBO_TOOL_EFFECT_PURE)) ||
       !(approval->approved_note = tstr_dup(text)) ||
-      cmeta_uuid_v4_generate(&uuid) != 0 || cmeta_uuid_format(&uuid, challenge, sizeof(challenge)) != 0)
+      uuid_v4_generate(uuid) != 0 || uuid_format(uuid, challenge, sizeof(challenge)) != 0)
     goto done;
   approval->effects = effects;
   generation = tstr_format("{}", approval->authority.generation);

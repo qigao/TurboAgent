@@ -58,13 +58,13 @@ tests, and installation passed. The subsequent explicit request to remove
 LangChain retires the facade and its configuration switches. The public API
 test's remaining module coverage now lives in Harness and includes each module's
 public headers directly. Current validation results are recorded in the
-[packaging qualification](../../packaging/nuget/README.md#langchain-removal).
+[SDK verification](../../tests/installed_sdk/README.md).
 
 | Issue #30 acceptance item | Evidence |
 |---|---|
-| Source/target ownership map | The ownership table above and each module's `CMakeLists.txt` |
+| Source/target ownership map | The ownership table above and each module's `module.json` |
 | Agent/Harness public identity | Separate public headers, shared libraries and `TurboAgent::Agent` / `TurboAgent::Harness` exports |
-| Compiler phases independent of LangChain | `agent_compiler/CMakeLists.txt` links RuntimeTools, RuntimeData, Salts DataBind and CFlow; its formal tests pass with the facade disabled |
+| Compiler phases independent of LangChain | `agent_compiler/module.json` links RuntimeTools, RuntimeData, Salts DataBind and CFlow; its formal tests pass with the facade disabled |
 | No duplicate runtime/session/checkpoint owner | Runtime owns graph checkpoints and the record-store handle; Agent owns Session/Execution; Harness uses public Session submission |
 | Installed TurboAgent targets | Installed exports include RuntimeCore, RuntimeData, RuntimeTools, Runtime, Provider, Agent, Harness, AgentCompiler and WasmTools |
 | Facade retirement | Explicitly requested after direct consumers migrated; library, header, wrapper symbols and wrapper-only tests removed |
@@ -75,7 +75,7 @@ the [compiler qualification boundary](../../agent_compiler/BOUNDARY.md), establi
 cross-platform qualification, or publish a release. Native consumers must rebuild
 and deploy the matching complete SDK because DLL symbol ownership has changed.
 Reproducible commands and final default-profile results are recorded in the
-[packaging qualification](../../packaging/nuget/README.md).
+[SDK verification](../../tests/installed_sdk/README.md).
 
 ## Checkpoint and history boundary
 
@@ -669,18 +669,13 @@ For example, the former Agent facade wraps `turbo_agent_app_t`, so use
 `turbo_agent_session.h`. This is an intentional source/API removal.
 
 Runtime, Provider, Agent and Harness are mandatory parts of the agent build.
-Remove `ENABLE_AGENT`, `ENABLE_LANGCHAIN` and `ENABLE_LANGCHAIN_COMPAT` from old
-configuration commands. Clear their old cache entries once when reusing a build
-tree: `cmake --preset win-release-user -UENABLE_AGENT -UENABLE_LANGCHAIN*`.
-Chttp and SQLite are required by the core and by its installed package. Optional
-tool backends retain their own switches. No alias or automatic fallback is
-retained. Existing module APIs, error results, serialized
+Generate the Slate graph in a fresh build directory. CHttp and SQLite are required by the core and by its installed package. Select optional backends with the corresponding Slate preset. Existing module APIs, error results, serialized
 checkpoints, journal keys, and context hashes are unchanged.
 
 Native consumers must rebuild and deploy the complete SDK because function
 exports now live in separate libraries. Remove old LangChain libraries and its
-header from existing SDK installations; CMake install does not delete retired
-files automatically. To roll back, restore the previous complete SDK and matching
+header from existing SDK installations; installing over an existing prefix can leave retired
+files alongside the new SDK. To roll back, restore the previous complete SDK and matching
 consumer binaries; no persisted-data conversion is needed.
 
 The crypto migration removes direct OpenSSL/BoringSSL discovery, linkage, and
@@ -689,7 +684,7 @@ vcpkg entries. Salts owns its crypto provider. Journal SHA-256 still hashes
 The fixed journal regression passed with both the former and new implementations.
 
 The unused historical `vendor/cjwt` source, examples and tests have been removed.
-Neither the root build nor `vendor/CMakeLists.txt` used it; retaining its separate
+Neither the root build nor `vendor/module.json` used it; retaining its separate
 OpenSSL discovery and link requirements obscured the active dependency contract.
 This cleanup does not remove GmSSL from the manifest: the published Chttp Crypto
 component still requires that private provider closure. SDK/provider provenance
@@ -1334,9 +1329,8 @@ a disposable development tool, not the Agent's authoritative runtime database.
   [Change/Repair templates](../../agent_compiler/include/turbo_agent_templates.h)
   and [Praktor lowering](../../agent_compiler/include/turbo_agent_praktor_lowering.h)
   should remain the compilation boundary rather than be duplicated.
-- [PraktorTools](../../praktor_tools/README.md) provides reviewed WorkflowPlan
-  execution and lineage/result adaptation. Its inline-plan tests exercise
-  Change and Repair; they do not establish a general durable Job service.
+- [PraktorTools](../../praktor_tools/README.md) registers host-reviewed Praktor ABI 3 YAML as individual RuntimeTools entries.
+  The host selects the workflow and its optional named task during registration.
 
 The missing layer is cross-domain identity, evidence-backed relationships and a
 durable user-facing Job lifecycle linking those existing capabilities.
@@ -1546,13 +1540,13 @@ Protocol reference: [OpenAI function calling](https://developers.openai.com/api/
 
 ## Validation
 
-Use an x64 VS developer environment and the SDK roots in the user preset:
+Use the native toolchain and SDK paths from the [build guide](../../BUILD.md).
 
-```powershell
-cmake --preset win-release-user
-cmake --build --preset win-release-user --parallel 8
-ctest --preset win-release-user --output-on-failure --timeout 120
-cmake --build --preset install-win-release-user
+```sh
+slate build --preset tests --build-dir build/native
+slate test --preset tests --build-dir build/native
+slate install --preset release --components runtime,dev --prefix build/sdk/local
+python slates/verify_install.py build/sdk/local
 ```
 
 Runtime graph and StateGraph tests link
@@ -1560,4 +1554,4 @@ only Runtime; prompt/SSE/embedding and standalone Provider tests link only Provi
 StateGraph examples link Runtime; Agent tests/examples link Agent; embedded Harness and Server tests link Harness;
 the migrated public API test links Harness. This exercises actual link and behavior
 boundaries instead of testing source text. Platform results are recorded in the
-[SDK migration notes](../../packaging/nuget/README.md).
+[SDK migration notes](../../BUILD.md#sdk-migration).

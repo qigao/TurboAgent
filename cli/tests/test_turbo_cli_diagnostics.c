@@ -1,7 +1,7 @@
 #include "tinytest.h"
 #include "turbo_agent_http_test_support.h"
 #include "turbo_cli.h"
-#include <fmt.h>
+#include <core/fmt.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,14 +18,14 @@ typedef struct cli_reply_s {
 } cli_reply_t;
 
 static int cli_http_reply(void *user, const chttp_server_request_view *request,
-                          chttp_server_response *response) {
+                          const chttp_invocation *response) {
   cli_reply_t *reply = user;
   const int call = atomic_fetch_add(&reply->requests, 1);
   const int first_success = call == 0 && atomic_load(&reply->success_first);
   const int status = first_success ? 200 : atomic_load(&reply->status);
   const char *body = first_success ? success_body : secret_body;
   (void)request;
-  return chttp_server_reply(response, (unsigned)status, "application/json", body, strlen(body));
+  return chttp_invocation_respond(response, (unsigned)status, "application/json", body, strlen(body));
 }
 
 static int cli_private_failure(const char *request, char **out, void *user) {
@@ -44,7 +44,7 @@ static void cli_read_diagnostic(FILE *stream, char *text, size_t capacity) {
 }
 
 spec("CLI failure diagnostics") {
-  static chttp_server server;
+  static agent_http_test_server server;
   static int server_started;
   static cli_reply_t reply;
   static char *root;
@@ -59,13 +59,11 @@ spec("CLI failure diagnostics") {
     atomic_init(&reply.status, 401);
     atomic_init(&reply.requests, 0);
     atomic_init(&reply.success_first, 0);
-    check_equal(chttp_server_init(&server, &server_config), SALTS_OK);
-    check_equal(chttp_server_route(&server, CHTTP_METHOD_POST, "/v1/chat/completions",
-                                   cli_http_reply, &reply),
-                SALTS_OK);
-    check_equal(chttp_server_start(&server), SALTS_OK);
+    check_equal(agent_http_test_server_init(&server, &server_config, "/v1/chat/completions",
+                                           cli_http_reply, &reply), SALTS_OK);
+    check_equal(chttp_application_start(&server.app), SALTS_OK);
     server_started = 1;
-    check_equal(chttp_server_port(&server, &port), SALTS_OK);
+    check_equal(chttp_application_port(&server.app, &port), SALTS_OK);
     url = tstr_format("http://127.0.0.1:{}/v1", (unsigned)port);
     root = tt_make_temp_dir("turbo_cli_diagnostic");
     input = tmpfile();
@@ -96,10 +94,10 @@ spec("CLI failure diagnostics") {
       root = NULL;
     }
     if (server_started) {
-      check_equal(chttp_server_stop(&server, AGENT_HTTP_TEST_TIMEOUT_MS), SALTS_OK);
+      check_equal(chttp_application_close(&server.app, AGENT_HTTP_TEST_TIMEOUT_MS), SALTS_OK);
       server_started = 0;
     }
-    if (server.impl) check_equal(chttp_server_destroy(&server), SALTS_OK);
+    if (server.app.impl) check_equal(chttp_application_close(&server.app, AGENT_HTTP_TEST_TIMEOUT_MS), SALTS_OK);
   }
 
   const struct {

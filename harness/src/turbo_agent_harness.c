@@ -1,4 +1,4 @@
-#include <salts/thread_pool.h>
+#include <threads/thread_pool.h>
 #include "turbo_agent_harness.h"
 #include <json_parser.h>
 
@@ -21,10 +21,10 @@
 
 struct turbo_agent_harness_s {
   atomic_size_t ref_count;
-  cmeta_mutex_t mutex;
+  sync_mutex_t mutex;
   turbo_agent_app_t *app;
   char *compiled_attempt_thread_id;
-  cmeta_threadpool_t *executor;
+  threadpool_t *executor;
   turbo_agent_execution_t *active_execution;
   int submitting;
 };
@@ -40,8 +40,8 @@ struct turbo_agent_harness_execution_s {
 static int turbo_agent_harness_config_valid(const turbo_agent_harness_config_t *config) {
   return config && config->struct_size >= sizeof(*config) &&
          config->abi_version == TURBO_AGENT_HARNESS_ABI_VERSION && config->app_config &&
-         config->executor && cmeta_threadpool_capacity(config->executor) > 0 &&
-         cmeta_threadpool_is_accepting(config->executor);
+         config->executor && threadpool_capacity(config->executor) > 0 &&
+         threadpool_is_accepting(config->executor);
 }
 
 static int turbo_agent_harness_run_options_valid(const turbo_agent_harness_run_options_t *options) {
@@ -78,14 +78,14 @@ turbo_agent_harness_t *turbo_agent_harness_create(const turbo_agent_harness_conf
     return NULL;
   }
   atomic_init(&harness->ref_count, 1);
-  cmeta_mutex_init(&harness->mutex);
+  sync_mutex_init(&harness->mutex);
   if (!harness->mutex) {
     free(harness);
     return NULL;
   }
   harness->app = turbo_agent_app_create(config->app_config);
   if (!harness->app) {
-    cmeta_mutex_destroy(&harness->mutex);
+    sync_mutex_destroy(&harness->mutex);
     free(harness);
     return NULL;
   }
@@ -97,7 +97,7 @@ turbo_agent_harness_t *turbo_agent_harness_create(const turbo_agent_harness_conf
       harness->compiled_attempt_thread_id = (char *)malloc(thread_id_size);
       if (!harness->compiled_attempt_thread_id) {
         turbo_agent_app_destroy(harness->app);
-        cmeta_mutex_destroy(&harness->mutex);
+        sync_mutex_destroy(&harness->mutex);
         free(harness);
         return NULL;
       }
@@ -139,7 +139,7 @@ void turbo_agent_harness_release(turbo_agent_harness_t *harness) {
   turbo_agent_execution_release(harness->active_execution);
   turbo_agent_app_destroy(harness->app);
   free(harness->compiled_attempt_thread_id);
-  cmeta_mutex_destroy(&harness->mutex);
+  sync_mutex_destroy(&harness->mutex);
   free(harness);
 }
 
@@ -170,7 +170,7 @@ int turbo_agent_harness_get_capabilities(const turbo_agent_harness_t *harness,
   json_object_set_bool(capabilities, "supports_event_sink", 1);
   json_object_set_number(capabilities, "max_concurrent_executions", 1.0);
   json_object_set_number(capabilities, "executor_queue_capacity",
-                               (double)cmeta_threadpool_capacity(harness->executor));
+                               (double)threadpool_capacity(harness->executor));
   *out_capabilities_json = capabilities;
   return SALTS_OK;
 }
@@ -255,14 +255,14 @@ static void turbo_agent_harness_terminal(void *user_data,
     return;
   }
   harness = execution->harness;
-  cmeta_mutex_lock(&harness->mutex);
+  sync_mutex_lock(&harness->mutex);
   if (harness->active_execution == agent_execution) {
     active = harness->active_execution;
     harness->active_execution = NULL;
   } else {
     execution->terminal_before_publish = 1;
   }
-  cmeta_mutex_unlock(&harness->mutex);
+  sync_mutex_unlock(&harness->mutex);
   turbo_agent_execution_release(active);
   turbo_agent_harness_execution_release(execution);
 }
@@ -272,7 +272,7 @@ static int turbo_agent_harness_begin_submit(turbo_agent_harness_t *harness) {
   turbo_agent_execution_t *terminal = NULL;
   turbo_agent_execution_status_t status = TURBO_AGENT_EXECUTION_QUEUED;
 
-  cmeta_mutex_lock(&harness->mutex);
+  sync_mutex_lock(&harness->mutex);
   if (harness->active_execution &&
       turbo_agent_execution_get_status(harness->active_execution, &status) == SALTS_OK &&
       status >= TURBO_AGENT_EXECUTION_COMPLETED) {
@@ -284,15 +284,15 @@ static int turbo_agent_harness_begin_submit(turbo_agent_harness_t *harness) {
   } else {
     harness->submitting = 1;
   }
-  cmeta_mutex_unlock(&harness->mutex);
+  sync_mutex_unlock(&harness->mutex);
   turbo_agent_execution_release(terminal);
   return rc;
 }
 
 static void turbo_agent_harness_end_failed_submit(turbo_agent_harness_t *harness) {
-  cmeta_mutex_lock(&harness->mutex);
+  sync_mutex_lock(&harness->mutex);
   harness->submitting = 0;
-  cmeta_mutex_unlock(&harness->mutex);
+  sync_mutex_unlock(&harness->mutex);
 }
 
 static int turbo_agent_harness_compiled_reject(
@@ -1455,22 +1455,22 @@ static int turbo_agent_harness_submit(turbo_agent_harness_t *harness,
     rc = SALTS_ERANGE;
     goto fail_running_execution;
   }
-  cmeta_mutex_lock(&harness->mutex);
+  sync_mutex_lock(&harness->mutex);
   harness->submitting = 0;
   if (!execution->terminal_before_publish) {
     harness->active_execution = active_ref;
     active_ref = NULL;
   }
-  cmeta_mutex_unlock(&harness->mutex);
+  sync_mutex_unlock(&harness->mutex);
   turbo_agent_execution_release(active_ref);
 
   *out_execution = execution;
   return SALTS_OK;
 
 fail_running_execution:
-  cmeta_mutex_lock(&harness->mutex);
+  sync_mutex_lock(&harness->mutex);
   harness->submitting = 0;
-  cmeta_mutex_unlock(&harness->mutex);
+  sync_mutex_unlock(&harness->mutex);
   turbo_agent_harness_execution_release(execution);
   return rc;
 

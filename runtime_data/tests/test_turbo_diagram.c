@@ -1,6 +1,6 @@
 #include "tinytest.h"
 #include "turbo_diagram.h"
-#include <fmt.h>
+#include <core/fmt.h>
 #include <string.h>
 
 spec("Bounded Mermaid view rendering") {

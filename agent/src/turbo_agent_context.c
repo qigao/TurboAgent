@@ -6,8 +6,8 @@
 #include "turbo_runtime_store.h"
 #include "turbo_agent_util_internal.h"
 
-#include <cmeta_crypto.h>
-#include <cmeta_uuid.h>
+#include <crypto/sha256.h>
+#include <core/uuid.h>
 
 #include <stdlib.h>
 #include <string.h>
@@ -411,7 +411,7 @@ static int turbo_agent_context_limit_source(turbo_agent_context_t *context,
 
 static char *turbo_agent_context_source_hash(const json_value_t *source) {
   static const char hex[] = "0123456789abcdef";
-  unsigned char digest[SALTS_SHA256_DIGEST_BYTES];
+  unsigned char digest[SALTS_CRYPTO_SHA256_DIGEST_SIZE];
   char *serialized;
   char *hash_text;
   size_t length = 0;
@@ -419,18 +419,18 @@ static char *turbo_agent_context_source_hash(const json_value_t *source) {
 
   serialized = json_serialize(source, &length);
   if (!serialized) return NULL;
-  if (cmeta_sha256(serialized, length, digest) != SALTS_OK) {
+  if (salts_crypto_sha256(serialized, length, digest) != SALTS_OK) {
     json_serialize_free(serialized);
     return NULL;
   }
   json_serialize_free(serialized);
-  hash_text = (char *)malloc(SALTS_SHA256_DIGEST_BYTES * 2 + 1);
+  hash_text = (char *)malloc(SALTS_CRYPTO_SHA256_DIGEST_SIZE * 2 + 1);
   if (!hash_text) return NULL;
-  for (index = 0; index < SALTS_SHA256_DIGEST_BYTES; ++index) {
+  for (index = 0; index < SALTS_CRYPTO_SHA256_DIGEST_SIZE; ++index) {
     hash_text[index * 2] = hex[digest[index] >> 4];
     hash_text[index * 2 + 1] = hex[digest[index] & 0x0f];
   }
-  hash_text[SALTS_SHA256_DIGEST_BYTES * 2] = '\0';
+  hash_text[SALTS_CRYPTO_SHA256_DIGEST_SIZE * 2] = '\0';
   return hash_text;
 }
 
@@ -447,7 +447,7 @@ static int turbo_agent_context_compact_once(turbo_agent_context_t *context, json
   char *source_hash = NULL;
   char compaction_id[SALTS_UUID_STRING_SIZE];
   char created_at[64];
-  cmeta_uuid_t uuid;
+  uuid_t uuid;
   uint64_t source_tokens = 0;
   uint64_t summary_tokens = 0;
   size_t desired_cut;
@@ -478,8 +478,8 @@ static int turbo_agent_context_compact_once(turbo_agent_context_t *context, json
     goto cleanup;
   }
   source_hash = turbo_agent_context_source_hash(source);
-  if (!source_hash || cmeta_uuid_v7_generate(&uuid) != SALTS_OK ||
-      cmeta_uuid_format(&uuid, compaction_id, sizeof(compaction_id)) != SALTS_OK ||
+  if (!source_hash || uuid_v7_generate(uuid) != SALTS_OK ||
+      uuid_format(uuid, compaction_id, sizeof(compaction_id)) != SALTS_OK ||
       turbo_agent_runtime_make_timestamp(created_at, sizeof(created_at)) != 0) {
     rc = SALTS_EIO;
     goto cleanup;

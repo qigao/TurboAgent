@@ -4,9 +4,9 @@
 #include "turbo_vector_store.h"
 #include <http_client/http.h>
 #include <uri_parser.h>
-#include <cmeta_fs.h>
-#include <salts/clock.h>
-#include <fmt.h>
+#include <file/fs.h>
+#include <core/clock.h>
+#include <core/fmt.h>
 #include <sqlite3.h>
 #include <math.h>
 #include <stdlib.h>
@@ -22,7 +22,7 @@ struct turbo_cli_vector_s {
   turbo_vector_store_t *store;
   turbo_embedding_model_t *embedding;
   sqlite3 *metadata;
-  cmeta_file_t lock;
+  file_t lock;
   tstr endpoint, model, connection, authority, target, authorization, response;
   const atomic_int *interrupted;
   uint64_t operation_deadline;
@@ -61,7 +61,7 @@ int turbo_cli_vector_validate(const turbo_cli_options_t *options) {
 
 static int stopped(turbo_cli_vector_t *vector) {
   if (vector->interrupted && atomic_load_explicit(vector->interrupted, memory_order_relaxed)) return SALTS_ECANCELED;
-  return cmeta_monotonic_ms() >= vector->operation_deadline ? SALTS_ETIMEDOUT : SALTS_OK;
+  return monotonic_ms() >= vector->operation_deadline ? SALTS_ETIMEDOUT : SALTS_OK;
 }
 
 static chttp_client_config embedding_http_config(void) {
@@ -120,7 +120,7 @@ static int embedding_post(turbo_cli_vector_t *vector, const char *body) {
       .target = vector->target, .method = CHTTP_METHOD_POST, .headers = headers,
       .header_count = vector->authorization ? 3 : 2, .body = body, .body_size = strlen(body),
       .on_complete = embedding_complete, .user = vector, .protocol = CHTTP_HTTP_1_1};
-  uint64_t deadline = cmeta_monotonic_ms() + EMBED_TIMEOUT_MS;
+  uint64_t deadline = monotonic_ms() + EMBED_TIMEOUT_MS;
   int rc = stopped(vector), admitted = 0;
   if (rc != SALTS_OK || vector->client.impl) return rc != SALTS_OK ? rc : SALTS_ESHUTDOWN;
   vector->done = 0; vector->error = SALTS_OK; vector->response_status = 0;
@@ -134,7 +134,7 @@ static int embedding_post(turbo_cli_vector_t *vector, const char *body) {
     rc = stopped(vector);
     if (rc != SALTS_OK) break;
     if (vector->done) { rc = vector->error; break; }
-    if (cmeta_monotonic_ms() >= deadline) { rc = SALTS_ETIMEDOUT; break; }
+    if (monotonic_ms() >= deadline) { rc = SALTS_ETIMEDOUT; break; }
     rc = chttp_async_client_poll(&vector->client, EMBED_POLL_MS, &completions);
   }
   if (admitted && !vector->done) {
@@ -387,7 +387,7 @@ int turbo_cli_vector_close(turbo_cli_vector_t *vector) {
   turbo_embedding_model_destroy(vector->embedding);
   turbo_vector_store_destroy(vector->store);
   if (vector->metadata && sqlite3_close(vector->metadata) != SQLITE_OK) rc = SALTS_EIO;
-  if (vector->lock != SALTS_INVALID_FILE && cmeta_fs_close(vector->lock) != 0) rc = SALTS_EIO;
+  if (vector->lock != SALTS_INVALID_FILE && fs_close(vector->lock) != 0) rc = SALTS_EIO;
   tstr_free(vector->endpoint); tstr_free(vector->model); tstr_free(vector->connection);
   tstr_free(vector->authority); tstr_free(vector->target); tstr_free(vector->authorization);
   tstr_free(vector->response); free(vector);
@@ -413,7 +413,7 @@ int turbo_cli_vector_open(const turbo_cli_options_t *options, const char *index_
   vector = calloc(1, sizeof(*vector));
   if (!vector) return SALTS_ENOMEM;
   vector->lock = SALTS_INVALID_FILE; vector->interrupted = interrupted;
-  vector->operation_deadline = cmeta_monotonic_ms() + 600000;
+  vector->operation_deadline = monotonic_ms() + 600000;
   (void)endpoint_parse(options->embedding_url, &uri);
   port = uri.component_flags & URI_COMPONENT_PORT ? uri.port : (!strcmp(uri.scheme, "https") ? 443 : 80);
   host = uri.host_type == URI_HOST_IPV6ADDR ? tstr_format("[{}]", uri.host) : tstr_dup(uri.host);
@@ -426,10 +426,10 @@ int turbo_cli_vector_open(const turbo_cli_options_t *options, const char *index_
   lock_path = tstr_format("{}.lock", options->vector_db);
   if (!vector->endpoint || !vector->model || !vector->connection || !vector->authority ||
       !vector->target || !lock_path || (key && key[0] && !vector->authorization)) goto done;
-  vector->lock = cmeta_fs_open(lock_path, SALTS_FS_O_RDWR | SALTS_FS_O_CREAT, 0600);
+  vector->lock = fs_open(lock_path, SALTS_FS_O_RDWR | SALTS_FS_O_CREAT, 0600);
   rc = SALTS_EBUSY;
   if (vector->lock == SALTS_INVALID_FILE ||
-      cmeta_fs_lock(vector->lock, SALTS_FS_LOCK_EXCLUSIVE | SALTS_FS_LOCK_NONBLOCK, 0, 1) != 0) goto done;
+      fs_lock(vector->lock, SALTS_FS_LOCK_EXCLUSIVE | SALTS_FS_LOCK_NONBLOCK, 0, 1) != 0) goto done;
   rc = metadata_open(vector, options->vector_db);
   if (rc != SALTS_OK) goto done;
   vector->store = turbo_vector_store_sqlite_open(options->vector_db);
@@ -453,7 +453,7 @@ int turbo_cli_vector_prepare(turbo_cli_vector_t *vector, const char *query, json
   json_value_t *embedding = NULL, *results = NULL;
   int rc;
   if (!vector) return SALTS_OK;
-  vector->operation_deadline = cmeta_monotonic_ms() + EMBED_TIMEOUT_MS;
+  vector->operation_deadline = monotonic_ms() + EMBED_TIMEOUT_MS;
   rc = stopped(vector);
   if (rc == SALTS_OK) rc = row_budget(vector, NULL, 0, 0);
   if (rc == SALTS_OK) rc = embed_text(vector, query, &embedding);

@@ -3,7 +3,7 @@
 #include "turbo_model_provider.h"
 #include "turbo_agent_knowledge_store.h"
 #include "turbo_runtime_store_sqlite.h"
-#include <fmt.h>
+#include <core/fmt.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 
@@ -29,7 +29,7 @@ struct report_fixture_s {
   turbo_agent_router_endpoint_t endpoints[4];
   turbo_agent_router_t *router, *tool_router;
   turbo_tool_registry_t *tools;
-  cmeta_threadpool_t *pool;
+  threadpool_t *pool;
   single_agent_report_config_t config;
   single_agent_report_diagnostics_t diagnostics;
   document_render_catalog_t catalog;
@@ -57,7 +57,7 @@ static int report_audit_list(void *u, const char *c, const char *k, const char *
 static int report_audit_create(void *u, const char *c, const char *id, const char *text) {
   report_audit_t *a = u; int rc; ++a->creates;
   if (strstr(id, "-stop") && a->active && atomic_load(a->active)) return SALTS_EBUSY;
-  if (a->delay_id && !strcmp(id, a->delay_id)) cmeta_sleep_ms(a->delay_ms);
+  if (a->delay_id && !strcmp(id, a->delay_id)) sleep_ms(a->delay_ms);
   int selected = a->fault_id && !strcmp(id, a->fault_id);
   if (selected && !a->lost_ack) return SALTS_ENOSPC;
   rc = a->base.create_if_absent(a->base.user_data, c, id, text);
@@ -181,7 +181,7 @@ static int report_slow_cancel(const char *request, const turbo_cancel_token_t *t
   report_model_t *model = user; report_fixture_t *f = model->fixture;
   atomic_store(&f->active, 1);
   int rc = report_wait_for_deadline(request, token, timeout_ms, connect_ms, response, user);
-  cmeta_sleep_ms(100); /* Cancellation is requested before this backend returns. */
+  sleep_ms(100); /* Cancellation is requested before this backend returns. */
   atomic_store(&f->active, 0); return rc;
 }
 
@@ -213,8 +213,8 @@ static int report_host_review(const json_value_t *summary, const json_value_t *s
     if (rc) return -1;
   }
   if (f->late_review) {
-    uint64_t until = cmeta_monotonic_ms() + f->config.timeout_ms;
-    while (cmeta_monotonic_ms() <= until) cmeta_thread_yield();
+    uint64_t until = monotonic_ms() + f->config.timeout_ms;
+    while (monotonic_ms() <= until) sync_thread_yield();
   }
   return f->approval;
 }
@@ -349,8 +349,8 @@ spec("one Host goal composed from different model workers") {
     check_equal(turbo_agent_router_create(&router_config, &f.router), SALTS_OK);
     router_config.endpoints = &f.endpoints[3]; router_config.endpoint_count = 1;
     check_equal(turbo_agent_router_create(&router_config, &f.tool_router), SALTS_OK);
-    cmeta_threadpool_config_t pc = {.num_threads = 2, .queue_capacity = 2};
-    f.pool = cmeta_threadpool_create_with_config(&pc); check_not_null(f.pool);
+    threadpool_config_t pc = {.num_threads = 2, .queue_capacity = 2};
+    f.pool = threadpool_create_with_config(&pc); check_not_null(f.pool);
     f.config.router = f.router; f.config.tool_router = f.tool_router;
     f.config.pool = f.pool; f.config.authority = f.agents[4]; f.config.tools = f.tools;
     f.config.parent_run_id = "one-host-task"; f.config.goal = "Write a careful report";
@@ -370,7 +370,7 @@ spec("one Host goal composed from different model workers") {
     check_equal(atomic_load(&f.authority_calls), 0);
     check_equal(turbo_agent_router_destroy(f.router), SALTS_OK);
     check_equal(turbo_agent_router_destroy(f.tool_router), SALTS_OK);
-    cmeta_threadpool_destroy(f.pool);
+    threadpool_destroy(f.pool);
     for (unsigned i = 0; i < 4; ++i) {
       turbo_agent_runtime_destroy(f.runtimes[i]); json_free(f.models[i].first_request);
     }
@@ -679,7 +679,7 @@ spec("one Host goal composed from different model workers") {
     check_equal(single_agent_report_run(&f.config, &delivery, &phase), SALTS_OK);
     check_equal(turbo_agent_router_destroy(f.router), SALTS_OK); f.router = NULL;
     check_equal(turbo_agent_router_destroy(f.tool_router), SALTS_OK); f.tool_router = NULL;
-    cmeta_threadpool_destroy(f.pool); f.pool = NULL;
+    threadpool_destroy(f.pool); f.pool = NULL;
     for (unsigned i = 0; i < 5; ++i) { turbo_agent_destroy(f.agents[i]); f.agents[i] = NULL; }
     turbo_tool_registry_destroy(f.tools); f.tools = NULL;
     for (unsigned i = 0; i < 4; ++i) { turbo_agent_runtime_destroy(f.runtimes[i]); f.runtimes[i] = NULL; }

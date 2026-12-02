@@ -31,7 +31,7 @@ typedef enum turbo_agent_contract_compatibility_e {
  *
  * This function intentionally does not claim general JSON-Schema implication.
  */
-CXX_C_API turbo_agent_contract_compatibility_t
+TURBO_AGENT_COMPILER_API turbo_agent_contract_compatibility_t
 turbo_agent_tool_result_slot_compatibility(
     const turbo_tool_registry_t *registry,
     const char *producer_tool,

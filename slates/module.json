@@ -1,0 +1,491 @@
+{
+  "targets": {
+    "sqlite3": {
+      "kind": "external",
+      "package": {
+        "provider": "vcpkg",
+        "name": "sqlite3",
+        "pc": "sqlite3"
+      },
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "install": {
+            "headers": [
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/qigao-x64-windows-llvm-mingw/include/sqlite3.h",
+                "to": "include/vcpkg"
+              },
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/qigao-x64-windows-llvm-mingw/lib/libsqlite3.*",
+                "to": "lib"
+              }
+            ],
+            "assets": [
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/qigao-x64-windows-llvm-mingw/share/sqlite3/copyright",
+                "to": "share/licenses/sqlite3"
+              }
+            ]
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "install": {
+            "headers": [
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/x64-linux/include/sqlite3.h",
+                "to": "include/vcpkg"
+              },
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/x64-linux/lib/libsqlite3.*",
+                "to": "lib"
+              }
+            ],
+            "assets": [
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/x64-linux/share/sqlite3/copyright",
+                "to": "share/licenses/sqlite3"
+              }
+            ]
+          }
+        },
+        {
+          "when": {
+            "os": "android"
+          },
+          "install": {
+            "headers": [
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/arm64-android/include/sqlite3.h",
+                "to": "include/vcpkg"
+              },
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/arm64-android/lib/libsqlite3.*",
+                "to": "lib"
+              }
+            ],
+            "assets": [
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/arm64-android/share/sqlite3/copyright",
+                "to": "share/licenses/sqlite3"
+              }
+            ]
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "install": {
+            "headers": [
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/arm64-osx/include/sqlite3.h",
+                "to": "include/vcpkg"
+              },
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/arm64-osx/lib/libsqlite3.*",
+                "to": "lib"
+              }
+            ],
+            "assets": [
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/arm64-osx/share/sqlite3/copyright",
+                "to": "share/licenses/sqlite3"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "pcre2_8": {
+      "kind": "external",
+      "package": {
+        "provider": "vcpkg",
+        "name": "pcre2",
+        "pc": "libpcre2-8"
+      },
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "install": {
+            "headers": [
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/qigao-x64-windows-llvm-mingw/include/pcre2.h",
+                "to": "include/vcpkg"
+              },
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/qigao-x64-windows-llvm-mingw/lib/libpcre2-8.*",
+                "to": "lib"
+              }
+            ],
+            "assets": [
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/qigao-x64-windows-llvm-mingw/share/pcre2/copyright",
+                "to": "share/licenses/pcre2"
+              }
+            ]
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "install": {
+            "headers": [
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/x64-linux/include/pcre2.h",
+                "to": "include/vcpkg"
+              },
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/x64-linux/lib/libpcre2-8.*",
+                "to": "lib"
+              }
+            ],
+            "assets": [
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/x64-linux/share/pcre2/copyright",
+                "to": "share/licenses/pcre2"
+              }
+            ]
+          }
+        },
+        {
+          "when": {
+            "os": "android"
+          },
+          "install": {
+            "headers": [
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/arm64-android/include/pcre2.h",
+                "to": "include/vcpkg"
+              },
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/arm64-android/lib/libpcre2-8.*",
+                "to": "lib"
+              }
+            ],
+            "assets": [
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/arm64-android/share/pcre2/copyright",
+                "to": "share/licenses/pcre2"
+              }
+            ]
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "install": {
+            "headers": [
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/arm64-osx/include/pcre2.h",
+                "to": "include/vcpkg"
+              },
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/arm64-osx/lib/libpcre2-8.*",
+                "to": "lib"
+              }
+            ],
+            "assets": [
+              {
+                "from": "${envPath:VCPKG_INSTALLED_DIR}/arm64-osx/share/pcre2/copyright",
+                "to": "share/licenses/pcre2"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "data_bind": {
+      "kind": "shared",
+      "sources": {
+        "files": [
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_format_provider.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_native.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_json_provider.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_yaml_provider.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_csv_provider.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_xml_provider.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_temporal_adapter.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_cmeta.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_cflow.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_contract_fingerprint.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_value_reader.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_record.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_builtin_format_provider.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_binary_reader.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_binary_writer.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_binding_plan.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_message_plan.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_opaque_plan.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_method_plan.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_projection_plan.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_socket_execution_plan.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_validation_plan.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_xml_writer.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime/data_bind_stream_format_state.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/compiler/binary/src/binary_contract_overlay.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/compiler/binary/src/binary_layout_ir.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/compiler/binary/src/binary_layout_lowering.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/formats/binary/src/data_bind_binary_version.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/vendor/monocypher/databind_monocypher.c"
+        ]
+      },
+      "public": {
+        "deps": ["salts", "cmeta_cmeta", "cmeta_cflow", "cmeta_cstl", "cserde"],
+        "includeDirs": ["${envPath:TURBOAGENT_SDK_DIR}/salts-utils/include"]
+      },
+      "private": {
+        "deps": ["json_parser", "cyaml_json_adapter", "csv_parser", "xml_parser", "datetime_parser", "pcre2_8"],
+        "includeDirs": [
+          "$root/slates/compat",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/runtime",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/schema/include",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/schema/parser",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/idl/include",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/idl/parser",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/idl/contract",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/compiler/binary/include",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/formats/binary/include",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/databind/formats/binary/internal",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/vendor/monocypher"
+        ],
+        "defines": {
+          "DATA_BIND_BUILD_DLL": null
+        },
+        "libs": [
+          "${envPath:TURBOAGENT_SDK_DIR}/salts-utils/lib/libdatabind_schema.a",
+          "${envPath:TURBOAGENT_SDK_DIR}/salts-utils/lib/libdatabind_idl.a",
+          "${envPath:TURBOAGENT_SDK_DIR}/salts-base/lib/libjson_cserde_adapter.a"
+        ]
+      },
+      "outputPrefix": "lib",
+      "variants": [
+        {
+          "when": {
+            "os": ["linux", "macos", "android"]
+          },
+          "private": {
+            "defines": {
+              "_POSIX_C_SOURCE": "200809L"
+            },
+            "libs": ["m"]
+          }
+        }
+      ],
+      "install": {
+        "headers": [
+          {
+            "from": "${envPath:TURBOAGENT_SDK_DIR}/salts-utils/include",
+            "to": "salts-utils/include"
+          }
+        ],
+        "assets": [
+          {
+            "from": "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/LICENSE",
+            "to": "share/licenses/salts-utils"
+          },
+          {
+            "from": "${envPath:TURBOAGENT_SDK_DIR}/source/salts-utils/THIRD_PARTY_NOTICES.md",
+            "to": "share/licenses/salts-utils"
+          }
+        ]
+      }
+    },
+    "mustache": {
+      "kind": "prebuilt",
+      "public": {
+        "requiredIncludeDirs": ["${envPath:TURBOAGENT_SDK_DIR}/salts-utils/include"],
+        "deps": ["json_parser"],
+        "libs": ["${envPath:TURBOAGENT_SDK_DIR}/salts-utils/lib/libmustache.a"]
+      },
+      "install": {
+        "headers": [
+          {
+            "from": "${envPath:TURBOAGENT_SDK_DIR}/salts-utils/include",
+            "to": "salts-utils/include"
+          },
+          {
+            "from": "${envPath:TURBOAGENT_SDK_DIR}/salts-utils/lib/libmustache.a",
+            "to": "salts-utils/lib"
+          }
+        ]
+      }
+    },
+    "cyaml_json_adapter": {
+      "kind": "prebuilt",
+      "public": {
+        "requiredIncludeDirs": ["${envPath:TURBOAGENT_SDK_DIR}/salts-base/include"],
+        "deps": ["cyaml", "json_parser"],
+        "libs": ["${envPath:TURBOAGENT_SDK_DIR}/salts-base/lib/libcyaml_json_adapter.a"]
+      }
+    },
+    "turbowasm": {
+      "kind": "prebuilt",
+      "public": {
+        "requiredIncludeDirs": ["${envPath:TURBOAGENT_SDK_DIR}/turbowasm/include"],
+        "deps": ["cmeta_cmeta", "simd", "coroutine", "salts"],
+        "libs": ["${envPath:TURBOAGENT_SDK_DIR}/turbowasm/lib/libturbowasm.a"]
+      },
+      "install": {
+        "headers": [
+          {
+            "from": "${envPath:TURBOAGENT_SDK_DIR}/turbowasm/include",
+            "to": "turbowasm/include"
+          },
+          {
+            "from": "${envPath:TURBOAGENT_SDK_DIR}/turbowasm/lib/libturbowasm.a",
+            "to": "turbowasm/lib"
+          }
+        ]
+      }
+    },
+    "Praktor": {
+      "kind": "shared",
+      "sources": {
+        "files": [
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/condition.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/condition_expr.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/json_selection.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/native_host.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/orch_session_plan.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/output_scan.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/plan.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/regex_pcre2.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/session.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/session_controls.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/session_values.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/tool.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/tree_adapter.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/value_store.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/workflow_owner_settlement.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/workflow_parallel_commit.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/workflow_parallel_process_guard.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/actions/workflow_snapshot_values.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/data/structured_document_query.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/data/workflow_contract_value.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/data/workflow_value.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/expressions/expression_evaluator.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/expressions/expression_lexer.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/expressions/expression_regex_salts.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/profile/workflow_profile.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/providers/process.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/providers/wasm.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/runtime/component_host.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/runtime/praktor_api.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/runtime/runtime.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/runtime/statechart.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/runtime/statechart_plan.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/util/file_hash.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/util/praktor_init.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/yml/orch_tree.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/yml/orch_yaml.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/yml/workflow_dag_state.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/yml/workflow_dependencies.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/yml/workflow_snapshot.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/yml/workflow_task_registry.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/yml/yaml_action_params.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/yml/yaml_contract.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/yml/yaml_document.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/yml/yaml_fields.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/yml/yaml_service.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/yml/yaml_task_fields.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/yml/yaml_task_metadata.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/yml/yaml_value.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/yml/yaml_workflow_metadata.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/shared/process/src/process_retainer.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/shared/process/src/process_driver.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/shared/process/src/process_worker.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/shared/process/src/process_native.c",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/shared/behavior-tree/src/behavior_tree.c"
+        ]
+      },
+      "public": {
+        "deps": ["cmeta_cmeta"],
+        "includeDirs": ["${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/include"]
+      },
+      "private": {
+        "deps": [
+          "salts",
+          "cmeta_ace",
+          "cmeta_cflow",
+          "cmeta_cstl",
+          "cyaml_json_adapter",
+          "json_parser",
+          "dotenv_parser",
+          "xml_parser",
+          "csv_parser",
+          "native_io",
+          "selector",
+          "query_vm",
+          "pcre2_8"
+        ],
+        "includeDirs": [
+          "$root/slates/compat",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/runtime",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/profile",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/src/util",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/shared/process/include",
+          "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/shared/behavior-tree/include"
+        ],
+        "defines": {
+          "PRAKTOR_BUILD_SHARED": "1"
+        },
+        "flags": ["-include", "core/error_codes.h"]
+      },
+      "outputPrefix": "lib",
+      "when": {
+        "config": "praktor"
+      },
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "private": {
+            "libs": ["user32"]
+          }
+        },
+        {
+          "when": {
+            "os": ["linux", "macos", "android"]
+          },
+          "private": {
+            "defines": {
+              "_POSIX_C_SOURCE": "200809L"
+            },
+            "libs": ["m"]
+          }
+        }
+      ],
+      "install": {
+        "headers": [
+          {
+            "from": "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/praktor/include/praktor.h",
+            "to": "praktor/include"
+          }
+        ],
+        "assets": [
+          {
+            "from": "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/LICENSE",
+            "to": "share/licenses/praktor"
+          },
+          {
+            "from": "${envPath:TURBOAGENT_SDK_DIR}/source/praktor/THIRD_PARTY_NOTICES.md",
+            "to": "share/licenses/praktor"
+          }
+        ]
+      }
+    }
+  },
+  "include": ["tests/module.json"]
+}

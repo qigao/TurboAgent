@@ -14,7 +14,7 @@
 #include "turbo_tool_registry.h"
 #include "../src/turbo_agent_runtime_internal.h"
 
-#include <platform.h>
+#include <core/platform.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -777,7 +777,7 @@ static json_value_t *create_session_state_patch_json_value(void) {
 static char *session_temp_root(void) {
   int needed;
   char *path;
-  unsigned long long tick = (unsigned long long)cmeta_hrtime();
+  unsigned long long tick = (unsigned long long)hrtime();
 
 #ifdef _WIN32
   char temp_dir[MAX_PATH];

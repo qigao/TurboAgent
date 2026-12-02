@@ -2,11 +2,11 @@
 #include "turbo_agent_router.h"
 #include "turbo_agent_session.h"
 #include "turbo_model_provider.h"
-#include <salts/clock.h>
+#include <core/clock.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
-#include <tstr.h>
+#include <core/tstr.h>
 
 typedef struct group_transport_s {
   atomic_int calls, entered, open;
@@ -36,9 +36,9 @@ static int group_transport(const char *request, char **out, void *user) {
   json_free(body);
   atomic_fetch_add(&f->calls, 1);
   atomic_store_explicit(&f->entered, 1, memory_order_release);
-  uint64_t end = cmeta_monotonic_ms() + 5000;
-  while (!atomic_load_explicit(&f->open, memory_order_acquire) && cmeta_monotonic_ms() < end)
-    cmeta_thread_yield();
+  uint64_t end = monotonic_ms() + 5000;
+  while (!atomic_load_explicit(&f->open, memory_order_acquire) && monotonic_ms() < end)
+    sync_thread_yield();
   if (f->fail || !atomic_load(&f->open)) return -77;
   if (f->text_bytes) {
     /* A transport boundary owns malloc text. Keep even the oversize fixture
@@ -75,17 +75,17 @@ static int group_allow_tool(turbo_agent_t *agent, const json_value_t *state, con
 }
 
 static void group_entered(group_transport_t *f) {
-  uint64_t end = cmeta_monotonic_ms() + 3000;
-  while (!atomic_load_explicit(&f->entered, memory_order_acquire) && cmeta_monotonic_ms() < end)
-    cmeta_thread_yield();
+  uint64_t end = monotonic_ms() + 3000;
+  while (!atomic_load_explicit(&f->entered, memory_order_acquire) && monotonic_ms() < end)
+    sync_thread_yield();
   check_true(atomic_load_explicit(&f->entered, memory_order_acquire));
 }
 static void group_block(void *user) {
   group_transport_t *f = user;
   atomic_store_explicit(&f->entered, 1, memory_order_release);
-  uint64_t end = cmeta_monotonic_ms() + 5000;
-  while (!atomic_load_explicit(&f->open, memory_order_acquire) && cmeta_monotonic_ms() < end)
-    cmeta_thread_yield();
+  uint64_t end = monotonic_ms() + 5000;
+  while (!atomic_load_explicit(&f->open, memory_order_acquire) && monotonic_ms() < end)
+    sync_thread_yield();
 }
 static int group_controlled(const char *request, const turbo_cancel_token_t *token,
     unsigned timeout_ms, unsigned connect_ms, turbo_agent_transport_response_t *response, void *user) {
@@ -98,7 +98,7 @@ static int group_controlled(const char *request, const turbo_cancel_token_t *tok
   return response->transport_status;
 }
 
-static void group_submit_pair(turbo_agent_router_t *router, cmeta_threadpool_t *pool,
+static void group_submit_pair(turbo_agent_router_t *router, threadpool_t *pool,
     turbo_agent_router_request_t *request, const json_value_t *input, turbo_agent_router_task_t **tasks) {
   static const char *threads[] = {"worker-a", "worker-b"};
   for (size_t i = 0; i < 2; ++i) {
@@ -162,7 +162,7 @@ spec("bounded Router worker group supervision and aggregation") {
   static turbo_agent_router_group_t *group;
   static turbo_agent_router_task_t *tasks[3];
   static turbo_agent_router_group_result_t results[3];
-  static cmeta_threadpool_t *pool;
+  static threadpool_t *pool;
   static turbo_tool_registry_t *tools;
   static json_value_t *input, *aggregate_input, *summary, *state, *view;
   static size_t count;
@@ -170,7 +170,7 @@ spec("bounded Router worker group supervision and aggregation") {
   static turbo_agent_runtime_t *audit_runtime;
 
   before_each() {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 2, .queue_capacity = 2};
+    threadpool_config_t pool_config = {.num_threads = 2, .queue_capacity = 2};
     turbo_tool_definition_t tool = {0};
     tools = turbo_tool_registry_create(); check_not_null(tools);
     tool.name = "effect"; tool.description = "Never dispatched by model workers";
@@ -211,7 +211,7 @@ spec("bounded Router worker group supervision and aggregation") {
     request.timeout_ms = 10000; request.heartbeat_timeout_ms = 4000; request.thread_id = "worker-a";
     parent = (turbo_agent_runtime_parent_link_t){0}; parent.parent_agent_run_id = "host-run";
     request.parent_link = &parent;
-    pool = cmeta_threadpool_create_with_config(&pool_config); check_not_null(pool);
+    pool = threadpool_create_with_config(&pool_config); check_not_null(pool);
     input = turbo_agent_session_create_input_state_json_value("Analyze the Host-reviewed subtask"); check_not_null(input);
     group = NULL; aggregate_input = summary = state = view = NULL; count = 0;
     memset(&audit, 0, sizeof(audit)); audit_runtime = group_audit_runtime(&audit, 1);
@@ -232,7 +232,7 @@ spec("bounded Router worker group supervision and aggregation") {
       }
       json_free(results[i].summary); json_free(results[i].state);
     }
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
     check_equal(turbo_agent_router_destroy(router), SALTS_OK);
     for (int i = 0; i < 3; ++i) turbo_agent_runtime_destroy(runtimes[i]);
     for (int i = 0; i < 4; ++i) turbo_agent_destroy(agents[i]);
@@ -356,7 +356,7 @@ spec("bounded Router worker group supervision and aggregation") {
       atomic_store(&f[1].open, 0); atomic_store(&f[2].open, 0);
       group_submit_pair(router, pool, &request, input, tasks); group_entered(&f[1]); group_entered(&f[2]);
       check_equal(turbo_agent_router_group_adopt("lost", tasks, 2, &group), SALTS_OK);
-      check_equal(turbo_agent_router_group_poll(group, cmeta_monotonic_ms() + 4000), SALTS_ECANCELED);
+      check_equal(turbo_agent_router_group_poll(group, monotonic_ms() + 4000), SALTS_ECANCELED);
       atomic_store(&f[1].open, 1); atomic_store(&f[2].open, 1);
       check_equal(turbo_agent_router_group_wait(group, 5000), SALTS_OK);
       check_equal(group_observed_handoff(group, audit_runtime, "lost", collect, results, &count, &aggregate_input), SALTS_ECANCELED);
@@ -495,7 +495,7 @@ spec("bounded Router worker group supervision and aggregation") {
     atomic_store_explicit(&f[2].open, 1, memory_order_release);
     atomic_store_explicit(&f[1].open, 1, memory_order_release);
     check_equal(turbo_agent_router_group_wait(group, 5000), SALTS_OK);
-    check_equal(turbo_agent_router_group_poll(group, cmeta_monotonic_ms()), SALTS_OK);
+    check_equal(turbo_agent_router_group_poll(group, monotonic_ms()), SALTS_OK);
     check_equal(turbo_agent_router_group_build_input(group, "Synthesize evidence", &aggregate_input), SALTS_OK);
     check_not_null(aggregate_input);
     check_equal(turbo_agent_router_group_take_results(group, results, 3, &count), SALTS_OK);
@@ -579,7 +579,7 @@ spec("bounded Router worker group supervision and aggregation") {
     check_equal(turbo_agent_router_group_adopt("analysis", tasks, 2, &group), SALTS_OK);
     check_equal(turbo_agent_router_task_release(alias), SALTS_EBUSY);
     check_equal(turbo_agent_router_task_take_result(alias, &summary, &state), SALTS_EBUSY);
-    check_equal(turbo_agent_router_task_poll(alias, cmeta_monotonic_ms()), SALTS_EBUSY);
+    check_equal(turbo_agent_router_task_poll(alias, monotonic_ms()), SALTS_EBUSY);
     check_equal(turbo_agent_router_task_cancel(alias, TURBO_CANCEL_USER), SALTS_EBUSY);
     turbo_agent_router_task_t *duplicate[2] = {alias, alias};
     turbo_agent_router_group_t *another = NULL;
@@ -624,7 +624,7 @@ spec("bounded Router worker group supervision and aggregation") {
     group_submit_pair(router, pool, &request, input, tasks); group_entered(&f[2]);
     check_equal(turbo_agent_router_task_wait(tasks[0], 5000), SALTS_OK);
     check_equal(turbo_agent_router_group_adopt("analysis", tasks, 2, &group), SALTS_OK);
-    check_equal(turbo_agent_router_group_poll(group, cmeta_monotonic_ms()), SALTS_EIO);
+    check_equal(turbo_agent_router_group_poll(group, monotonic_ms()), SALTS_EIO);
     check_equal(turbo_agent_router_group_wait(group, 5000), SALTS_OK);
     check_equal(turbo_agent_router_group_build_input(group, "Synthesize", &aggregate_input), SALTS_EIO);
     check_null(aggregate_input);
@@ -655,7 +655,7 @@ spec("bounded Router worker group supervision and aggregation") {
       check_equal(turbo_agent_router_group_build_input(group, "Synthesize", &aggregate_input), SALTS_EPERM);
       check_equal(turbo_agent_router_group_take_results(group, results, 3, &count), SALTS_EPERM);
       check_equal(count, 0u); check_null(results[0].summary); check_null(results[1].state);
-      check_equal(turbo_agent_router_group_poll(group, cmeta_monotonic_ms()), SALTS_EPERM);
+      check_equal(turbo_agent_router_group_poll(group, monotonic_ms()), SALTS_EPERM);
       check_null(aggregate_input);
     }
   }
@@ -724,7 +724,7 @@ spec("bounded Router worker group supervision and aggregation") {
     group_submit_pair(router, pool, &request, input, tasks);
     check_equal(turbo_agent_router_group_adopt("analysis", tasks, 2, &group), SALTS_OK);
     check_equal(turbo_agent_router_group_wait(group, 5000), SALTS_OK);
-    check_equal(turbo_agent_router_group_poll(group, cmeta_monotonic_ms()), SALTS_ETIMEDOUT);
+    check_equal(turbo_agent_router_group_poll(group, monotonic_ms()), SALTS_ETIMEDOUT);
     check_equal(turbo_agent_router_group_build_input(group, "Synthesize", &aggregate_input), SALTS_ETIMEDOUT);
     check_equal(turbo_agent_router_group_take_results(group, results, 3, &count), SALTS_OK);
     check_equal(json_get_string(results[0].summary, "status"), "timed_out");
@@ -766,8 +766,8 @@ spec("bounded Router worker group supervision and aggregation") {
     turbo_agent_router_group_result_t pairs[16] = {0};
     turbo_agent_router_t *large_router = NULL;
     turbo_agent_router_group_t *large_group = NULL;
-    cmeta_threadpool_config_t pool_config = {.num_threads = 4, .queue_capacity = 16};
-    cmeta_threadpool_t *large_pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 4, .queue_capacity = 16};
+    threadpool_t *large_pool = threadpool_create_with_config(&pool_config);
     check_not_null(large_pool);
     for (int i = 0; i < 16; ++i) {
       turbo_agent_config_t c = {0};
@@ -815,7 +815,7 @@ spec("bounded Router worker group supervision and aggregation") {
     check_equal(count, 16u);
     check_equal(turbo_agent_router_group_release(large_group), SALTS_OK);
     check_equal(turbo_agent_router_destroy(large_router), SALTS_OK);
-    cmeta_threadpool_destroy(large_pool);
+    threadpool_destroy(large_pool);
     for (int i = 0; i < 16; ++i) {
       check_equal(strlen(turbo_agent_state_last_output_text(pairs[i].state)),
                   (size_t)TURBO_AGENT_ROUTER_GROUP_MAX_TEXT_BYTES);
@@ -826,11 +826,11 @@ spec("bounded Router worker group supervision and aggregation") {
   }
 
   it("leaves an accepted task owned by the Host when a later bounded queue admission is rejected") {
-    cmeta_threadpool_destroy(pool);
-    cmeta_threadpool_config_t small = {.num_threads = 1, .queue_capacity = 1};
-    pool = cmeta_threadpool_create_with_config(&small); check_not_null(pool);
+    threadpool_destroy(pool);
+    threadpool_config_t small = {.num_threads = 1, .queue_capacity = 1};
+    pool = threadpool_create_with_config(&small); check_not_null(pool);
     atomic_store(&f[0].open, 0);
-    check_equal(cmeta_threadpool_try_submit(pool, group_block, &f[0]), SALTS_OK); group_entered(&f[0]);
+    check_equal(threadpool_try_submit(pool, group_block, &f[0]), SALTS_OK); group_entered(&f[0]);
     check_equal(turbo_agent_router_submit(router, pool, &request, input, &tasks[0]), SALTS_OK);
     request.thread_id = "worker-b";
     check_equal(turbo_agent_router_submit(router, pool, &request, input, &tasks[1]), SALTS_ENOBUFS);

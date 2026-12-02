@@ -6,11 +6,11 @@
 #include <string.h>
 #include "turbo_runtime_segment.h"
 
-CXX_C_API tstr turbo_agent_util_strdup(const char *src) {
+TURBO_AGENT_API tstr turbo_agent_util_strdup(const char *src) {
   return tstr_dup(src);
 }
 
-CXX_C_API int turbo_agent_util_capture_summary_ids(
+TURBO_AGENT_API int turbo_agent_util_capture_summary_ids(
     const json_value_t *summary, tstr *thread_id, tstr *run_id, tstr *checkpoint_id) {
   const char *next_thread;
   const char *next_run;
@@ -53,25 +53,25 @@ failure:
   return -1;
 }
 
-CXX_C_API int turbo_agent_util_json_value_object_set_string(
+TURBO_AGENT_API int turbo_agent_util_json_value_object_set_string(
     json_value_t *object, const char *key, const char *value) {
   return turbo_runtime_json_object_set_string(object, key, value) ==
                  TURBO_RUNTIME_JSON_OK ? 0 : -1;
 }
 
-CXX_C_API int turbo_agent_util_json_value_object_set_int64(
+TURBO_AGENT_API int turbo_agent_util_json_value_object_set_int64(
     json_value_t *object, const char *key, int64_t value) {
   return turbo_runtime_json_object_set_int64(object, key, value) ==
                  TURBO_RUNTIME_JSON_OK ? 0 : -1;
 }
 
-CXX_C_API int turbo_agent_util_json_value_object_set_clone(
+TURBO_AGENT_API int turbo_agent_util_json_value_object_set_clone(
     json_value_t *object, const char *key, const json_value_t *value) {
   return turbo_runtime_json_object_set_clone(object, key, value) ==
                  TURBO_RUNTIME_JSON_OK ? 0 : -1;
 }
 
-CXX_C_API const char *turbo_agent_util_observer_type_for_trace_name(const char *name) {
+TURBO_AGENT_API const char *turbo_agent_util_observer_type_for_trace_name(const char *name) {
   if (!name || name[0] == '\0') {
     return NULL;
   }
@@ -93,9 +93,9 @@ CXX_C_API const char *turbo_agent_util_observer_type_for_trace_name(const char *
   return NULL;
 }
 
-CXX_C_API void turbo_agent_util_free_user_data(void *user_data) { free(user_data); }
+TURBO_AGENT_API void turbo_agent_util_free_user_data(void *user_data) { free(user_data); }
 
-CXX_C_API int turbo_agent_util_append_bytes(char **buffer, size_t *length, const char *data,
+TURBO_AGENT_API int turbo_agent_util_append_bytes(char **buffer, size_t *length, const char *data,
                                             size_t data_len) {
   tstr next;
 
@@ -120,7 +120,7 @@ CXX_C_API int turbo_agent_util_append_bytes(char **buffer, size_t *length, const
   return 0;
 }
 
-CXX_C_API int turbo_agent_util_append_text(char **buffer, size_t *length, const char *text) {
+TURBO_AGENT_API int turbo_agent_util_append_text(char **buffer, size_t *length, const char *text) {
   if (!buffer || !text) {
     return -1;
   }

@@ -51,7 +51,7 @@ typedef struct turbo_agent_inbox_config_s {
  * Serialize configuration with conflicting Runtime mutations; recovery is not
  * an atomic query across multiple records or concurrent Inbox owners.
  */
-CXX_C_API int turbo_agent_session_inbox_configure(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_inbox_configure(turbo_agent_session_t *session,
                                                   const turbo_agent_inbox_config_t *config);
 
 /**
@@ -63,13 +63,13 @@ CXX_C_API int turbo_agent_session_inbox_configure(turbo_agent_session_t *session
  * role="user" and non-empty string content. Queue saturation returns
  * SALTS_EBUSY.
  */
-CXX_C_API int turbo_agent_session_enqueue(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_enqueue(turbo_agent_session_t *session,
                                           turbo_agent_inbox_kind_t kind,
                                           const json_value_t *message, uint64_t timeout_ms,
                                           char **out_inbox_id);
 
 /** @brief Return payload plus the latest durable transition for one item. */
-CXX_C_API int turbo_agent_session_inbox_status(turbo_agent_session_t *session, const char *inbox_id,
+TURBO_AGENT_API int turbo_agent_session_inbox_status(turbo_agent_session_t *session, const char *inbox_id,
                                                json_value_t **out_status);
 
 /**
@@ -79,7 +79,7 @@ CXX_C_API int turbo_agent_session_inbox_status(turbo_agent_session_t *session, c
  * is caller-owned. A successful claim must reach exactly one of mark_applied
  * or requeue.
  */
-CXX_C_API int turbo_agent_session_inbox_claim(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_inbox_claim(turbo_agent_session_t *session,
                                               turbo_agent_inbox_kind_t kind, const char *run_id,
                                               json_value_t **out_record);
 
@@ -91,7 +91,7 @@ CXX_C_API int turbo_agent_session_inbox_claim(turbo_agent_session_t *session,
  * after the Run summary/state is persisted. A failed transition write leaves
  * the bound claim available for a later finalization retry.
  */
-CXX_C_API int turbo_agent_session_inbox_bind_applied_event(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_inbox_bind_applied_event(turbo_agent_session_t *session,
                                                            const char *inbox_id,
                                                            const char *applied_event_id);
 
@@ -99,12 +99,12 @@ CXX_C_API int turbo_agent_session_inbox_bind_applied_event(turbo_agent_session_t
  * @brief Commit an applied transition after the matching history/checkpoint
  * event is durable, release capacity, and wake blocked producers.
  */
-CXX_C_API int turbo_agent_session_inbox_mark_applied(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_inbox_mark_applied(turbo_agent_session_t *session,
                                                      const char *inbox_id,
                                                      const char *applied_event_id);
 
 /** @brief Return the outstanding claim to its original FIFO position. */
-CXX_C_API int turbo_agent_session_inbox_requeue(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_inbox_requeue(turbo_agent_session_t *session,
                                                 const char *inbox_id);
 
 /**
@@ -113,7 +113,7 @@ CXX_C_API int turbo_agent_session_inbox_requeue(turbo_agent_session_t *session,
  * Destruction requires producers and the consumer to be quiescent. Closing
  * does not discard queued durable records.
  */
-CXX_C_API int turbo_agent_session_inbox_close(turbo_agent_session_t *session);
+TURBO_AGENT_API int turbo_agent_session_inbox_close(turbo_agent_session_t *session);
 
 #ifdef __cplusplus
 }

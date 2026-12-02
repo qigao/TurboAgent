@@ -1,11 +1,11 @@
 #include "tinytest.h"
 #include "turbo_cli.h"
 #include "turbo_runtime_json.h"
-#include <cmeta_fs.h>
-#include <cmeta_process.h>
-#include <cmeta_uuid.h>
-#include <tstr.h>
-#include <fmt.h>
+#include <file/fs.h>
+#include <core/process.h>
+#include <core/uuid.h>
+#include <core/tstr.h>
+#include <core/fmt.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -70,7 +70,7 @@ spec("CLI discovery of executor-produced tool journals") {
   static tstr database;
   static FILE *input, *output, *diagnostics;
   static json_value_t *view;
-  static cmeta_fs_buf_t file;
+  static fs_buf_t file;
   before_each() {
     directory = tt_make_temp_dir("cli-journal-discovery"); check_not_null(directory);
     database = tstr_format("{}/session.db", directory); check_not_null(database);
@@ -79,7 +79,7 @@ spec("CLI discovery of executor-produced tool journals") {
   }
   after_each() {
     json_free(view); view = NULL;
-    cmeta_fs_buf_free(&file); file = (cmeta_fs_buf_t){0};
+    fs_buf_free(&file); file = (fs_buf_t){0};
     if (input) fclose(input);
     if (output) fclose(output);
     if (diagnostics) fclose(diagnostics);
@@ -123,18 +123,18 @@ spec("CLI discovery of executor-produced tool journals") {
     check_equal(count, 4u);
     check_contains(buffer, "write_call"); check_contains(buffer, "edit_call");
     check_contains(buffer, "read_call"); check_contains(buffer, "exec_call");
-    check_equal(cmeta_fs_path_join(path, sizeof(path), directory, "note.txt"), 0);
-    check_equal(cmeta_fs_read_file(path, &file), 0);
+    check_equal(fs_path_join(path, sizeof(path), directory, "note.txt"), 0);
+    check_equal(fs_read_file(path, &file), 0);
     check_equal(file.len, 4u); check_equal(memcmp(file.base, "beta", 4), 0);
   }
 }
 
 static tstr cli_workspace(void) {
   char temp[SALTS_FS_MAX_PATH], path[SALTS_FS_MAX_PATH], uuid[SALTS_UUID_STRING_SIZE];
-  cmeta_uuid_t id;
-  if (cmeta_fs_get_tmpdir(temp, sizeof(temp)) != 0 || cmeta_uuid_v4_generate(&id) != 0 ||
-      cmeta_uuid_format(&id, uuid, sizeof(uuid)) != 0 ||
-      cmeta_fs_path_join(path, sizeof(path), temp, uuid) != 0 || cmeta_fs_mkdir(path, 0700) != 0) return NULL;
+  uuid_t id;
+  if (fs_get_tmpdir(temp, sizeof(temp)) != 0 || uuid_v4_generate(id) != 0 ||
+      uuid_format(id, uuid, sizeof(uuid)) != 0 ||
+      fs_path_join(path, sizeof(path), temp, uuid) != 0 || fs_mkdir(path, 0700) != 0) return NULL;
   return tstr_dup(path);
 }
 
@@ -196,8 +196,8 @@ fail:
 }
 
 spec("coding agent CLI") {
-  static cmeta_process_t *process;
-  after_each() { cmeta_process_destroy(process); process = NULL; }
+  static process_t *process;
+  after_each() { process_destroy(process); process = NULL; }
 
   it("should use CmdParser help and syntax errors at the process boundary") {
     static const struct {
@@ -214,18 +214,18 @@ spec("coding agent CLI") {
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
       const char *args[] = {cases[i].argument, NULL};
-      cmeta_process_options_t options;
-      cmeta_process_result_t result;
+      process_options_t options;
+      process_result_t result;
       char text[4096];
       size_t count = 0;
-      cmeta_process_options_init(&options);
+      process_options_init(&options);
       options.program = TURBO_CLI_EXECUTABLE; options.args = args;
       options.timeout_ms = 5000; options.max_output_bytes = sizeof(text) - 1;
-      check_equal(cmeta_process_spawn(&options, &process), SALTS_OK);
-      check_equal(cmeta_process_wait(process, &result), SALTS_OK);
+      check_equal(process_spawn(&options, &process), SALTS_OK);
+      check_equal(process_wait(process, &result), SALTS_OK);
       check_equal(result.state, SALTS_PROCESS_EXITED);
       check_equal(result.exit_code, 1);
-      check_equal(cmeta_process_read_stdout(process, text, sizeof(text) - 1, &count), SALTS_OK);
+      check_equal(process_read_stdout(process, text, sizeof(text) - 1, &count), SALTS_OK);
       text[count] = 0;
       check_not_null(strstr(text, cases[i].message));
       check_not_null(strstr(text, "-C, --workspace"));
@@ -233,9 +233,9 @@ spec("coding agent CLI") {
       check_not_null(strstr(text, "--model"));
       check_not_null(strstr(text, "--read-only"));
       check_not_null(strstr(text, "--trust-profile"));
-      check_equal(cmeta_process_read_stderr(process, text, sizeof(text) - 1, &count), SALTS_EOF);
+      check_equal(process_read_stderr(process, text, sizeof(text) - 1, &count), SALTS_EOF);
       check_equal(count, 0);
-      cmeta_process_destroy(process); process = NULL;
+      process_destroy(process); process = NULL;
     }
   }
 
@@ -306,7 +306,7 @@ spec("coding agent CLI") {
     cli_model_t model = {0};
     FILE *input = tmpfile(), *output = tmpfile(), *diagnostics = tmpfile();
     char path[SALTS_FS_MAX_PATH];
-    cmeta_fs_buf_t file = {0};
+    fs_buf_t file = {0};
     atomic_int interrupted = 0;
     check_not_null(root); check_not_null(input); check_not_null(output); check_not_null(diagnostics);
     config.model = "test-model"; config.transport_fn = cli_model; config.transport_user_data = &model;
@@ -314,12 +314,12 @@ spec("coding agent CLI") {
     turbo_cli_parse_options(4, argv, &options);
     check_equal(turbo_cli_run(&options, input, output, diagnostics, &config, &interrupted), 0);
     check_equal(model.calls, 6); check_true(model.chronological);
-    check_equal(cmeta_fs_path_join(path, sizeof(path), root, "note.txt"), 0);
-    check_equal(cmeta_fs_read_file(path, &file), 0);
+    check_equal(fs_path_join(path, sizeof(path), root, "note.txt"), 0);
+    check_equal(fs_read_file(path, &file), 0);
     check_equal(file.len, 4); check_equal(memcmp(file.base, "beta", 4), 0);
-    cmeta_fs_buf_free(&file);
-    check_equal(cmeta_fs_unlink(path), 0);
-    check_equal(cmeta_fs_rmdir(root), 0);
+    fs_buf_free(&file);
+    check_equal(fs_unlink(path), 0);
+    check_equal(fs_rmdir(root), 0);
     fclose(input); fclose(output); fclose(diagnostics); tstr_free(root);
   }
 
@@ -330,7 +330,7 @@ spec("coding agent CLI") {
     cli_untrusted_tool_model_t model = {0};
     FILE *input = tmpfile(), *output = tmpfile(), *diagnostics = tmpfile();
     char path[SALTS_FS_MAX_PATH];
-    cmeta_fs_stat_t statbuf;
+    fs_stat_t statbuf;
     check_not_null(root); check_not_null(input); check_not_null(output); check_not_null(diagnostics);
     config.model = "test-model";
     config.transport_fn = cli_untrusted_tool_model;
@@ -338,12 +338,12 @@ spec("coding agent CLI") {
     check_equal(turbo_cli_run(&options, input, output, diagnostics, &config, NULL), 0);
     check_equal(model.calls, 2u);
     check_true(model.saw_limited_tools);
-    check_equal(cmeta_fs_path_join(path, sizeof(path), root, "blocked-shell.txt"), 0);
-    check_not_equal(cmeta_fs_stat(path, &statbuf), 0);
-    check_equal(cmeta_fs_path_join(path, sizeof(path), root, "blocked-write.txt"), 0);
-    check_not_equal(cmeta_fs_stat(path, &statbuf), 0);
+    check_equal(fs_path_join(path, sizeof(path), root, "blocked-shell.txt"), 0);
+    check_not_equal(fs_stat(path, &statbuf), 0);
+    check_equal(fs_path_join(path, sizeof(path), root, "blocked-write.txt"), 0);
+    check_not_equal(fs_stat(path, &statbuf), 0);
     fclose(input); fclose(output); fclose(diagnostics);
-    check_equal(cmeta_fs_rmdir(root), 0);
+    check_equal(fs_rmdir(root), 0);
     tstr_free(root);
   }
 
@@ -365,7 +365,7 @@ spec("coding agent CLI") {
     check_equal(turbo_cli_run(&options, input, output, diagnostics, &config, NULL), 2);
     check_equal(model.calls, 0u);
     fclose(input); fclose(output); fclose(diagnostics);
-    check_equal(cmeta_fs_rmdir(root), 0); tstr_free(root);
+    check_equal(fs_rmdir(root), 0); tstr_free(root);
   }
 
   it("should apply parsed prompt workspace model and read-only options to a run") {
@@ -377,9 +377,9 @@ spec("coding agent CLI") {
     cli_model_t model = {.read_only = 1};
     FILE *input = tmpfile(), *output = tmpfile(), *diagnostics = tmpfile();
     char path[SALTS_FS_MAX_PATH];
-    cmeta_fs_buf_t contents = cmeta_fs_buf_init("needle_marker\n", 14);
-    check_equal(cmeta_fs_path_join(path, sizeof(path), root, "needle.txt"), 0);
-    check_equal(cmeta_fs_write_file(path, &contents), 0);
+    fs_buf_t contents = fs_buf_init("needle_marker\n", 14);
+    check_equal(fs_path_join(path, sizeof(path), root, "needle.txt"), 0);
+    check_equal(fs_write_file(path, &contents), 0);
     config.model = "test-model"; config.transport_fn = cli_model; config.transport_user_data = &model;
     turbo_cli_parse_options(7, argv, &options);
     check_null(options.trust_profile); /* Omitted trust defaults to read-only inspection. */
@@ -389,8 +389,8 @@ spec("coding agent CLI") {
     options.prompt = "";
     check_equal(turbo_cli_run(&options, input, output, diagnostics, &config, NULL), 2);
     check_equal(model.calls, 2);
-    check_equal(cmeta_fs_unlink(path), 0);
-    check_equal(cmeta_fs_rmdir(root), 0);
+    check_equal(fs_unlink(path), 0);
+    check_equal(fs_rmdir(root), 0);
     fclose(input); fclose(output); fclose(diagnostics); tstr_free(root);
   }
 }

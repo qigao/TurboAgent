@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <salts/thread_pool.h>
+#include <threads/thread_pool.h>
 
 static const char compiled_inspect_source[] = "{\"template_id\":\"inspect\",\"step_id\":\"read-1\",\"tool\":\"repo_inspect\",\"arguments_json\":\"{\\\"value\\\":\\\"hello\\\"}\"}";
 static const char compiled_inspect_source_alternate[] = "{\"template_id\":\"inspect\",\"step_id\":\"read-1\",\"tool\":\"repo_inspect\",\"arguments_json\":\"{\\\"value\\\":\\\"different\\\"}\"}";
@@ -199,7 +199,7 @@ static turbo_agent_runtime_store_t compiled_inspect_store_fail_phase(const char 
 }
 
 static turbo_agent_harness_t *make_compiled_harness_with_transport(
-    cmeta_threadpool_t *pool, turbo_tool_registry_t *registry,
+    threadpool_t *pool, turbo_tool_registry_t *registry,
     turbo_agent_runtime_store_t runtime_store, turbo_agent_transport_fn transport) {
   turbo_agent_session_config_t session_config = {0};
   turbo_agent_app_config_t app_config = {0};
@@ -217,7 +217,7 @@ static turbo_agent_harness_t *make_compiled_harness_with_transport(
 }
 
 static turbo_agent_harness_t *make_compiled_harness_with_store(
-    cmeta_threadpool_t *pool, turbo_tool_registry_t *registry,
+    threadpool_t *pool, turbo_tool_registry_t *registry,
     turbo_agent_runtime_store_t runtime_store) {
   return make_compiled_harness_with_transport(pool, registry, runtime_store,
       compiled_harness_transport);
@@ -233,7 +233,7 @@ static int compiled_inbox_prepare_transport(const char *request, char **response
 }
 
 static turbo_agent_harness_t *make_compiled_harness(
-    cmeta_threadpool_t *pool, turbo_tool_registry_t *registry) {
+    threadpool_t *pool, turbo_tool_registry_t *registry) {
   return make_compiled_harness_with_store(
       pool, registry, turbo_agent_runtime_store_memory_create());
 }
@@ -291,8 +291,8 @@ spec("Harness Phase-1 compiled Inspect boundary") {
     const char *allowed[] = {"runtime_tools"};
     const char *alias_allowed[] = {"wasm"};
     compiled_inspect_probe_t probe = {0};
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
     turbo_agent_harness_t *harness;
     turbo_agent_compile_diagnostic_t diagnostic = {0};
@@ -420,14 +420,14 @@ spec("Harness Phase-1 compiled Inspect boundary") {
     }
     turbo_agent_harness_release(harness);
     turbo_tool_registry_destroy(registry);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("rejects schema errors, denied capability and unknown tool with no callbacks") {
     const char *allowed[] = {"runtime_tools"};
     compiled_inspect_probe_t probe = {0};
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
     turbo_agent_harness_t *harness;
     turbo_agent_compile_diagnostic_t diagnostic = {0};
@@ -459,7 +459,7 @@ spec("Harness Phase-1 compiled Inspect boundary") {
 
     turbo_agent_harness_release(harness);
     turbo_tool_registry_destroy(registry);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("rejects UNKNOWN/mutating effects and undeclared strict result contract before invoking") {
@@ -469,8 +469,8 @@ spec("Harness Phase-1 compiled Inspect boundary") {
         TURBO_TOOL_EFFECT_READ | TURBO_TOOL_EFFECT_PROCESS};
     for (size_t i = 0; i < sizeof(rejected_effects) / sizeof(rejected_effects[0]) + 1; ++i) {
       compiled_inspect_probe_t probe = {0};
-      cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-      cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+      threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+      threadpool_t *pool = threadpool_create_with_config(&pool_config);
       turbo_tool_registry_t *registry = turbo_tool_registry_create();
       turbo_agent_harness_t *harness;
       turbo_agent_compile_diagnostic_t diagnostic = {0};
@@ -495,15 +495,15 @@ spec("Harness Phase-1 compiled Inspect boundary") {
       check_equal(probe.calls, 0);
       turbo_agent_harness_release(harness);
       turbo_tool_registry_destroy(registry);
-      cmeta_threadpool_destroy(pool);
+      threadpool_destroy(pool);
     }
   }
 
   it("does not invoke the callback when the started journal write fails") {
     const char *allowed[] = {"runtime_tools"};
     compiled_inspect_probe_t probe = {0};
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
     turbo_agent_harness_t *harness;
     turbo_agent_compile_diagnostic_t diagnostic = {0};
@@ -531,14 +531,14 @@ spec("Harness Phase-1 compiled Inspect boundary") {
 
     turbo_agent_harness_release(harness);
     turbo_tool_registry_destroy(registry);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("fails closed and preserves the atomic claim error before callback dispatch") {
     const char *allowed[] = {"runtime_tools"};
     compiled_inspect_probe_t probe = {0};
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
     turbo_agent_harness_t *harness;
     turbo_agent_compile_diagnostic_t diagnostic = {0};
@@ -567,15 +567,15 @@ spec("Harness Phase-1 compiled Inspect boundary") {
     json_free(certificate);
     turbo_agent_harness_release(harness);
     turbo_tool_registry_destroy(registry);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
 
   it("fails closed on an atomic claim backend error before callback dispatch") {
     const char *allowed[] = {"runtime_tools"};
     compiled_inspect_probe_t probe = {0};
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
     turbo_agent_harness_t *harness;
     turbo_agent_compile_diagnostic_t diagnostic = {0};
@@ -604,14 +604,14 @@ spec("Harness Phase-1 compiled Inspect boundary") {
     json_free(certificate);
     turbo_agent_harness_release(harness);
     turbo_tool_registry_destroy(registry);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("withholds the result when the committed journal write fails") {
     const char *allowed[] = {"runtime_tools"};
     compiled_inspect_probe_t probe = {0};
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
     turbo_agent_harness_t *harness;
     turbo_agent_compile_diagnostic_t diagnostic = {0};
@@ -706,14 +706,14 @@ spec("Harness Phase-1 compiled Inspect boundary") {
     json_free(certificate);
     turbo_agent_harness_release(harness);
     turbo_tool_registry_destroy(registry);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("refuses to redispatch when the durable attempt remains STARTED") {
     const char *allowed[] = {"runtime_tools"};
     compiled_inspect_probe_t probe = {.produce_invalid_result = 1};
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
     turbo_agent_runtime_store_t store = compiled_inspect_store_fail_phase("outcome_unknown");
     compiled_inspect_store_fault_t *store_fault =
@@ -805,14 +805,14 @@ spec("Harness Phase-1 compiled Inspect boundary") {
     json_free(certificate);
     turbo_agent_harness_release(harness);
     turbo_tool_registry_destroy(registry);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("keeps the committed Inspect journal when Session inbox finalization fails") {
     const char *allowed[] = {"runtime_tools"};
     compiled_inspect_probe_t probe = {0};
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
     turbo_agent_runtime_store_t store = compiled_inspect_store_fail_phase("inbox_applied");
     compiled_inspect_store_fault_t *store_fault =
@@ -1010,14 +1010,14 @@ spec("Harness Phase-1 compiled Inspect boundary") {
     json_free(certificate);
     turbo_agent_harness_release(harness);
     turbo_tool_registry_destroy(registry);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("does not retry a read-only tool after a result schema mismatch") {
     const char *allowed[] = {"runtime_tools"};
     compiled_inspect_probe_t probe = {.produce_invalid_result = 1};
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
     turbo_agent_harness_t *harness;
     turbo_agent_compile_diagnostic_t diagnostic = {0};
@@ -1071,14 +1071,14 @@ spec("Harness Phase-1 compiled Inspect boundary") {
     json_free(certificate);
     turbo_agent_harness_release(harness);
     turbo_tool_registry_destroy(registry);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("does not let compiler allowlists widen Agent Host Tool Authority") {
     const char *allowed[] = {"runtime_tools"};
     compiled_inspect_probe_t probe = {0};
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
     turbo_agent_harness_t *harness;
     turbo_agent_compile_diagnostic_t diagnostic = {0};
@@ -1103,14 +1103,14 @@ spec("Harness Phase-1 compiled Inspect boundary") {
 
     turbo_agent_harness_release(harness);
     turbo_tool_registry_destroy(registry);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("rejects an old committed generation after a quiescent same-grant policy update") {
     const char *allowed[] = {"runtime_tools"};
     compiled_inspect_probe_t probe = {0};
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
     turbo_agent_harness_t *harness;
     turbo_agent_compile_diagnostic_t diagnostic = {0};
@@ -1213,7 +1213,7 @@ spec("Harness Phase-1 compiled Inspect boundary") {
     json_free(certificate);
     turbo_agent_harness_release(harness);
     turbo_tool_registry_destroy(registry);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
 }

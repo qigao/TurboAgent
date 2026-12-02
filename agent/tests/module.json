@@ -1,0 +1,62 @@
+{
+  "forEach": [
+    {
+      "files": ["test_*.c"],
+      "target": {
+        "kind": "executable",
+        "private": {
+          "deps": [
+            "turbo_agent",
+            "tinytest",
+            "chttp_server",
+            "json_parser",
+            "runtime_core",
+            "runtime_data",
+            "runtime_tools",
+            "salts",
+            "turbo_agent_harness",
+            "turbo_provider",
+            "turbo_runtime",
+            "chttp_app",
+            "cmeta_cmeta",
+            "cmeta_cstl",
+            "sqlite3"
+          ],
+          "includeDirs": ["."]
+        },
+        "test": {},
+        "when": {
+          "native": true
+        }
+      },
+      "exclude": ["test_turbo_agent_tool_batch_wakeup.c"]
+    }
+  ],
+  "targets": {
+    "test_turbo_agent_tool_batch_wakeup": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_agent_tool_batch_wakeup.c"]
+      },
+      "private": {
+        "deps": [
+          "turbo_agent",
+          "tinytest",
+          "cmeta_cmeta",
+          "runtime_core",
+          "salts",
+          "runtime_tools",
+          "json_parser",
+          "turbo_runtime",
+          "runtime_data",
+          "salts_crypto",
+          "turbo_provider"
+        ]
+      },
+      "test": {
+        "timeout": 15
+      }
+    }
+  },
+  "include": ["process_crash/module.json", "router_admission/module.json", "sqlite_vfs/module.json", "rpc_generated/module.json"]
+}

@@ -1,6 +1,8 @@
 #ifndef TURBO_AGENT_ROUTER_H
 #define TURBO_AGENT_ROUTER_H
 
+#include <turbo_agent_api.h>
+
 #include "turbo_agent.h"
 #include "turbo_agent_execution.h"
 #include "turbo_agent_policy.h"
@@ -82,8 +84,8 @@ typedef struct turbo_agent_router_request_s {
   const turbo_agent_runtime_parent_link_t *parent_link;
 } turbo_agent_router_request_t;
 
-CXX_C_API void turbo_agent_router_config_init(turbo_agent_router_config_t *config);
-CXX_C_API void turbo_agent_router_request_init(turbo_agent_router_request_t *request);
+TURBO_AGENT_API void turbo_agent_router_config_init(turbo_agent_router_config_t *config);
+TURBO_AGENT_API void turbo_agent_router_request_init(turbo_agent_router_request_t *request);
 
 /**
  * Bounded, Host-owned model routing. Endpoint ids/configuration are copied;
@@ -94,10 +96,10 @@ CXX_C_API void turbo_agent_router_request_init(turbo_agent_router_request_t *req
  * work, callbacks and result reads; generation is not a policy lock.
  * Returns SALTS_OK/EINVAL/ENOMEM. *out_router is NULL on failure.
  */
-CXX_C_API int turbo_agent_router_create(const turbo_agent_router_config_t *config,
+TURBO_AGENT_API int turbo_agent_router_create(const turbo_agent_router_config_t *config,
                                         turbo_agent_router_t **out_router);
 /** Returns EBUSY while any task is retained; NULL is a successful no-op. */
-CXX_C_API int turbo_agent_router_destroy(turbo_agent_router_t *router);
+TURBO_AGENT_API int turbo_agent_router_destroy(turbo_agent_router_t *router);
 
 /**
  * Opt in to 1..16 retained tool-loop tasks (default 1). The default preserves
@@ -117,7 +119,7 @@ CXX_C_API int turbo_agent_router_destroy(turbo_agent_router_t *router);
  * replacement quiescent across all running/queued segments and callbacks.
  * Returns EINVAL for invalid input; EBUSY while any task is retained.
  */
-CXX_C_API int turbo_agent_router_set_tool_task_limit(turbo_agent_router_t *router,
+TURBO_AGENT_API int turbo_agent_router_set_tool_task_limit(turbo_agent_router_t *router,
                                                     unsigned limit);
 
 /**
@@ -137,8 +139,8 @@ CXX_C_API int turbo_agent_router_set_tool_task_limit(turbo_agent_router_t *route
  * endpoint, EBUSY if qualified endpoints are occupied, or Executor admission
  * errors unchanged. *out_task is NULL on rejection; no alternative is retried.
  */
-CXX_C_API int turbo_agent_router_submit(turbo_agent_router_t *router,
-    cmeta_threadpool_t *executor, const turbo_agent_router_request_t *request,
+TURBO_AGENT_API int turbo_agent_router_submit(turbo_agent_router_t *router,
+    threadpool_t *executor, const turbo_agent_router_request_t *request,
     const json_value_t *input, turbo_agent_router_task_t **out_task);
 
 /**
@@ -162,8 +164,8 @@ CXX_C_API int turbo_agent_router_submit(turbo_agent_router_t *router,
  * Failures/limits interrupt with router_tool_loop.reason and failure state;
  * inspect these even when the Runtime operation itself succeeded.
  */
-CXX_C_API int turbo_agent_router_submit_tool_loop(turbo_agent_router_t *router,
-    cmeta_threadpool_t *executor, const turbo_agent_router_request_t *request,
+TURBO_AGENT_API int turbo_agent_router_submit_tool_loop(turbo_agent_router_t *router,
+    threadpool_t *executor, const turbo_agent_router_request_t *request,
     const json_value_t *input, unsigned max_model_turns,
     turbo_agent_router_task_t **out_task);
 
@@ -197,8 +199,8 @@ CXX_C_API int turbo_agent_router_submit_tool_loop(turbo_agent_router_t *router,
  * automatic restart/takeover, delivery proof or permission to retry UNKNOWN
  * effects. Existing observations can explicitly link terminal canonical Runs.
  */
-CXX_C_API int turbo_agent_router_submit_with_intent(turbo_agent_router_t *router,
-    cmeta_threadpool_t *executor, turbo_agent_runtime_t *host_runtime, const char *admission_id,
+TURBO_AGENT_API int turbo_agent_router_submit_with_intent(turbo_agent_router_t *router,
+    threadpool_t *executor, turbo_agent_runtime_t *host_runtime, const char *admission_id,
     const turbo_agent_router_request_t *request, const json_value_t *input,
     unsigned max_model_turns, turbo_agent_router_task_t **out_task);
 
@@ -210,7 +212,7 @@ CXX_C_API int turbo_agent_router_submit_with_intent(turbo_agent_router_t *router
  * authority. Compare expected route/request/lineage and reconcile canonical
  * Runtime/Journal evidence explicitly before any new Host decision.
  */
-CXX_C_API int turbo_agent_router_load_intent(turbo_agent_runtime_t *host_runtime,
+TURBO_AGENT_API int turbo_agent_router_load_intent(turbo_agent_runtime_t *host_runtime,
     const char *admission_id, json_value_t **out_record);
 
 /**
@@ -229,8 +231,8 @@ CXX_C_API int turbo_agent_router_load_intent(turbo_agent_runtime_t *host_runtime
  * the task id; inspect.execution_id identifies the current segment. Same owners
  * must remain alive; this API does not claim restart or remote reconciliation.
  */
-CXX_C_API int turbo_agent_router_task_review(turbo_agent_router_task_t *task,
-    cmeta_threadpool_t *executor, int approved);
+TURBO_AGENT_API int turbo_agent_router_task_review(turbo_agent_router_task_t *task,
+    threadpool_t *executor, int approved);
 
 /**
  * Optional atomic write-ahead intent for one explicit approval/rejection resume.
@@ -260,32 +262,32 @@ CXX_C_API int turbo_agent_router_task_review(turbo_agent_router_task_t *task,
  * submit_with_intent(). Record <=16 KiB; model/provider <=1024, run/checkpoint/
  * parent ids <=128. Existing APIs remain available without automatic recording.
  */
-CXX_C_API int turbo_agent_router_task_review_with_intent(turbo_agent_router_task_t *task,
-    cmeta_threadpool_t *executor, turbo_agent_runtime_t *host_runtime,
+TURBO_AGENT_API int turbo_agent_router_task_review_with_intent(turbo_agent_router_task_t *task,
+    threadpool_t *executor, turbo_agent_runtime_t *host_runtime,
     const char *review_id, int approved);
 
 /** Exact-id, owned validated metadata only; no work or authority is restored.
  * Clears out_record on every error. Errors/bounds match load_intent(). */
-CXX_C_API int turbo_agent_router_load_review_intent(turbo_agent_runtime_t *host_runtime,
+TURBO_AGENT_API int turbo_agent_router_load_review_intent(turbo_agent_runtime_t *host_runtime,
     const char *review_id, json_value_t **out_record);
 
 /** Borrowed stable first Execution UUID; distinct from canonical Runtime run ids. */
-CXX_C_API const char *turbo_agent_router_task_id(const turbo_agent_router_task_t *task);
-CXX_C_API int turbo_agent_router_task_wait(turbo_agent_router_task_t *task, uint64_t timeout_ms);
-CXX_C_API int turbo_agent_router_task_cancel(turbo_agent_router_task_t *task,
+TURBO_AGENT_API const char *turbo_agent_router_task_id(const turbo_agent_router_task_t *task);
+TURBO_AGENT_API int turbo_agent_router_task_wait(turbo_agent_router_task_t *task, uint64_t timeout_ms);
+TURBO_AGENT_API int turbo_agent_router_task_cancel(turbo_agent_router_task_t *task,
                                              turbo_cancel_reason_t reason);
 /**
  * Host liveness observation, never a model assertion. Poll and heartbeat use a
- * caller-supplied monotonic timestamp (same clock as cmeta_monotonic_ms()).
+ * caller-supplied monotonic timestamp (same clock as monotonic_ms()).
  * Expiry is sticky, requests PARENT cancellation and rejects late results; it
  * does not mark an executing worker terminal, release its slot or prove that
  * external effects stopped. Poll at least once per heartbeat interval. No
  * background timer, remote heartbeat authentication or automatic retry exists.
  */
-CXX_C_API int turbo_agent_router_task_poll(turbo_agent_router_task_t *task, uint64_t now_ms);
-CXX_C_API int turbo_agent_router_task_heartbeat(turbo_agent_router_task_t *task, uint64_t now_ms);
+TURBO_AGENT_API int turbo_agent_router_task_poll(turbo_agent_router_task_t *task, uint64_t now_ms);
+TURBO_AGENT_API int turbo_agent_router_task_heartbeat(turbo_agent_router_task_t *task, uint64_t now_ms);
 /** Owned diagnostic view, not another durable run/result store. */
-CXX_C_API int turbo_agent_router_task_inspect(const turbo_agent_router_task_t *task,
+TURBO_AGENT_API int turbo_agent_router_task_inspect(const turbo_agent_router_task_t *task,
                                               json_value_t **out_view);
 /**
  * Persist one immutable, versioned Host supervision observation through an
@@ -319,7 +321,7 @@ CXX_C_API int turbo_agent_router_task_inspect(const turbo_agent_router_task_t *t
  * completed delivery, effect certainty or permission to resume/retry. Monotonic
  * clocks belong to the origin process; timestamps do not order different records.
  */
-CXX_C_API int turbo_agent_router_task_record_observation(
+TURBO_AGENT_API int turbo_agent_router_task_record_observation(
     const turbo_agent_router_task_t *task, turbo_agent_runtime_t *host_runtime,
     const char *id);
 /**
@@ -334,7 +336,7 @@ CXX_C_API int turbo_agent_router_task_record_observation(
  * Example: record_observation(task, host_runtime, host_id); check rc; after
  * reopening that store, load_observation(host_runtime, host_id, &record).
  */
-CXX_C_API int turbo_agent_router_load_observation(turbo_agent_runtime_t *host_runtime,
+TURBO_AGENT_API int turbo_agent_router_load_observation(turbo_agent_runtime_t *host_runtime,
     const char *id, json_value_t **out_record);
 /**
  * Move Runtime summary/state once per segment after terminal. API success means ownership
@@ -347,7 +349,7 @@ CXX_C_API int turbo_agent_router_load_observation(turbo_agent_runtime_t *host_ru
  * failure can precede any run/checkpoint commit. Policy checks require quiescence. No rejected output is
  * delivered and no new attempt starts. Release successful JSON with json_free.
  */
-CXX_C_API int turbo_agent_router_task_take_result(turbo_agent_router_task_t *task,
+TURBO_AGENT_API int turbo_agent_router_task_take_result(turbo_agent_router_task_t *task,
     json_value_t **out_summary, json_value_t **out_state);
 /**
  * Optional fail-closed terminal result handoff. Applies all take_result() gates,
@@ -371,11 +373,11 @@ CXX_C_API int turbo_agent_router_task_take_result(turbo_agent_router_task_t *tas
  * durable result copy, restart authority or complete lifecycle audit is created.
  * Existing take_result() remains available without persistence.
  */
-CXX_C_API int turbo_agent_router_task_take_result_with_observation(
+TURBO_AGENT_API int turbo_agent_router_task_take_result_with_observation(
     turbo_agent_router_task_t *task, turbo_agent_runtime_t *host_runtime,
     const char *observation_id, json_value_t **out_summary, json_value_t **out_state);
 /** Returns EBUSY until terminal; never detaches live work. NULL is a no-op. */
-CXX_C_API int turbo_agent_router_task_release(turbo_agent_router_task_t *task);
+TURBO_AGENT_API int turbo_agent_router_task_release(turbo_agent_router_task_t *task);
 
 /**
  * Adopt 2..16 already submitted model-only tasks into one bounded Host group.
@@ -395,14 +397,14 @@ CXX_C_API int turbo_agent_router_task_release(turbo_agent_router_task_t *task);
  * Returns EINVAL/ENOMEM/EBUSY/EALREADY, with NULL out_group on rejection.
  * All group APIs and other Host control operations remain serialized.
  */
-CXX_C_API int turbo_agent_router_group_adopt(const char *id,
+TURBO_AGENT_API int turbo_agent_router_group_adopt(const char *id,
     turbo_agent_router_task_t **tasks, size_t count, turbo_agent_router_group_t **out_group);
 /** Borrow the member's stable task UUID through group release; NULL for invalid index. */
-CXX_C_API const char *turbo_agent_router_group_task_id(
+TURBO_AGENT_API const char *turbo_agent_router_group_task_id(
     const turbo_agent_router_group_t *group, size_t index);
 /** Wait for all members under one total wait budget; no heartbeat/poll thread is installed.
  * OK means terminal, including failures. timeout_ms follows task_wait(). */
-CXX_C_API int turbo_agent_router_group_wait(turbo_agent_router_group_t *group, uint64_t timeout_ms);
+TURBO_AGENT_API int turbo_agent_router_group_wait(turbo_agent_router_group_t *group, uint64_t timeout_ms);
 /**
  * Observe every member at one monotonic timestamp. The first observed loss,
  * stale authority, failed/cancelled/timed-out run or unresolved tool proposal
@@ -413,17 +415,17 @@ CXX_C_API int turbo_agent_router_group_wait(turbo_agent_router_group_t *group, u
  * without changing members; EALREADY after collection. No automatic fallback or
  * retry is performed.
  */
-CXX_C_API int turbo_agent_router_group_poll(turbo_agent_router_group_t *group, uint64_t now_ms);
+TURBO_AGENT_API int turbo_agent_router_group_poll(turbo_agent_router_group_t *group, uint64_t now_ms);
 /** Poll the entire group first; renew one still-running member only if healthy.
  * EALREADY for a terminal member; a late heartbeat cannot revive a halted group. */
-CXX_C_API int turbo_agent_router_group_heartbeat(turbo_agent_router_group_t *group,
+TURBO_AGENT_API int turbo_agent_router_group_heartbeat(turbo_agent_router_group_t *group,
     size_t index, uint64_t now_ms);
 /** Request cancellation of every member; aggregation remains halted even after terminal.
  * OK on first request, EALREADY if already halted/collected; EINVAL for bad reason. */
-CXX_C_API int turbo_agent_router_group_cancel(turbo_agent_router_group_t *group,
+TURBO_AGENT_API int turbo_agent_router_group_cancel(turbo_agent_router_group_t *group,
     turbo_cancel_reason_t reason);
 /** Owned diagnostic projection in member order; Runtime remains the run/result owner. */
-CXX_C_API int turbo_agent_router_group_inspect(const turbo_agent_router_group_t *group,
+TURBO_AGENT_API int turbo_agent_router_group_inspect(const turbo_agent_router_group_t *group,
     json_value_t **out_view);
 /**
  * Build one owned Session-compatible user input for an explicitly Host-selected
@@ -443,7 +445,7 @@ CXX_C_API int turbo_agent_router_group_inspect(const turbo_agent_router_group_t 
  * Explicitly submit that input through Router and verify the aggregation result.
  * This validates provenance/completion, not answer quality or task correctness.
  */
-CXX_C_API int turbo_agent_router_group_build_input(turbo_agent_router_group_t *group,
+TURBO_AGENT_API int turbo_agent_router_group_build_input(turbo_agent_router_group_t *group,
     const char *host_task, json_value_t **out_input);
 /**
  * Move canonical summary/state pairs once, in adoption order, after all terminal
@@ -458,7 +460,7 @@ CXX_C_API int turbo_agent_router_group_build_input(turbo_agent_router_group_t *g
  * EBUSY before barrier, EALREADY after collection; individual delivery errors
  * propagate. A previously built aggregation input does not consume these pairs.
  */
-CXX_C_API int turbo_agent_router_group_take_results(turbo_agent_router_group_t *group,
+TURBO_AGENT_API int turbo_agent_router_group_take_results(turbo_agent_router_group_t *group,
     turbo_agent_router_group_result_t *results, size_t capacity, size_t *out_count);
 /**
  * Optional observed group handoffs. Apply the ordinary build/collection gates,
@@ -487,19 +489,19 @@ CXX_C_API int turbo_agent_router_group_take_results(turbo_agent_router_group_t *
  * APIs remain available without recording. Backend errors propagate unchanged;
  * other errors/ownership follow the corresponding ordinary group operation.
  */
-CXX_C_API int turbo_agent_router_group_build_input_with_observation(
+TURBO_AGENT_API int turbo_agent_router_group_build_input_with_observation(
     turbo_agent_router_group_t *group, const char *host_task,
     turbo_agent_runtime_t *host_runtime, const char *id, json_value_t **out_input);
-CXX_C_API int turbo_agent_router_group_take_results_with_observation(
+TURBO_AGENT_API int turbo_agent_router_group_take_results_with_observation(
     turbo_agent_router_group_t *group, turbo_agent_runtime_t *host_runtime, const char *id,
     turbo_agent_router_group_result_t *results, size_t capacity, size_t *out_count);
 /** Exact-id owned/schema/bounds-validated historical metadata; no Router needed.
  * Clears out_record on every error. No work, results or authority are restored. */
-CXX_C_API int turbo_agent_router_load_group_observation(turbo_agent_runtime_t *host_runtime,
+TURBO_AGENT_API int turbo_agent_router_load_group_observation(turbo_agent_runtime_t *host_runtime,
     const char *id, json_value_t **out_record);
 /** EBUSY until every member is terminal; never partially releases live work.
  * Releases all adopted tasks and their endpoint reservations. NULL is a no-op. */
-CXX_C_API int turbo_agent_router_group_release(turbo_agent_router_group_t *group);
+TURBO_AGENT_API int turbo_agent_router_group_release(turbo_agent_router_group_t *group);
 
 #ifdef __cplusplus
 }

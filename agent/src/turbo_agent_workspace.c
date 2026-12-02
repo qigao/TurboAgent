@@ -2,11 +2,11 @@
 
 #include "turbo_agent_lifecycle_internal.h"
 
-#include <cmeta_fs.h>
+#include <file/fs.h>
 #include <json_parser.h>
 #include <cyaml.h>
 #include <cyaml_json_adapter.h>
-#include <tstr.h>
+#include <core/tstr.h>
 #include <cstl/vec.h>
 
 #include <ctype.h>
@@ -192,7 +192,7 @@ static int turbo_agent_workspace_relative_path_valid(const char *path, int allow
   const char *component;
   const char *cursor;
   if (!path || path[0] == '\0') return allow_empty;
-  if (cmeta_fs_path_is_absolute(path) || strchr(path, ':')) return 0;
+  if (fs_path_is_absolute(path) || strchr(path, ':')) return 0;
   component = path;
   for (cursor = path;; ++cursor) {
     if (*cursor == '/' || *cursor == '\\' || *cursor == '\0') {
@@ -274,12 +274,12 @@ turbo_agent_workspace_append_bounded(turbo_agent_workspace_t *workspace, tstr *t
 static turbo_agent_workspace_status_t
 turbo_agent_workspace_read_file(turbo_agent_workspace_t *workspace, const char *path, size_t limit,
                                 tstr *out_text) {
-  cmeta_fs_stat_t metadata;
-  cmeta_fs_buf_t buffer = {0};
+  fs_stat_t metadata;
+  fs_buf_t buffer = {0};
   int rc;
   if (!workspace || !path || !out_text) return TURBO_AGENT_WORKSPACE_INVALID_ARGUMENT;
   *out_text = NULL;
-  rc = cmeta_fs_lstat(path, &metadata);
+  rc = fs_lstat(path, &metadata);
   if (rc != 0) {
     turbo_agent_workspace_set_error(workspace, TURBO_AGENT_WORKSPACE_IO_ERROR, "read", path);
     return TURBO_AGENT_WORKSPACE_IO_ERROR;
@@ -292,13 +292,13 @@ turbo_agent_workspace_read_file(turbo_agent_workspace_t *workspace, const char *
                                     "read", path);
     return workspace->last_status;
   }
-  if (cmeta_fs_read_file(path, &buffer) != 0 || buffer.len > limit) {
-    cmeta_fs_buf_free(&buffer);
+  if (fs_read_file(path, &buffer) != 0 || buffer.len > limit) {
+    fs_buf_free(&buffer);
     turbo_agent_workspace_set_error(workspace, TURBO_AGENT_WORKSPACE_IO_ERROR, "read", path);
     return TURBO_AGENT_WORKSPACE_IO_ERROR;
   }
   *out_text = tstr_dup_len(buffer.base, buffer.len);
-  cmeta_fs_buf_free(&buffer);
+  fs_buf_free(&buffer);
   if (!*out_text) {
     turbo_agent_workspace_set_error(workspace, TURBO_AGENT_WORKSPACE_OUT_OF_MEMORY, "read", path);
     return TURBO_AGENT_WORKSPACE_OUT_OF_MEMORY;
@@ -311,14 +311,14 @@ turbo_agent_workspace_append_agents_file(turbo_agent_workspace_t *workspace, tst
                                          const char *directory, const char *scope) {
   tstr path = turbo_agent_workspace_path_join(directory, workspace->agents_filename);
   tstr content = NULL;
-  cmeta_fs_stat_t metadata;
+  fs_stat_t metadata;
   turbo_agent_workspace_status_t status;
   if (!path) return TURBO_AGENT_WORKSPACE_OUT_OF_MEMORY;
-  if (cmeta_fs_access(path, SALTS_FS_ACCESS_EXISTS) != 0) {
+  if (fs_access(path, SALTS_FS_ACCESS_EXISTS) != 0) {
     tstr_free(path);
     return TURBO_AGENT_WORKSPACE_OK;
   }
-  if (cmeta_fs_lstat(path, &metadata) != 0) {
+  if (fs_lstat(path, &metadata) != 0) {
     tstr_free(path);
     return TURBO_AGENT_WORKSPACE_OK;
   }
@@ -376,7 +376,7 @@ turbo_agent_workspace_load_agents(turbo_agent_workspace_t *workspace, tstr *out_
   for (cursor = workspace->working_directory;; ++cursor) {
     if (*cursor == '/' || *cursor == '\\' || *cursor == '\0') {
       size_t len = (size_t)(cursor - component);
-      cmeta_fs_stat_t metadata;
+      fs_stat_t metadata;
       tstr next = tstr_dup_len(component, len);
       tstr scope;
       tstr grown;
@@ -392,7 +392,7 @@ turbo_agent_workspace_load_agents(turbo_agent_workspace_t *workspace, tstr *out_
       }
       tstr_free(current);
       current = grown;
-      if (cmeta_fs_lstat(current, &metadata) != 0 || !metadata.is_directory ||
+      if (fs_lstat(current, &metadata) != 0 || !metadata.is_directory ||
           metadata.is_symlink) {
         turbo_agent_workspace_set_error(workspace, TURBO_AGENT_WORKSPACE_IO_ERROR,
                                         "working directory", current);
@@ -432,32 +432,32 @@ static int turbo_agent_workspace_markdown_candidate(const char *name, size_t dep
 static turbo_agent_workspace_status_t
 turbo_agent_workspace_scan_skill_paths(turbo_agent_workspace_t *workspace, const char *directory,
                                        size_t depth, vec_t *paths) {
-  cmeta_fs_dir_t *dir = NULL;
-  cmeta_fs_dirent_t entry;
+  fs_dir_t *dir = NULL;
+  fs_dirent_t entry;
   int read_status;
   if (depth > workspace->max_scan_depth) {
     turbo_agent_workspace_set_error(workspace, TURBO_AGENT_WORKSPACE_LIMIT_EXCEEDED, "skill scan",
                                     "directory depth exceeded");
     return TURBO_AGENT_WORKSPACE_LIMIT_EXCEEDED;
   }
-  if (cmeta_fs_opendir(directory, &dir) != 0) {
+  if (fs_opendir(directory, &dir) != 0) {
     turbo_agent_workspace_set_error(workspace, TURBO_AGENT_WORKSPACE_IO_ERROR, "skill scan",
                                     directory);
     return TURBO_AGENT_WORKSPACE_IO_ERROR;
   }
-  while ((read_status = cmeta_fs_readdir(dir, &entry)) > 0) {
+  while ((read_status = fs_readdir(dir, &entry)) > 0) {
     tstr path = turbo_agent_workspace_path_join(directory, entry.name);
-    cmeta_fs_stat_t metadata;
+    fs_stat_t metadata;
     turbo_agent_workspace_status_t status = TURBO_AGENT_WORKSPACE_OK;
     if (!path) {
-      cmeta_fs_closedir(dir);
+      fs_closedir(dir);
       return TURBO_AGENT_WORKSPACE_OUT_OF_MEMORY;
     }
-    if (cmeta_fs_lstat(path, &metadata) != 0 || metadata.is_symlink) {
+    if (fs_lstat(path, &metadata) != 0 || metadata.is_symlink) {
       turbo_agent_workspace_set_error(workspace, TURBO_AGENT_WORKSPACE_IO_ERROR, "skill scan",
                                       path);
       tstr_free(path);
-      cmeta_fs_closedir(dir);
+      fs_closedir(dir);
       return TURBO_AGENT_WORKSPACE_IO_ERROR;
     }
     if (metadata.is_directory) {
@@ -473,11 +473,11 @@ turbo_agent_workspace_scan_skill_paths(turbo_agent_workspace_t *workspace, const
     }
     tstr_free(path);
     if (status != TURBO_AGENT_WORKSPACE_OK) {
-      cmeta_fs_closedir(dir);
+      fs_closedir(dir);
       return status;
     }
   }
-  cmeta_fs_closedir(dir);
+  fs_closedir(dir);
   if (read_status < 0) {
     turbo_agent_workspace_set_error(workspace, TURBO_AGENT_WORKSPACE_IO_ERROR, "skill scan",
                                     directory);
@@ -496,10 +496,10 @@ static tstr turbo_agent_workspace_skill_fallback_name(const char *path) {
   char basename[SALTS_FS_MAX_PATH];
   char dirname[SALTS_FS_MAX_PATH];
   size_t len;
-  if (cmeta_fs_path_basename(path, basename, sizeof(basename)) != 0) return NULL;
+  if (fs_path_basename(path, basename, sizeof(basename)) != 0) return NULL;
   if (turbo_agent_workspace_ascii_equal_ci(basename, "SKILL.md")) {
-    if (cmeta_fs_path_dirname(path, dirname, sizeof(dirname)) != 0 ||
-        cmeta_fs_path_basename(dirname, basename, sizeof(basename)) != 0)
+    if (fs_path_dirname(path, dirname, sizeof(dirname)) != 0 ||
+        fs_path_basename(dirname, basename, sizeof(basename)) != 0)
       return NULL;
   } else {
     len = strlen(basename);
@@ -651,7 +651,7 @@ static turbo_agent_workspace_status_t
 turbo_agent_workspace_load_skills(turbo_agent_workspace_t *workspace, vec_t *out_skills) {
   vec_t paths;
   tstr root;
-  cmeta_fs_stat_t metadata;
+  fs_stat_t metadata;
   turbo_agent_workspace_status_t status;
   size_t index;
   memset(&paths, 0, sizeof(paths));
@@ -668,7 +668,7 @@ turbo_agent_workspace_load_skills(turbo_agent_workspace_t *workspace, vec_t *out
     status = TURBO_AGENT_WORKSPACE_OUT_OF_MEMORY;
     goto cleanup;
   }
-  if (cmeta_fs_access(root, SALTS_FS_ACCESS_EXISTS) != 0) {
+  if (fs_access(root, SALTS_FS_ACCESS_EXISTS) != 0) {
     if (!workspace->skills_directory_explicit) {
       status = TURBO_AGENT_WORKSPACE_OK;
       goto cleanup;
@@ -678,7 +678,7 @@ turbo_agent_workspace_load_skills(turbo_agent_workspace_t *workspace, vec_t *out
     status = TURBO_AGENT_WORKSPACE_IO_ERROR;
     goto cleanup;
   }
-  if (cmeta_fs_lstat(root, &metadata) != 0) {
+  if (fs_lstat(root, &metadata) != 0) {
     turbo_agent_workspace_set_error(workspace, TURBO_AGENT_WORKSPACE_IO_ERROR, "skills directory",
                                     root);
     status = TURBO_AGENT_WORKSPACE_IO_ERROR;
@@ -737,7 +737,7 @@ static int turbo_agent_workspace_skill_matches(const turbo_agent_skill_t *skill,
     return 1;
   }
   tstr_free(marker);
-  if (cmeta_fs_path_basename(skill->path, basename, sizeof(basename)) == 0) {
+  if (fs_path_basename(skill->path, basename, sizeof(basename)) == 0) {
     reference = tstr_dup("#skills/");
     if (!reference) return 0;
     reference = tstr_cat(reference, basename);
@@ -935,7 +935,7 @@ turbo_agent_workspace_status_t
 turbo_agent_workspace_create(const turbo_agent_workspace_config_t *config,
                              turbo_agent_workspace_t **out_workspace) {
   turbo_agent_workspace_t *workspace;
-  cmeta_fs_stat_t root_metadata;
+  fs_stat_t root_metadata;
   const char *skills_directory;
   const char *agents_filename;
   size_t index;
@@ -947,7 +947,7 @@ turbo_agent_workspace_create(const turbo_agent_workspace_config_t *config,
                                                       : TURBO_AGENT_WORKSPACE_DEFAULT_AGENTS_FILE;
   if (!config || config->struct_size < sizeof(*config) ||
       config->abi_version != TURBO_AGENT_WORKSPACE_CONFIG_ABI_VERSION || !config->workspace_root ||
-      !cmeta_fs_path_is_absolute(config->workspace_root) ||
+      !fs_path_is_absolute(config->workspace_root) ||
       !turbo_agent_workspace_relative_path_valid(config->working_directory, 1) ||
       !turbo_agent_workspace_relative_path_valid(skills_directory, 0) ||
       !turbo_agent_workspace_filename_valid(agents_filename) ||
@@ -957,7 +957,7 @@ turbo_agent_workspace_create(const turbo_agent_workspace_config_t *config,
       config->always_tool_count > config->max_projected_tools ||
       (config->always_tool_count > 0 && !config->always_tools) ||
       (config->tool_capability_count > 0 && !config->tool_capabilities) ||
-      cmeta_fs_lstat(config->workspace_root, &root_metadata) != 0 || !root_metadata.is_directory ||
+      fs_lstat(config->workspace_root, &root_metadata) != 0 || !root_metadata.is_directory ||
       root_metadata.is_symlink) {
     return TURBO_AGENT_WORKSPACE_INVALID_ARGUMENT;
   }

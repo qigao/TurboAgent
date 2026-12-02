@@ -1,6 +1,8 @@
 #ifndef TURBO_AGENT_DAG_COMPILER_H
 #define TURBO_AGENT_DAG_COMPILER_H
 
+#include <turbo_agent_api.h>
+
 #include "turbo_agent_compiler.h"
 
 #ifdef __cplusplus
@@ -78,10 +80,10 @@ typedef struct turbo_agent_dag_source_s {
 
 typedef struct turbo_agent_executable_dag_s turbo_agent_executable_dag_t;
 
-CXX_C_API void
+TURBO_AGENT_COMPILER_API void
 turbo_agent_dag_step_source_init(turbo_agent_dag_step_source_t *step);
 
-CXX_C_API void
+TURBO_AGENT_COMPILER_API void
 turbo_agent_dag_source_init(turbo_agent_dag_source_t *source);
 
 /**
@@ -91,36 +93,36 @@ turbo_agent_dag_source_init(turbo_agent_dag_source_t *source);
  * projection. It and all projected callback dependencies must outlive the DAG.
  * Compilation performs no tool callbacks.
  */
-CXX_C_API turbo_agent_compile_status_t turbo_agent_compile_dag(
+TURBO_AGENT_COMPILER_API turbo_agent_compile_status_t turbo_agent_compile_dag(
     const turbo_agent_compiler_config_t *config,
     const turbo_tool_registry_t *source_registry,
     const turbo_agent_dag_source_t *source,
     turbo_agent_executable_dag_t **out_plan,
     turbo_agent_compile_diagnostic_t *diagnostic);
 
-CXX_C_API void
+TURBO_AGENT_COMPILER_API void
 turbo_agent_executable_dag_destroy(turbo_agent_executable_dag_t *plan);
 
-CXX_C_API uint64_t
+TURBO_AGENT_COMPILER_API uint64_t
 turbo_agent_executable_dag_hash(const turbo_agent_executable_dag_t *plan);
 
-CXX_C_API size_t
+TURBO_AGENT_COMPILER_API size_t
 turbo_agent_executable_dag_step_count(const turbo_agent_executable_dag_t *plan);
 
 /** Borrow the canonical RuntimeTools identity frozen for one admitted step. */
-CXX_C_API const char *turbo_agent_executable_dag_step_tool_name(
+TURBO_AGENT_COMPILER_API const char *turbo_agent_executable_dag_step_tool_name(
     const turbo_agent_executable_dag_t *plan, size_t step_index);
 
-CXX_C_API turbo_agent_dag_template_kind_t
+TURBO_AGENT_COMPILER_API turbo_agent_dag_template_kind_t
 turbo_agent_executable_dag_template_kind(
     const turbo_agent_executable_dag_t *plan);
 
-CXX_C_API uint32_t
+TURBO_AGENT_COMPILER_API uint32_t
 turbo_agent_executable_dag_plan_generation(
     const turbo_agent_executable_dag_t *plan);
 
 /** Deterministic fail-closed aggregate semantic effect summary. */
-CXX_C_API turbo_tool_effect_flags_t
+TURBO_AGENT_COMPILER_API turbo_tool_effect_flags_t
 turbo_agent_executable_dag_effects(
     const turbo_agent_executable_dag_t *plan);
 
@@ -130,7 +132,7 @@ turbo_agent_executable_dag_effects(
  * Returns true only when every step is explicitly PURE, READ_ONLY and
  * PARALLEL_SAFE. UNKNOWN or any mutation/process/network effect is a barrier.
  */
-CXX_C_API int
+TURBO_AGENT_COMPILER_API int
 turbo_agent_executable_dag_pure_region_eligible(
     const turbo_agent_executable_dag_t *plan);
 
@@ -140,12 +142,12 @@ turbo_agent_executable_dag_pure_region_eligible(
  * The projection remains owned by the DAG and is valid until plan destruction.
  * Callers must not mutate or destroy it.
  */
-CXX_C_API const turbo_tool_registry_t *
+TURBO_AGENT_COMPILER_API const turbo_tool_registry_t *
 turbo_agent_executable_dag_approved_tools(
     const turbo_agent_executable_dag_t *plan);
 
 /** Return deterministic caller-owned certificate JSON for the frozen DAG. */
-CXX_C_API json_value_t *
+TURBO_AGENT_COMPILER_API json_value_t *
 turbo_agent_executable_dag_certificate_json_value(
     const turbo_agent_executable_dag_t *plan);
 
@@ -157,7 +159,7 @@ turbo_agent_executable_dag_certificate_json_value(
  * Example: turbo_agent_executable_dag_diagram(plan, &view);
  * then turbo_diagram_mermaid(view, &text), checking each return value.
  */
-CXX_C_API int turbo_agent_executable_dag_diagram(
+TURBO_AGENT_COMPILER_API int turbo_agent_executable_dag_diagram(
     const turbo_agent_executable_dag_t *plan, json_value_t **out_view);
 
 #ifdef __cplusplus

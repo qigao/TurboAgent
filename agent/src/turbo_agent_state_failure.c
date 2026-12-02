@@ -271,7 +271,7 @@ int turbo_agent_state_executor_tool_results_failed_impl(const json_value_t *stat
   return 0;
 }
 
-CXX_C_API char *turbo_agent_executor_failure_reason(const json_value_t *state) {
+TURBO_AGENT_API char *turbo_agent_executor_failure_reason(const json_value_t *state) {
   const json_value_t *events = turbo_agent_state_failure_latest_executor_events(state);
   const char *output_text = turbo_agent_state_latest_executor_output_text(state);
   size_t i;

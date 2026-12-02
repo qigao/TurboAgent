@@ -34,19 +34,19 @@ struct turbo_model_provider_s {
  * @brief Return the builtin OpenAI Responses provider adapter.
  * @return Shared provider singleton.
  */
-CXX_C_API const turbo_model_provider_t *turbo_model_provider_openai_responses(void);
+TURBO_AGENT_API const turbo_model_provider_t *turbo_model_provider_openai_responses(void);
 
 /**
  * @brief Return the builtin OpenAI Chat Completions provider adapter.
  * @return Shared provider singleton.
  */
-CXX_C_API const turbo_model_provider_t *turbo_model_provider_openai_chat_completions(void);
+TURBO_AGENT_API const turbo_model_provider_t *turbo_model_provider_openai_chat_completions(void);
 
 /**
  * @brief Return the builtin OpenAI-compatible Chat Completions provider adapter.
  * @return Shared provider singleton.
  */
-CXX_C_API const turbo_model_provider_t *
+TURBO_AGENT_API const turbo_model_provider_t *
 turbo_model_provider_openai_compatible_chat_completions(void);
 
 /**
@@ -57,7 +57,7 @@ turbo_model_provider_openai_compatible_chat_completions(void);
  * transports. The default built-in HTTP path still uses OpenAI-style bearer
  * authentication and should not be used against Anthropic directly yet.
  */
-CXX_C_API const turbo_model_provider_t *turbo_model_provider_anthropic_messages(void);
+TURBO_AGENT_API const turbo_model_provider_t *turbo_model_provider_anthropic_messages(void);
 
 /**
  * @brief Look up a builtin provider by stable name.
@@ -66,21 +66,21 @@ CXX_C_API const turbo_model_provider_t *turbo_model_provider_anthropic_messages(
  *        `anthropic_messages`.
  * @return Provider singleton or NULL when not found.
  */
-CXX_C_API const turbo_model_provider_t *turbo_model_provider_by_name(const char *name);
+TURBO_AGENT_API const turbo_model_provider_t *turbo_model_provider_by_name(const char *name);
 
 /**
  * @brief Return whether the provider uses legacy Chat Completions mode semantics.
  * @param provider Provider singleton.
  * @return Non-zero when the provider maps to chat-completions compatibility mode.
  */
-CXX_C_API int turbo_model_provider_is_legacy_chat(const turbo_model_provider_t *provider);
+TURBO_AGENT_API int turbo_model_provider_is_legacy_chat(const turbo_model_provider_t *provider);
 
 /**
  * @brief Return whether the provider is the builtin Anthropic Messages adapter.
  * @param provider Provider singleton.
  * @return Non-zero when this is the Anthropic provider.
  */
-CXX_C_API int turbo_model_provider_is_anthropic_messages(const turbo_model_provider_t *provider);
+TURBO_AGENT_API int turbo_model_provider_is_anthropic_messages(const turbo_model_provider_t *provider);
 
 /**
  * @brief Choose the most appropriate API key source for a provider.
@@ -89,7 +89,7 @@ CXX_C_API int turbo_model_provider_is_anthropic_messages(const turbo_model_provi
  * @param anthropic_auth_token Anthropic-specific auth token.
  * @return Borrowed pointer to the preferred key, or NULL.
  */
-CXX_C_API const char *turbo_model_provider_select_api_key(
+TURBO_AGENT_API const char *turbo_model_provider_select_api_key(
     const turbo_model_provider_t *provider, const char *openai_api_key,
     const char *anthropic_auth_token);
 
@@ -101,7 +101,7 @@ CXX_C_API const char *turbo_model_provider_select_api_key(
  * @param default_openai_base_url Fallback OpenAI-style base URL when none is configured.
  * @return Borrowed pointer to the preferred base URL, or NULL.
  */
-CXX_C_API const char *turbo_model_provider_select_base_url(
+TURBO_AGENT_API const char *turbo_model_provider_select_base_url(
     const turbo_model_provider_t *provider, const char *openai_base_url,
     const char *anthropic_base_url, const char *default_openai_base_url);
 
@@ -111,7 +111,7 @@ CXX_C_API const char *turbo_model_provider_select_base_url(
  * @param endpoint_path_override Optional explicit endpoint path.
  * @return Borrowed pointer to the preferred endpoint path, or NULL.
  */
-CXX_C_API const char *turbo_model_provider_select_endpoint_path(
+TURBO_AGENT_API const char *turbo_model_provider_select_endpoint_path(
     const turbo_model_provider_t *provider, const char *endpoint_path_override);
 
 /**
@@ -121,7 +121,7 @@ CXX_C_API const char *turbo_model_provider_select_endpoint_path(
  * @param out_system Optional provider-side system text owned by caller when needed.
  * @return JSON array owned by caller, or NULL on validation/allocation failure.
  */
-CXX_C_API json_value_t *turbo_model_provider_messages_to_wire_json(
+TURBO_AGENT_API json_value_t *turbo_model_provider_messages_to_wire_json(
     const turbo_model_provider_t *provider, const json_value_t *messages,
     char **out_system);
 
@@ -131,7 +131,7 @@ CXX_C_API json_value_t *turbo_model_provider_messages_to_wire_json(
  * @param response Provider response JSON.
  * @return Canonical `{"kind":"model",...}` event owned by caller, or NULL.
  */
-CXX_C_API json_value_t *turbo_model_provider_response_to_event_json(
+TURBO_AGENT_API json_value_t *turbo_model_provider_response_to_event_json(
     const turbo_model_provider_t *provider, const json_value_t *response);
 
 /**
@@ -141,19 +141,19 @@ CXX_C_API json_value_t *turbo_model_provider_response_to_event_json(
  * @param sse_len Raw SSE payload length.
  * @return Canonical `{"kind":"model",...}` event owned by caller, or NULL.
  */
-CXX_C_API json_value_t *turbo_model_provider_sse_to_event_json(
+TURBO_AGENT_API json_value_t *turbo_model_provider_sse_to_event_json(
     const turbo_model_provider_t *provider, const char *sse_data, size_t sse_len);
 
 /**
  * @brief Convert one provider wire response into a canonical TurboParser JSON-native model event.
  */
-CXX_C_API json_value_t *turbo_model_provider_response_to_event_json_value(
+TURBO_AGENT_API json_value_t *turbo_model_provider_response_to_event_json_value(
     const turbo_model_provider_t *provider, const json_value_t *response);
 
 /**
  * @brief Emit canonical TurboParser JSON-native model events derived from one provider response.
  */
-CXX_C_API int turbo_model_provider_response_emit_json_value(const turbo_model_provider_t *provider,
+TURBO_AGENT_API int turbo_model_provider_response_emit_json_value(const turbo_model_provider_t *provider,
                                                       const json_value_t *response,
                                                       turbo_event_sink_json_value_fn event_sink,
                                                       void *event_sink_user_data);
@@ -161,13 +161,13 @@ CXX_C_API int turbo_model_provider_response_emit_json_value(const turbo_model_pr
 /**
  * @brief Convert provider SSE payload into one canonical TurboParser JSON-native model event.
  */
-CXX_C_API json_value_t *turbo_model_provider_sse_to_event_json_value(
+TURBO_AGENT_API json_value_t *turbo_model_provider_sse_to_event_json_value(
     const turbo_model_provider_t *provider, const char *sse_data, size_t sse_len);
 
 /**
  * @brief Emit canonical TurboParser JSON-native model events derived from one SSE payload.
  */
-CXX_C_API int turbo_model_provider_sse_emit_json_value(const turbo_model_provider_t *provider,
+TURBO_AGENT_API int turbo_model_provider_sse_emit_json_value(const turbo_model_provider_t *provider,
                                                  const char *sse_data, size_t sse_len,
                                                  turbo_event_sink_json_value_fn event_sink,
                                                  void *event_sink_user_data);

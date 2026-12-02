@@ -3,9 +3,9 @@
 #include "turbo_agent_session.h"
 #include "turbo_model_provider.h"
 #include "turbo_runtime_store_sqlite.h"
-#include <salts/clock.h>
-#include <fmt.h>
-#include <tstr.h>
+#include <core/clock.h>
+#include <core/fmt.h>
+#include <core/tstr.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,7 +22,7 @@ typedef struct router_audit_s {
   router_transport_t *transport;
   int calls_at_create;
   unsigned delay_ms;
-  cmeta_threadpool_t *pool;
+  threadpool_t *pool;
   int64_t submitted_at_create;
   json_value_t **handoff_summary, **handoff_state;
   int outputs_empty_at_create;
@@ -48,11 +48,11 @@ static int router_audit_create(void *user, const char *collection, const char *i
     audit->outputs_empty_at_create = !*audit->handoff_summary && !*audit->handoff_state;
   if (audit->transport) audit->calls_at_create = atomic_load(&audit->transport->calls);
   if (audit->pool) {
-    cmeta_threadpool_stats_t stats = {0};
-    cmeta_threadpool_get_stats(audit->pool, &stats);
+    threadpool_stats_t stats = {0};
+    threadpool_get_stats(audit->pool, &stats);
     audit->submitted_at_create = stats.submitted_tasks;
   }
-  if (audit->delay_ms) cmeta_sleep_ms(audit->delay_ms);
+  if (audit->delay_ms) sleep_ms(audit->delay_ms);
   if (audit->write_error) return audit->write_error;
   rc = audit->base.create_if_absent(audit->base.user_data, collection, id, text);
   return !rc && audit->error_after_commit ? SALTS_EIO : rc;
@@ -105,7 +105,7 @@ static int router_fixture_transport(const char *request, char **out, void *user)
   router_transport_t *fixture = user;
   json_value_t *body = json_parse(request, strlen(request));
   const char *text = fixture->tool_proposal ? proposal : fixture->chat ? chat : responses;
-  uint64_t stop = cmeta_monotonic_ms() + 3000;
+  uint64_t stop = monotonic_ms() + 3000;
   *out = NULL;
   if (!body || !json_get_string(body, "model") ||
       strcmp(json_get_string(body, "model"), fixture->model) != 0) {
@@ -116,7 +116,7 @@ static int router_fixture_transport(const char *request, char **out, void *user)
   atomic_fetch_add(&fixture->calls, 1);
   atomic_store_explicit(&fixture->entered, 1, memory_order_release);
   while (!atomic_load_explicit(&fixture->open, memory_order_acquire) &&
-         cmeta_monotonic_ms() < stop) cmeta_thread_yield();
+         monotonic_ms() < stop) sync_thread_yield();
   if (!atomic_load(&fixture->open) || fixture->fail) return -77;
   *out = malloc(strlen(text) + 1);
   if (!*out) return -1;
@@ -150,18 +150,18 @@ static turbo_agent_t *router_fixture_agent(router_transport_t *fixture,
 }
 
 static void router_wait_entered(router_transport_t *fixture) {
-  uint64_t stop = cmeta_monotonic_ms() + 2000;
+  uint64_t stop = monotonic_ms() + 2000;
   while (!atomic_load_explicit(&fixture->entered, memory_order_acquire) &&
-         cmeta_monotonic_ms() < stop) cmeta_thread_yield();
+         monotonic_ms() < stop) sync_thread_yield();
   check_true(atomic_load_explicit(&fixture->entered, memory_order_acquire));
 }
 
 static void router_queue_block(void *user) {
   router_transport_t *fixture = user;
-  uint64_t stop = cmeta_monotonic_ms() + 3000;
+  uint64_t stop = monotonic_ms() + 3000;
   atomic_store_explicit(&fixture->entered, 1, memory_order_release);
   while (!atomic_load_explicit(&fixture->open, memory_order_acquire) &&
-         cmeta_monotonic_ms() < stop) cmeta_thread_yield();
+         monotonic_ms() < stop) sync_thread_yield();
 }
 
 spec("bounded tiered model Router") {
@@ -175,7 +175,7 @@ spec("bounded tiered model Router") {
   static turbo_agent_policy_t grant;
   static turbo_agent_router_t *router;
   static turbo_agent_router_task_t *task;
-  static cmeta_threadpool_t *pool;
+  static threadpool_t *pool;
   static turbo_tool_registry_t *tools;
   static json_value_t *input, *summary, *state, *view;
   static router_audit_t audit;
@@ -184,7 +184,7 @@ spec("bounded tiered model Router") {
   static tstr audit_path, worker_path;
 
   before_each() {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
     turbo_tool_definition_t tool = {0};
     for (int i = 0; i < 3; ++i) {
       memset(&transport[i], 0, sizeof(transport[i]));
@@ -241,7 +241,7 @@ spec("bounded tiered model Router") {
     parent.parent_agent_run_id = "parent-run";
     parent.parent_tool_call_id = "parent-call";
     request.parent_link = &parent;
-    pool = cmeta_threadpool_create_with_config(&pool_config);
+    pool = threadpool_create_with_config(&pool_config);
     check_not_null(pool);
     input = turbo_agent_session_create_input_state_json_value("perform the Host task");
     check_not_null(input);
@@ -259,7 +259,7 @@ spec("bounded tiered model Router") {
       check_equal(turbo_agent_router_task_wait(task, 5000), SALTS_OK);
       check_equal(turbo_agent_router_task_release(task), SALTS_OK);
     }
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
     check_equal(turbo_agent_router_destroy(router), SALTS_OK);
     for (int i = 0; i < 2; ++i) turbo_agent_runtime_destroy(runtimes[i]);
     for (int i = 0; i < 3; ++i) turbo_agent_destroy(agents[i]);
@@ -480,14 +480,14 @@ spec("bounded tiered model Router") {
 
   it("preserves bounded executor rejection and rolls back the endpoint reservation") {
     atomic_store(&transport[0].open, 0);
-    check_equal(cmeta_threadpool_try_submit(pool, router_queue_block, &transport[0]), SALTS_OK);
+    check_equal(threadpool_try_submit(pool, router_queue_block, &transport[0]), SALTS_OK);
     router_wait_entered(&transport[0]);
-    check_equal(cmeta_threadpool_try_submit(pool, router_queue_block, &transport[0]), SALTS_OK);
+    check_equal(threadpool_try_submit(pool, router_queue_block, &transport[0]), SALTS_OK);
     check_equal(turbo_agent_router_submit(router, pool, &request, input, &task), SALTS_ENOBUFS);
     check_null(task);
     check_equal(atomic_load(&transport[2].calls), 0);
     atomic_store_explicit(&transport[0].open, 1, memory_order_release);
-    cmeta_threadpool_wait(pool);
+    threadpool_wait(pool);
     check_equal(turbo_agent_router_submit(router, pool, &request, input, &task), SALTS_OK);
     check_equal(turbo_agent_router_task_wait(task, 5000), SALTS_OK);
     check_equal(atomic_load(&transport[2].calls), 1);
@@ -636,7 +636,7 @@ spec("bounded tiered model Router") {
     atomic_store(&transport[2].open, 0);
     check_equal(turbo_agent_router_submit(router, pool, &request, input, &task), SALTS_OK);
     router_wait_entered(&transport[2]);
-    check_equal(turbo_agent_router_task_poll(task, cmeta_monotonic_ms() + 6000), SALTS_ECANCELED);
+    check_equal(turbo_agent_router_task_poll(task, monotonic_ms() + 6000), SALTS_ECANCELED);
     atomic_store(&transport[2].open, 1); check_equal(turbo_agent_router_task_wait(task, 5000), SALTS_OK);
     check_equal(turbo_agent_router_task_take_result_with_observation(task, audit_runtime, "lost-handoff", &summary, &state), SALTS_ECANCELED);
     check_null(summary); check_null(state); check_equal(audit.creates, 0);
@@ -935,17 +935,17 @@ spec("bounded tiered model Router") {
 
   it("consumes a persisted intent id even when the bounded pool rejects admission") {
     atomic_store(&transport[0].open, 0);
-    check_equal(cmeta_threadpool_try_submit(pool, router_queue_block, &transport[0]), SALTS_OK);
+    check_equal(threadpool_try_submit(pool, router_queue_block, &transport[0]), SALTS_OK);
     router_wait_entered(&transport[0]);
-    check_equal(cmeta_threadpool_try_submit(pool, router_queue_block, &transport[0]), SALTS_OK);
+    check_equal(threadpool_try_submit(pool, router_queue_block, &transport[0]), SALTS_OK);
     check_equal(turbo_agent_router_submit_with_intent(router, pool, audit_runtime, "queue-rejected",
         &request, input, 0, &task), SALTS_ENOBUFS);
     check_null(task); check_equal(atomic_load(&transport[2].calls), 0);
     check_equal(turbo_agent_router_load_intent(audit_runtime, "queue-rejected", &view), SALTS_OK);
     atomic_store(&transport[0].open, 1);
-    cmeta_threadpool_destroy(pool);
-    cmeta_threadpool_config_t pc = {.num_threads = 1, .queue_capacity = 1};
-    pool = cmeta_threadpool_create_with_config(&pc); check_not_null(pool);
+    threadpool_destroy(pool);
+    threadpool_config_t pc = {.num_threads = 1, .queue_capacity = 1};
+    pool = threadpool_create_with_config(&pc); check_not_null(pool);
     check_equal(turbo_agent_router_submit_with_intent(router, pool, audit_runtime, "queue-rejected",
         &request, input, 0, &task), SALTS_EALREADY);
     check_null(task);

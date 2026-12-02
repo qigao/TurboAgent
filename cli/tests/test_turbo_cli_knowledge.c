@@ -1,8 +1,8 @@
 #include "tinytest.h"
 #include "turbo_cli.h"
 #include "turbo_cli_knowledge.h"
-#include <cmeta_fs.h>
-#include <fmt.h>
+#include <file/fs.h>
+#include <core/fmt.h>
 #include <sqlite3.h>
 #include <stdlib.h>
 #include <string.h>
@@ -34,8 +34,8 @@ static int knowledge_model(const char *request, char **out, void *data) {
 
 static int write_source(const char *root, const char *name, const char *text) {
   tstr path = tstr_format("{}/{}", root, name);
-  cmeta_fs_buf_t bytes = {(char *)text, strlen(text)};
-  int rc = path ? cmeta_fs_write_file(path, &bytes) : -1;
+  fs_buf_t bytes = {(char *)text, strlen(text)};
+  int rc = path ? fs_write_file(path, &bytes) : -1;
   tstr_free(path);
   return rc;
 }
@@ -185,7 +185,7 @@ spec("CLI general agent and persistent FTS retrieval") {
   it("skips hidden files and generated directories during automatic import") {
     check_equal(write_source(directory, ".hidden.txt", "alpha alpha_evidence_marker"), 0);
     child = tstr_format("{}/build", directory); check_not_null(child);
-    check_equal(cmeta_fs_mkdir(child, 0700), 0);
+    check_equal(fs_mkdir(child, 0700), 0);
     check_equal(write_source(child, "generated.md", "alpha beta_evidence_marker"), 0);
     options.knowledge_db = knowledge_path; options.index_dir = directory;
     check_equal(turbo_cli_run(&options, input, output, diagnostics, &config, NULL), 0);
@@ -203,9 +203,9 @@ spec("CLI general agent and persistent FTS retrieval") {
     options.index_dir = NULL; options.diagram = "json";
     check_equal(turbo_cli_run(&options, input, output, diagnostics, &config, NULL), 2);
     check_equal(model.calls, 0);
-    cmeta_fs_stat_t info;
-    check_not_equal(cmeta_fs_stat(session_path, &info), 0);
-    check_not_equal(cmeta_fs_stat(knowledge_path, &info), 0);
+    fs_stat_t info;
+    check_not_equal(fs_stat(session_path, &info), 0);
+    check_not_equal(fs_stat(knowledge_path, &info), 0);
   }
 
   it("fails before a model call for oversized imported text or an unavailable directory") {

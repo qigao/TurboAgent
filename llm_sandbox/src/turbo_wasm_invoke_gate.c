@@ -1,6 +1,6 @@
 #include "turbo_wasm_invoke_gate.h"
 
-#include <salts/clock.h>
+#include <core/clock.h>
 
 #include <stdint.h>
 #include <string.h>
@@ -22,7 +22,7 @@ static turbo_tool_status_t gate_context_status(
   }
 
   if (context->deadline_mono_ms &&
-      cmeta_monotonic_ms() >= context->deadline_mono_ms) {
+      monotonic_ms() >= context->deadline_mono_ms) {
     return TURBO_TOOL_DEADLINE_EXCEEDED;
   }
 
@@ -34,7 +34,7 @@ static uint64_t gate_wait_ns(
   uint64_t wait_ms = TURBO_WASM_INVOKE_GATE_POLL_MS;
 
   if (context && context->deadline_mono_ms) {
-    uint64_t now_ms = cmeta_monotonic_ms();
+    uint64_t now_ms = monotonic_ms();
     uint64_t remaining_ms;
     if (now_ms >= context->deadline_mono_ms) return 0u;
     remaining_ms = context->deadline_mono_ms - now_ms;
@@ -48,12 +48,12 @@ int turbo_wasm_invoke_gate_init(turbo_wasm_invoke_gate_t *gate) {
   if (!gate) return -1;
   memset(gate, 0, sizeof(*gate));
 
-  cmeta_mutex_init(&gate->mutex);
+  sync_mutex_init(&gate->mutex);
   if (!gate->mutex) return -1;
 
-  cmeta_cond_init(&gate->changed);
+  sync_cond_init(&gate->changed);
   if (!gate->changed) {
-    cmeta_mutex_destroy(&gate->mutex);
+    sync_mutex_destroy(&gate->mutex);
     return -1;
   }
 
@@ -62,8 +62,8 @@ int turbo_wasm_invoke_gate_init(turbo_wasm_invoke_gate_t *gate) {
 
 void turbo_wasm_invoke_gate_destroy(turbo_wasm_invoke_gate_t *gate) {
   if (!gate) return;
-  cmeta_cond_destroy(&gate->changed);
-  cmeta_mutex_destroy(&gate->mutex);
+  sync_cond_destroy(&gate->changed);
+  sync_mutex_destroy(&gate->mutex);
   memset(gate, 0, sizeof(*gate));
 }
 
@@ -76,29 +76,29 @@ turbo_tool_status_t turbo_wasm_invoke_gate_acquire(
     return TURBO_TOOL_INVALID_ARGUMENT;
   }
 
-  cmeta_mutex_lock(&gate->mutex);
+  sync_mutex_lock(&gate->mutex);
   for (;;) {
     status = gate_context_status(context);
     if (status != TURBO_TOOL_OK) {
-      cmeta_mutex_unlock(&gate->mutex);
+      sync_mutex_unlock(&gate->mutex);
       return status;
     }
 
     if (!gate->active) {
       gate->active = 1;
-      cmeta_mutex_unlock(&gate->mutex);
+      sync_mutex_unlock(&gate->mutex);
       return TURBO_TOOL_OK;
     }
 
     if (!context) {
-      cmeta_cond_wait(&gate->changed, &gate->mutex);
+      sync_cond_wait(&gate->changed, &gate->mutex);
       continue;
     }
 
     {
       uint64_t wait_ns = gate_wait_ns(context);
       if (wait_ns == 0u) continue;
-      (void)cmeta_cond_timedwait(&gate->changed, &gate->mutex, wait_ns);
+      (void)sync_cond_timedwait(&gate->changed, &gate->mutex, wait_ns);
     }
   }
 }
@@ -106,8 +106,8 @@ turbo_tool_status_t turbo_wasm_invoke_gate_acquire(
 void turbo_wasm_invoke_gate_release(turbo_wasm_invoke_gate_t *gate) {
   if (!gate || !gate->mutex || !gate->changed) return;
 
-  cmeta_mutex_lock(&gate->mutex);
+  sync_mutex_lock(&gate->mutex);
   gate->active = 0;
-  cmeta_cond_signal(&gate->changed);
-  cmeta_mutex_unlock(&gate->mutex);
+  sync_cond_signal(&gate->changed);
+  sync_mutex_unlock(&gate->mutex);
 }

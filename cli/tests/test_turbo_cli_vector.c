@@ -4,10 +4,10 @@
 #include "turbo_cli_knowledge.h"
 #include "turbo_vector_store.h"
 #include "turbo_agent_http_test_support.h"
-#include <cmeta_fs.h>
-#include <cmeta_process.h>
-#include <fmt.h>
-#include <salts/clock.h>
+#include <file/fs.h>
+#include <core/process.h>
+#include <core/fmt.h>
+#include <core/clock.h>
 #include <sqlite3.h>
 #include <stdatomic.h>
 #include <stdlib.h>
@@ -16,8 +16,6 @@
 typedef struct embedding_reply_s {
   atomic_int calls, invalid_request, mode, fail_at;
   atomic_int defer_at, defer_state, ready;
-  chttp_server_deferred deferred;
-  int defer_status;
 } embedding_reply_t;
 
 enum { VECTOR_DEFER_DISABLED, VECTOR_DEFER_PENDING, VECTOR_DEFER_CLAIMED,
@@ -44,24 +42,23 @@ static void vector_job_run(void *user) {
   atomic_store_explicit(&job->done, 1, memory_order_release);
 }
 
-static void embedding_release(embedding_reply_t *reply) {
+static void embedding_release(embedding_reply_t *reply, chttp_application *app) {
   int previous = atomic_exchange(&reply->defer_state, VECTOR_DEFER_DISABLED);
   if (previous == VECTOR_DEFER_CLAIMED) {
-    uint64_t deadline = cmeta_monotonic_ms() + VECTOR_CANCEL_WAIT_MS;
-    while (!atomic_load_explicit(&reply->ready, memory_order_acquire) && cmeta_monotonic_ms() < deadline)
-      cmeta_thread_yield();
-    check_true(atomic_load_explicit(&reply->ready, memory_order_acquire));
-  }
-  if (atomic_load_explicit(&reply->ready, memory_order_acquire) && reply->deferred.impl) {
-    int status = chttp_server_deferred_cancel(&reply->deferred);
-    check_true(status == SALTS_OK || status == SALTS_ENOENT);
-    reply->deferred = (chttp_server_deferred){0};
+    const uint64_t deadline = monotonic_ms() + VECTOR_CANCEL_WAIT_MS;
+    chttp_worker_stats stats = {0};
+    do {
+      check_equal(chttp_application_worker_stats(app, &stats), SALTS_OK);
+      if (stats.pending == 0 && stats.completed + stats.cancelled >= stats.accepted) return;
+      sleep_ms(1);
+    } while (monotonic_ms() < deadline);
+    check_true(stats.pending == 0 && stats.completed + stats.cancelled >= stats.accepted);
   }
 }
 
 /* These deterministic vectors model synonym similarity independently of FTS. */
 static int embedding_reply(void *user, const chttp_server_request_view *request,
-    chttp_server_response *response) {
+    const chttp_invocation *response) {
   embedding_reply_t *reply = user;
   json_value_t *body = json_parse(request->body, request->body_size);
   const char *input = json_get_string(body, "input");
@@ -97,20 +94,23 @@ static int embedding_reply(void *user, const chttp_server_request_view *request,
   if (call == atomic_load(&reply->defer_at)) {
     int expected = VECTOR_DEFER_PENDING;
     if (atomic_compare_exchange_strong(&reply->defer_state, &expected, VECTOR_DEFER_CLAIMED)) {
-      reply->defer_status = chttp_server_response_defer(response, &reply->deferred);
+      const uint64_t deadline = monotonic_ms() + VECTOR_SERVER_IDLE_MS;
       atomic_store_explicit(&reply->ready, 1, memory_order_release);
-      return reply->defer_status;
+      while (atomic_load(&reply->defer_state) == VECTOR_DEFER_CLAIMED) {
+        if (monotonic_ms() >= deadline) return SALTS_ETIMEDOUT;
+        sleep_ms(1);
+      }
     }
   }
   if (mode == 10) {
     tstr oversized = tstr_new_len(NULL, 256 * 1024 + 1);
     if (!oversized) return SALTS_ENOMEM;
     memset(oversized, 'x', tstr_len(oversized));
-    int rc = chttp_server_reply(response, 200, "application/json", oversized, tstr_len(oversized));
+    int rc = chttp_invocation_respond(response, 200, "application/json", oversized, tstr_len(oversized));
     tstr_free(oversized);
     return rc;
   }
-  return chttp_server_reply(response, status, "application/json", result, strlen(result));
+  return chttp_invocation_respond(response, status, "application/json", result, strlen(result));
 }
 
 typedef struct vector_chat_s { int calls, evidence, source, coding; } vector_chat_t;
@@ -130,8 +130,8 @@ static int vector_chat(const char *request, char **out, void *user) {
 
 static int vector_write(const char *root, const char *text) {
   tstr path = tstr_format("{}/note.md", root);
-  cmeta_fs_buf_t bytes = {(char *)text, strlen(text)};
-  int rc = path ? cmeta_fs_write_file(path, &bytes) : -1;
+  fs_buf_t bytes = {(char *)text, strlen(text)};
+  int rc = path ? fs_write_file(path, &bytes) : -1;
   tstr_free(path);
   return rc;
 }
@@ -154,31 +154,31 @@ static int vector_test_key(const char *value) {
 }
 
 static int vector_spawn(const turbo_cli_options_t *options, const char *root,
-    const char *mode, cmeta_process_t **process) {
+    const char *mode, process_t **process) {
   const char *args[] = {options->vector_db, options->embedding_url, root, mode, NULL};
-  cmeta_process_options_t child_options;
-  cmeta_process_options_init(&child_options);
+  process_options_t child_options;
+  process_options_init(&child_options);
   child_options.program = CLI_VECTOR_FIXTURE; child_options.args = args;
   child_options.flags |= SALTS_PROCESS_PIPE_STDIN;
   child_options.timeout_ms = 15000; child_options.max_output_bytes = 4096;
-  return cmeta_process_spawn(&child_options, process);
+  return process_spawn(&child_options, process);
 }
 
-static int vector_wait_ready(cmeta_process_t *process) {
-  uint64_t deadline = cmeta_monotonic_ms() + VECTOR_CANCEL_WAIT_MS;
-  while (cmeta_monotonic_ms() < deadline) {
+static int vector_wait_ready(process_t *process) {
+  uint64_t deadline = monotonic_ms() + VECTOR_CANCEL_WAIT_MS;
+  while (monotonic_ms() < deadline) {
     char ready = 0;
     size_t count = 0;
-    int rc = cmeta_process_read_stdout(process, &ready, 1, &count);
+    int rc = process_read_stdout(process, &ready, 1, &count);
     if (count) return ready == 'R' ? SALTS_OK : SALTS_EPROTO;
     if (rc != SALTS_OK) return rc;
-    cmeta_thread_yield();
+    sync_thread_yield();
   }
   return SALTS_ETIMEDOUT;
 }
 
 spec("CLI persistent vector retrieval") {
-  static chttp_server server;
+  static agent_http_test_server server;
   static int started;
   static embedding_reply_t reply;
   static vector_chat_t chat;
@@ -189,8 +189,8 @@ spec("CLI persistent vector retrieval") {
   static turbo_agent_config_t config;
   static turbo_cli_vector_t *vector;
   static json_value_t *state;
-  static cmeta_threadpool_t *worker;
-  static cmeta_process_t *process;
+  static threadpool_t *worker;
+  static process_t *process;
   static vector_job_t job;
   static void (*previous_signal_handler)(int);
   static int signal_installed;
@@ -204,17 +204,17 @@ spec("CLI persistent vector retrieval") {
     atomic_init(&reply.calls, 0); atomic_init(&reply.invalid_request, 0); atomic_init(&reply.mode, 0);
     atomic_init(&reply.fail_at, 0);
     atomic_init(&reply.defer_at, 0); atomic_init(&reply.defer_state, VECTOR_DEFER_DISABLED);
-    atomic_init(&reply.ready, 0); reply.deferred = (chttp_server_deferred){0}; reply.defer_status = SALTS_EINVAL;
+    atomic_init(&reply.ready, 0);
     atomic_store(&vector_signal_interrupted, 0);
     job = (vector_job_t){0}; atomic_init(&job.done, 0);
     chttp_server_config server_config = agent_http_test_server_config();
     server_config.network.read_timeout_ms = VECTOR_SERVER_IDLE_MS;
     server_config.max_response_body_bytes = 512 * 1024;
     server_config.network.max_send_bytes = 512 * 1024;
-    check_equal(chttp_server_init(&server, &server_config), SALTS_OK);
-    check_equal(chttp_server_route(&server, CHTTP_METHOD_POST, "/v1/embeddings", embedding_reply, &reply), SALTS_OK);
-    check_equal(chttp_server_start(&server), SALTS_OK); started = 1;
-    check_equal(chttp_server_port(&server, &port), SALTS_OK);
+    check_equal(agent_http_test_server_init(&server, &server_config, "/v1/embeddings",
+                                           embedding_reply, &reply), SALTS_OK);
+    check_equal(chttp_application_start(&server.app), SALTS_OK); started = 1;
+    check_equal(chttp_application_port(&server.app, &port), SALTS_OK);
     root = tt_make_temp_dir("turbo-cli-vector"); check_not_null(root);
     path = tstr_format("{}/vector.db", root); session = tstr_format("{}/session.db", root);
     url = tstr_format("http://127.0.0.1:{}/v1/embeddings", (unsigned)port);
@@ -227,20 +227,20 @@ spec("CLI persistent vector retrieval") {
     config = (turbo_agent_config_t){.model = "fixture-chat", .transport_fn = vector_chat, .transport_user_data = &chat};
   }
   after_each() {
-    cmeta_process_destroy(process); process = NULL;
+    process_destroy(process); process = NULL;
     atomic_store(&vector_signal_interrupted, 1);
     if (worker) {
-      check_equal(cmeta_threadpool_wait_status(worker), SALTS_OK);
-      cmeta_threadpool_destroy(worker); worker = NULL;
+      check_equal(threadpool_wait_status(worker), SALTS_OK);
+      threadpool_destroy(worker); worker = NULL;
     }
     if (signal_installed) {
       signal(SIGINT, previous_signal_handler); signal_installed = 0;
     }
-    embedding_release(&reply);
+    embedding_release(&reply, &server.app);
     check_equal(turbo_cli_vector_close(vector), SALTS_OK); vector = NULL;
     json_free(state); state = NULL;
-    if (started) { check_equal(chttp_server_stop(&server, 5000), SALTS_OK); started = 0; }
-    if (server.impl) check_equal(chttp_server_destroy(&server), SALTS_OK);
+    if (started) { check_equal(chttp_application_close(&server.app, 5000), SALTS_OK); started = 0; }
+    if (server.app.impl) check_equal(chttp_application_close(&server.app, AGENT_HTTP_TEST_TIMEOUT_MS), SALTS_OK);
     check_equal(atomic_load(&reply.invalid_request), 0);
     if (input) fclose(input); if (output) fclose(output); if (diagnostics) fclose(diagnostics);
     input = output = diagnostics = NULL;
@@ -276,7 +276,7 @@ spec("CLI persistent vector retrieval") {
     options.vector_db = NULL;
     check_equal(turbo_cli_vector_validate(&options), SALTS_EINVAL);
     check_equal(chat.calls, 0); check_equal(atomic_load(&reply.calls), 0);
-    cmeta_fs_stat_t info; check_not_equal(cmeta_fs_stat(path, &info), 0);
+    fs_stat_t info; check_not_equal(fs_stat(path, &info), 0);
   }
 
   it("retrieves semantic evidence and reopens the index while resuming a persisted conversation") {
@@ -304,21 +304,21 @@ spec("CLI persistent vector retrieval") {
       check_equal(turbo_cli_vector_close(vector), SALTS_OK); vector = NULL;
       check_equal(vector_spawn(&options, root, "hold", &process), SALTS_OK);
       check_equal(vector_wait_ready(process), SALTS_OK);
-      check_true(cmeta_process_is_running(process));
+      check_true(process_is_running(process));
       check_equal(turbo_cli_vector_open(&options, root, NULL, &vector), SALTS_EBUSY);
       check_null(vector);
       options.index_dir = root;
       check_equal(turbo_cli_run(&options, input, output, diagnostics, &config, NULL), 1);
       check_equal(chat.calls, 0); check_equal(atomic_load(&reply.calls), 1);
 
-      if (exit_kind == 2) check_equal(cmeta_process_terminate(process), SALTS_OK);
+      if (exit_kind == 2) check_equal(process_terminate(process), SALTS_OK);
       else {
         size_t written = 0;
-        check_equal(cmeta_process_write_stdin(process, exit_kind ? "X" : "C", 1, &written), SALTS_OK);
+        check_equal(process_write_stdin(process, exit_kind ? "X" : "C", 1, &written), SALTS_OK);
         check_equal(written, 1u);
       }
-      cmeta_process_result_t result;
-      check_equal(cmeta_process_wait_for(process, VECTOR_CANCEL_WAIT_MS, &result), SALTS_OK);
+      process_result_t result;
+      check_equal(process_wait_for(process, VECTOR_CANCEL_WAIT_MS, &result), SALTS_OK);
       check_equal(result.state, exit_kind == 2 ? SALTS_PROCESS_TERMINATED : SALTS_PROCESS_EXITED);
       if (exit_kind != 2) check_equal(result.exit_code, exit_kind ? 23 : 0);
       /* Leave the sidecar in place: OS ownership, not file existence, controls admission. */
@@ -333,8 +333,8 @@ spec("CLI persistent vector retrieval") {
     check_equal(vector_write(root, "car car_evidence_marker"), 0);
     check_equal(turbo_cli_vector_open(&options, root, NULL, &vector), SALTS_OK);
     check_equal(vector_spawn(&options, root, "import", &process), SALTS_OK);
-    cmeta_process_result_t result;
-    check_equal(cmeta_process_wait_for(process, VECTOR_CANCEL_WAIT_MS, &result), SALTS_OK);
+    process_result_t result;
+    check_equal(process_wait_for(process, VECTOR_CANCEL_WAIT_MS, &result), SALTS_OK);
     check_equal(result.state, SALTS_PROCESS_EXITED); check_equal(result.exit_code, 24);
     check_equal(atomic_load(&reply.calls), 1);
     state = turbo_agent_state_create(); check_not_null(state);
@@ -352,20 +352,19 @@ spec("CLI persistent vector retrieval") {
     atomic_store(&reply.defer_at, 3); /* Old chunk, then two replacement chunks. */
     atomic_store(&reply.defer_state, VECTOR_DEFER_PENDING);
     check_equal(vector_spawn(&options, root, "import", &process), SALTS_OK);
-    uint64_t deadline = cmeta_monotonic_ms() + VECTOR_CANCEL_WAIT_MS;
+    uint64_t deadline = monotonic_ms() + VECTOR_CANCEL_WAIT_MS;
     while (!atomic_load_explicit(&reply.ready, memory_order_acquire) &&
-        cmeta_process_is_running(process) && cmeta_monotonic_ms() < deadline)
-      cmeta_thread_yield();
+        process_is_running(process) && monotonic_ms() < deadline)
+      sync_thread_yield();
     check_true(atomic_load_explicit(&reply.ready, memory_order_acquire));
-    check_equal(reply.defer_status, SALTS_OK);
     check_equal(atomic_load(&reply.calls), 3);
     check_equal(turbo_cli_vector_open(&options, NULL, NULL, &vector), SALTS_EBUSY);
     check_null(vector);
-    check_equal(cmeta_process_terminate(process), SALTS_OK);
-    cmeta_process_result_t result;
-    check_equal(cmeta_process_wait_for(process, VECTOR_CANCEL_WAIT_MS, &result), SALTS_OK);
+    check_equal(process_terminate(process), SALTS_OK);
+    process_result_t result;
+    check_equal(process_wait_for(process, VECTOR_CANCEL_WAIT_MS, &result), SALTS_OK);
     check_equal(result.state, SALTS_PROCESS_TERMINATED);
-    embedding_release(&reply);
+    embedding_release(&reply, &server.app);
     check_equal(turbo_cli_run(&options, input, output, diagnostics, &config, NULL), 0);
     check_equal(chat.calls, 1); check_true(chat.evidence); check_true(chat.source);
     check_equal(atomic_load(&reply.calls), 4);
@@ -384,8 +383,8 @@ spec("CLI persistent vector retrieval") {
     check_equal(vector_write(root, "car car_evidence_marker"), 0);
     text = tstr_format("{}/fruit.txt", root); check_not_null(text);
     char fruit[] = "fruit fruit_evidence_marker";
-    cmeta_fs_buf_t bytes = {fruit, sizeof(fruit) - 1};
-    check_equal(cmeta_fs_write_file(text, &bytes), 0);
+    fs_buf_t bytes = {fruit, sizeof(fruit) - 1};
+    check_equal(fs_write_file(text, &bytes), 0);
     check_equal(turbo_cli_vector_open(&options, root, NULL, &vector), SALTS_OK);
     state = turbo_agent_state_create(); check_not_null(state);
     check_equal(turbo_cli_vector_prepare(vector, "automobile", state), SALTS_OK);
@@ -491,7 +490,7 @@ spec("CLI persistent vector retrieval") {
   for (int importing = 0; importing <= 1; ++importing) {
     it("drains in-flight SIGINT during %s and preserves the saved session and index",
         importing ? "multi-chunk replacement" : "query embedding") {
-      cmeta_threadpool_config_t workers = {.num_threads = 1, .queue_capacity = 1};
+      threadpool_config_t workers = {.num_threads = 1, .queue_capacity = 1};
       check_equal(vector_write(root, "car car_evidence_marker"), 0);
       options.index_dir = root; options.session_db = session;
       check_equal(turbo_cli_run(&options, input, output, diagnostics, &config, NULL), 0);
@@ -507,29 +506,28 @@ spec("CLI persistent vector retrieval") {
       check_true(atomic_is_lock_free(&vector_signal_interrupted));
       previous_signal_handler = signal(SIGINT, vector_signal_handler);
       check_true(previous_signal_handler != SIG_ERR); signal_installed = 1;
-      worker = cmeta_threadpool_create_with_config(&workers); check_not_null(worker);
+      worker = threadpool_create_with_config(&workers); check_not_null(worker);
       job.options = &options; job.config = &config;
       job.input = input; job.output = output; job.diagnostics = diagnostics;
-      check_equal(cmeta_threadpool_submit(worker, vector_job_run, &job), SALTS_OK);
-      uint64_t deadline = cmeta_monotonic_ms() + VECTOR_CANCEL_WAIT_MS;
+      check_equal(threadpool_submit(worker, vector_job_run, &job), SALTS_OK);
+      uint64_t deadline = monotonic_ms() + VECTOR_CANCEL_WAIT_MS;
       while (!atomic_load_explicit(&reply.ready, memory_order_acquire) &&
-          !atomic_load_explicit(&job.done, memory_order_acquire) && cmeta_monotonic_ms() < deadline)
-        cmeta_thread_yield();
+          !atomic_load_explicit(&job.done, memory_order_acquire) && monotonic_ms() < deadline)
+        sync_thread_yield();
       check_true(atomic_load_explicit(&reply.ready, memory_order_acquire));
-      check_equal(reply.defer_status, SALTS_OK);
       check_false(atomic_load_explicit(&job.done, memory_order_acquire));
       check_equal(raise(SIGINT), 0);
-      deadline = cmeta_monotonic_ms() + VECTOR_CANCEL_WAIT_MS;
-      while (!atomic_load_explicit(&job.done, memory_order_acquire) && cmeta_monotonic_ms() < deadline)
-        cmeta_thread_yield();
-      /* The server still owns an unreplied deferred request: completion must
+      deadline = monotonic_ms() + VECTOR_CANCEL_WAIT_MS;
+      while (!atomic_load_explicit(&job.done, memory_order_acquire) && monotonic_ms() < deadline)
+        sync_thread_yield();
+      /* The server still owns an unreplied worker request: completion must
        * come from client cancellation, not a server response or idle timeout. */
       check_true(atomic_load_explicit(&job.done, memory_order_acquire));
-      check_equal(cmeta_threadpool_wait_status(worker), SALTS_OK);
+      check_equal(threadpool_wait_status(worker), SALTS_OK);
       check_equal(job.result, 130); check_equal(chat.calls, 1);
       check_equal(ftell(output), output_before_cancel);
       check_equal(atomic_load(&reply.calls), importing ? 4 : 3);
-      embedding_release(&reply);
+      embedding_release(&reply, &server.app);
 
       /* A new CLI run must acquire both locks and resume the earlier completed
        * turn, retrieving the old document after a cancelled replacement. */
@@ -656,12 +654,12 @@ spec("CLI persistent vector retrieval") {
   it("reimports Unicode source identities without leaving old trailing chunks") {
     text = tstr_format("{}/资料.md", root); check_not_null(text);
     char document[4097]; memset(document, 'a', sizeof(document) - 1); document[4096] = 0;
-    cmeta_fs_buf_t bytes = {document, sizeof(document) - 1};
-    check_equal(cmeta_fs_write_file(text, &bytes), 0);
+    fs_buf_t bytes = {document, sizeof(document) - 1};
+    check_equal(fs_write_file(text, &bytes), 0);
     check_equal(turbo_cli_vector_open(&options, root, NULL, &vector), SALTS_OK);
     check_equal(turbo_cli_vector_close(vector), SALTS_OK); vector = NULL;
-    bytes = (cmeta_fs_buf_t){"replacement", 11};
-    check_equal(cmeta_fs_write_file(text, &bytes), 0);
+    bytes = (fs_buf_t){"replacement", 11};
+    check_equal(fs_write_file(text, &bytes), 0);
     check_equal(turbo_cli_vector_open(&options, root, NULL, &vector), SALTS_OK);
     state = turbo_agent_state_create(); check_not_null(state);
     check_equal(turbo_cli_vector_prepare(vector, "automobile", state), SALTS_OK);

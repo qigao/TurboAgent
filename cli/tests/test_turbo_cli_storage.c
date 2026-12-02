@@ -1,9 +1,9 @@
 #include "tinytest.h"
 #include "turbo_cli.h"
 #include "turbo_runtime_store_sqlite.h"
-#include <fmt.h>
-#include <cmeta_process.h>
-#include <cmeta_fs.h>
+#include <core/fmt.h>
+#include <core/process.h>
+#include <file/fs.h>
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
@@ -58,7 +58,7 @@ spec("CLI persistent conversation admission") {
   static turbo_runtime_sqlite_config_t store_config;
   static turbo_agent_runtime_store_t store;
   static json_value_t *metadata, *run_record;
-  static cmeta_process_t *process;
+  static process_t *process;
 
   before_each() {
     directory = tt_make_temp_dir("turbo-cli-storage");
@@ -77,7 +77,7 @@ spec("CLI persistent conversation admission") {
     store_config.path = path;
   }
   after_each() {
-    cmeta_process_destroy(process); process = NULL;
+    process_destroy(process); process = NULL;
     if (store.user_data_free) store.user_data_free(store.user_data);
     store = (turbo_agent_runtime_store_t){0};
     free(text); text = NULL;
@@ -322,7 +322,7 @@ spec("CLI persistent conversation admission") {
   }
 
   it("rejects malformed journal selections before database creation or model invocation") {
-    cmeta_fs_stat_t file_stat;
+    fs_stat_t file_stat;
     const char *invalid[] = {"", "abc", ",", " xyz", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdeF"};
     options.prompt = NULL; options.diagram_journals = journal_key;
     check_equal(turbo_cli_run(&options, input, output, diagnostics, &model_config, NULL), 2);
@@ -349,7 +349,7 @@ spec("CLI persistent conversation admission") {
       }
     }
     check_equal(model.calls, 0); check_equal(ftell(output), 0);
-    check_equal(cmeta_fs_stat(path, &file_stat), -ENOENT);
+    check_equal(fs_stat(path, &file_stat), -ENOENT);
   }
 
   const char *mismatches[] = {NULL, "run_id", "thread_id", "journal_id"};
@@ -714,13 +714,13 @@ spec("CLI persistent conversation admission") {
   for (int crash = 0; crash < 2; ++crash) {
     it("handles a previous process that %s", crash ? "exits abruptly during its turn" : "completes its turn") {
       const char *args[] = {directory, path, crash ? "crash" : "complete", NULL};
-      cmeta_process_options_t child_options;
-      cmeta_process_result_t result;
-      cmeta_process_options_init(&child_options);
+      process_options_t child_options;
+      process_result_t result;
+      process_options_init(&child_options);
       child_options.program = CLI_STORAGE_FIXTURE; child_options.args = args;
       child_options.timeout_ms = 5000; child_options.max_output_bytes = 4096;
-      check_equal(cmeta_process_spawn(&child_options, &process), SALTS_OK);
-      check_equal(cmeta_process_wait(process, &result), SALTS_OK);
+      check_equal(process_spawn(&child_options, &process), SALTS_OK);
+      check_equal(process_wait(process, &result), SALTS_OK);
       check_equal(result.state, SALTS_PROCESS_EXITED);
       check_equal(result.exit_code, crash ? 23 : 0);
       options.resume = 1; options.prompt = "followup_task";

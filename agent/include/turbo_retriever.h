@@ -44,27 +44,27 @@ typedef struct turbo_retriever_config_s {
   turbo_retriever_user_data_free_fn user_data_free;
 } turbo_retriever_config_t;
 
-CXX_C_API turbo_retriever_t *
+TURBO_AGENT_API turbo_retriever_t *
 turbo_retriever_create(const turbo_retriever_config_t *config);
 
-CXX_C_API void turbo_retriever_destroy(turbo_retriever_t *retriever);
+TURBO_AGENT_API void turbo_retriever_destroy(turbo_retriever_t *retriever);
 
-CXX_C_API int turbo_retriever_query(
+TURBO_AGENT_API int turbo_retriever_query(
     turbo_retriever_t *retriever, const char *query,
     const turbo_retriever_query_options_t *options, json_value_t **out_results_json);
 
-CXX_C_API int turbo_retriever_build_context(
+TURBO_AGENT_API int turbo_retriever_build_context(
     turbo_retriever_t *retriever, const char *query,
     const turbo_retriever_query_options_t *options, json_value_t **out_context_json);
 
-CXX_C_API int turbo_retriever_load_context(
+TURBO_AGENT_API int turbo_retriever_load_context(
     turbo_retriever_t *retriever, json_value_t *state, const char *query,
     const turbo_retriever_query_options_t *options, const char *scope);
 
-CXX_C_API int turbo_retriever_context_node(turbo_graph_exec_ctx_t *ctx,
+TURBO_AGENT_API int turbo_retriever_context_node(turbo_graph_exec_ctx_t *ctx,
                                            void *user_data);
 
-CXX_C_API turbo_graph_exec_status_t
+TURBO_AGENT_API turbo_graph_exec_status_t
 turbo_agent_install_retriever_engineering_loop(
     turbo_graph_t *graph, const turbo_retriever_context_config_t *retriever_config,
     turbo_agent_t *planner_agent, turbo_agent_t *executor_agent,
@@ -80,7 +80,7 @@ turbo_agent_install_retriever_engineering_loop(
  * The returned retriever borrows `store`; callers must keep the store alive
  * until after `turbo_retriever_destroy(...)`.
  */
-CXX_C_API turbo_retriever_t *
+TURBO_AGENT_API turbo_retriever_t *
 turbo_retriever_from_knowledge_store(turbo_agent_knowledge_store_t *store);
 
 /*
@@ -88,7 +88,7 @@ turbo_retriever_from_knowledge_store(turbo_agent_knowledge_store_t *store);
  * The returned retriever borrows both values; callers must keep them alive until
  * after `turbo_retriever_destroy(...)`.
  */
-CXX_C_API turbo_retriever_t *turbo_retriever_from_vector_store(
+TURBO_AGENT_API turbo_retriever_t *turbo_retriever_from_vector_store(
     turbo_vector_store_t *store, turbo_embedding_model_t *embedding_model);
 
 #ifdef __cplusplus

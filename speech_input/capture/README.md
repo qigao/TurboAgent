@@ -10,8 +10,8 @@ two explicit layers under SpeechInput's unchanged single PCM queue:
    There is no second buffering queue, no inference and no Provider callback
    from the capture thread.
 2. `TurboAgent::SpeechCaptureSalts`: separately opted-in, native
-   `Salts::Capture` device owner. It calls the existing public
-   `salts_audio_capture_create`, `set_callback`, `start`, `stop` and
+   `media` device owner. It calls the existing public
+   `audio_capture_create`, `set_callback`, `start`, `stop` and
    `destroy` APIs with exact 16kHz, 1-channel, 16-bit, 20-ms format.
 
 ## Selection — never a default dependency
@@ -20,22 +20,18 @@ Default TurboAgent builds remain unchanged. Opt-in M2 bridge independent of
 any Salts native SDK (useful for deterministic tests, producer integration):
 
 ```sh
-cmake -S speech_input -B build/speech-m2 \
-  -DBUILD_TESTING=ON -DENABLE_SPEECH_CAPTURE_BRIDGE=ON
-cmake --build build/speech-m2
-ctest --test-dir build/speech-m2 --no-tests=error --output-on-failure
+slate test --root speech_input --preset speech --filter capture
 ```
 
 To link the actual native microphone device (only on a platform/SDK that
-exports `Salts::Capture`), configure the full TurboAgent repository with:
+exports `media`), configure the full TurboAgent repository with:
 
 ```sh
-cmake -S . -B build/native-voice -DENABLE_SPEECH_INPUT=ON \
-  -DENABLE_SPEECH_CAPTURE_NATIVE=ON
+slate build --preset capture --target turbo_agent_speech_capture_salts
 ```
 
-A requested native target **must fail CMake configuration** when the
-installed SaltsUtils SDK does not export `Salts::Capture`. The code must
+A requested native target **must fail Slate configuration** when the
+installed SaltsUtils SDK does not export `media`. The code must
 never fetch/bundle a second miniaudio or silently open another audio backend.
 
 ## Strict callbacks and lifecycle
@@ -44,7 +40,7 @@ The integration remains **caller-driven**; no new executor, thread, Session,
 Tool Authority owner or Provider lifetime exists.
 
 - The host creates/retains one SpeechInput and chooses an explicit
-  `utterance_id`. The optional native adapter creates one Salts::Capture
+  `utterance_id`. The optional native adapter creates one media
   device and registers its callback.
 - `salts_capture_start` begins native capture *after* the same SpeechInput
   Provider's `begin`. If the device fails to start, it is stopped/drained
@@ -67,7 +63,7 @@ Tool Authority owner or Provider lifetime exists.
   no audio or transient transcript is durable Session/Journal state.
 - Device IDs must be exact enumeration results; NULL or empty **explicitly**
   requests the native default device. Unknown/invalid IDs and permissions
-  fail at the exact `salts_audio_capture_create/start` boundary.
+  fail at the exact `audio_capture_create/start` boundary.
 
 ## Evidence and remaining work
 
@@ -79,7 +75,7 @@ Tool Authority owner or Provider lifetime exists.
   bridge without needing physical devices. These tests are **not** hardware
   microphone/permission qualification.
 - Native Salts capture target still needs a real installed SDK that
-  exports `Salts::Capture` and platform-specific runner/hardware or
+  exports `media` and platform-specific runner/hardware or
   permission tests. It also needs actual DSO stop/drain and permission
   negative conformance before integration approval.
 - Whisper.cpp, SenseVoice, sherpa-onnx and cloud ASR are deliberately

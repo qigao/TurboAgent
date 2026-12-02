@@ -1,0 +1,50 @@
+{
+  "forEach": [
+    {
+      "files": ["test_*.c"],
+      "target": {
+        "kind": "executable",
+        "private": {
+          "deps": [
+            "mcp_tools",
+            "tinytest",
+            "json_parser",
+            "runtime_core",
+            "runtime_data",
+            "runtime_tools",
+            "salts",
+            "turbo_agent",
+            "turbo_runtime"
+          ]
+        },
+        "test": {},
+        "when": {
+          "native": true
+        }
+      },
+      "exclude": ["test_turbo_mcp_agent_control.c"]
+    }
+  ],
+  "targets": {
+    "test_turbo_mcp_agent_control": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_mcp_agent_control.c"]
+      },
+      "private": {
+        "deps": [
+          "mcp_tools",
+          "tinytest",
+          "turbo_agent",
+          "json_parser",
+          "runtime_core",
+          "runtime_data",
+          "runtime_tools",
+          "salts",
+          "turbo_runtime"
+        ]
+      },
+      "test": {}
+    }
+  }
+}

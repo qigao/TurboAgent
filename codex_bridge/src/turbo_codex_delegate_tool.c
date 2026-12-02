@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <tstr.h>
+#include <core/tstr.h>
 
 #include "turbo_runtime_json.h"
 

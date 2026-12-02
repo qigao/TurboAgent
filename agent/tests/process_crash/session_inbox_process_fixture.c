@@ -3,8 +3,8 @@
 #include "turbo_agent_inbox.h"
 #include "turbo_agent_state.h"
 #include "turbo_runtime_store_sqlite.h"
-#include <fmt.h>
-#include <tstr.h>
+#include <core/fmt.h>
+#include <core/tstr.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

@@ -1,0 +1,17 @@
+{
+  "forEach": [
+    {
+      "files": ["test_*.c"],
+      "target": {
+        "kind": "executable",
+        "private": {
+          "deps": ["runtime_core", "tinytest", "salts"]
+        },
+        "test": {},
+        "when": {
+          "native": true
+        }
+      }
+    }
+  ]
+}

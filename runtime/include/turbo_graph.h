@@ -74,13 +74,13 @@ typedef struct turbo_graph_run_result_s {
  * @param name Optional graph name.
  * @return Graph handle or NULL on allocation failure.
  */
-CXX_C_API turbo_graph_t *turbo_graph_create(const char *name);
+TURBO_RUNTIME_API turbo_graph_t *turbo_graph_create(const char *name);
 
 /**
  * @brief Destroy a graph runtime.
  * @param graph Graph handle, may be NULL.
  */
-CXX_C_API void turbo_graph_destroy(turbo_graph_t *graph);
+TURBO_RUNTIME_API void turbo_graph_destroy(turbo_graph_t *graph);
 
 /**
  * @brief Add a node callback to the graph.
@@ -90,13 +90,13 @@ CXX_C_API void turbo_graph_destroy(turbo_graph_t *graph);
  * @param user_data Opaque callback pointer.
  * @return Status code.
  */
-CXX_C_API turbo_graph_exec_status_t turbo_graph_add_node(turbo_graph_t *graph, const char *name,
+TURBO_RUNTIME_API turbo_graph_exec_status_t turbo_graph_add_node(turbo_graph_t *graph, const char *name,
                                                          turbo_graph_node_fn fn, void *user_data);
 
 /**
  * @brief Add a node callback with an explicit stable semantic id.
  */
-CXX_C_API turbo_graph_exec_status_t turbo_graph_add_node_ex(turbo_graph_t *graph,
+TURBO_RUNTIME_API turbo_graph_exec_status_t turbo_graph_add_node_ex(turbo_graph_t *graph,
                                                             const char *name,
                                                             const char *semantic_id,
                                                             turbo_graph_node_fn fn,
@@ -105,14 +105,14 @@ CXX_C_API turbo_graph_exec_status_t turbo_graph_add_node_ex(turbo_graph_t *graph
 /**
  * @brief Add a TurboParser JSON-native node callback to the graph.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_RUNTIME_API turbo_graph_exec_status_t
 turbo_graph_add_json_value_node(turbo_graph_t *graph, const char *name, turbo_graph_json_value_node_fn fn,
                           void *user_data);
 
 /**
  * @brief Add a TurboParser JSON-native node callback with an explicit stable semantic id.
  */
-CXX_C_API turbo_graph_exec_status_t turbo_graph_add_json_value_node_ex(turbo_graph_t *graph,
+TURBO_RUNTIME_API turbo_graph_exec_status_t turbo_graph_add_json_value_node_ex(turbo_graph_t *graph,
                                                                  const char *name,
                                                                  const char *semantic_id,
                                                                  turbo_graph_json_value_node_fn fn,
@@ -127,14 +127,14 @@ CXX_C_API turbo_graph_exec_status_t turbo_graph_add_json_value_node_ex(turbo_gra
  * @param user_data Opaque predicate pointer.
  * @return Status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_RUNTIME_API turbo_graph_exec_status_t
 turbo_graph_add_edge(turbo_graph_t *graph, const char *from, const char *to,
                      turbo_graph_edge_predicate_fn predicate, void *user_data);
 
 /**
  * @brief Add a directed edge with an explicit stable semantic id.
  */
-CXX_C_API turbo_graph_exec_status_t turbo_graph_add_edge_ex(turbo_graph_t *graph,
+TURBO_RUNTIME_API turbo_graph_exec_status_t turbo_graph_add_edge_ex(turbo_graph_t *graph,
                                                             const char *from, const char *to,
                                                             const char *semantic_id,
                                                             turbo_graph_edge_predicate_fn predicate,
@@ -143,14 +143,14 @@ CXX_C_API turbo_graph_exec_status_t turbo_graph_add_edge_ex(turbo_graph_t *graph
 /**
  * @brief Add a directed edge with a TurboParser JSON-native predicate.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_RUNTIME_API turbo_graph_exec_status_t
 turbo_graph_add_json_value_edge(turbo_graph_t *graph, const char *from, const char *to,
                           turbo_graph_json_value_edge_predicate_fn predicate, void *user_data);
 
 /**
  * @brief Add a directed TurboParser JSON-native edge with an explicit stable semantic id.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_RUNTIME_API turbo_graph_exec_status_t
 turbo_graph_add_json_value_edge_ex(turbo_graph_t *graph, const char *from, const char *to,
                              const char *semantic_id,
                              turbo_graph_json_value_edge_predicate_fn predicate, void *user_data);
@@ -161,7 +161,7 @@ turbo_graph_add_json_value_edge_ex(turbo_graph_t *graph, const char *from, const
  * @param name Existing node name.
  * @return Status code.
  */
-CXX_C_API turbo_graph_exec_status_t turbo_graph_set_entry(turbo_graph_t *graph,
+TURBO_RUNTIME_API turbo_graph_exec_status_t turbo_graph_set_entry(turbo_graph_t *graph,
                                                           const char *name);
 
 /**
@@ -169,28 +169,28 @@ CXX_C_API turbo_graph_exec_status_t turbo_graph_set_entry(turbo_graph_t *graph,
  * @param graph Graph handle.
  * @return Entry node name or NULL.
  */
-CXX_C_API const char *turbo_graph_get_entry(const turbo_graph_t *graph);
+TURBO_RUNTIME_API const char *turbo_graph_get_entry(const turbo_graph_t *graph);
 
 /**
  * @brief Get the number of registered nodes.
  * @param graph Graph handle.
  * @return Node count.
  */
-CXX_C_API size_t turbo_graph_node_count(const turbo_graph_t *graph);
+TURBO_RUNTIME_API size_t turbo_graph_node_count(const turbo_graph_t *graph);
 
 /**
  * @brief Get the number of registered edges.
  * @param graph Graph handle.
  * @return Edge count.
  */
-CXX_C_API size_t turbo_graph_edge_count(const turbo_graph_t *graph);
+TURBO_RUNTIME_API size_t turbo_graph_edge_count(const turbo_graph_t *graph);
 
 /**
  * @brief Return the canonical stable topology id for a graph.
  * @param graph Graph handle.
  * @return Borrowed topology id string or NULL on failure.
  */
-CXX_C_API const char *turbo_graph_topology_id(const turbo_graph_t *graph);
+TURBO_RUNTIME_API const char *turbo_graph_topology_id(const turbo_graph_t *graph);
 
 /**
  * @brief Execute the graph against a mutable JSON state value.
@@ -200,7 +200,7 @@ CXX_C_API const char *turbo_graph_topology_id(const turbo_graph_t *graph);
  * @param out_result Optional result summary.
  * @return Status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_RUNTIME_API turbo_graph_exec_status_t
 turbo_graph_run(turbo_graph_t *graph, json_value_t *state,
                 const turbo_graph_run_options_t *options,
                 turbo_graph_run_result_t *out_result);
@@ -214,7 +214,7 @@ turbo_graph_run(turbo_graph_t *graph, json_value_t *state,
  * @param out_state Output runtime state tree owned by caller.
  * @return Status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_RUNTIME_API turbo_graph_exec_status_t
 turbo_graph_run_json_value(turbo_graph_t *graph, const json_value_t *state,
                      const turbo_graph_run_options_t *options,
                      turbo_graph_run_result_t *out_result,
@@ -223,7 +223,7 @@ turbo_graph_run_json_value(turbo_graph_t *graph, const json_value_t *state,
 /**
  * @brief Execute the graph against a TurboParser JSON state boundary and emit canonical events.
  */
-CXX_C_API turbo_graph_exec_status_t turbo_graph_run_json_value_stream(
+TURBO_RUNTIME_API turbo_graph_exec_status_t turbo_graph_run_json_value_stream(
     turbo_graph_t *graph, const json_value_t *state,
     const turbo_graph_run_options_t *options, turbo_event_sink_json_value_fn event_sink,
     void *event_sink_user_data, turbo_graph_run_result_t *out_result,
@@ -238,7 +238,7 @@ CXX_C_API turbo_graph_exec_status_t turbo_graph_run_json_value_stream(
  * At a routed checkpoint, observed cancellation/deadline takes precedence over
  * interrupt_before_nodes; both outcomes preserve the same next-node checkpoint.
  */
-CXX_C_API turbo_graph_exec_status_t turbo_graph_run_json_value_stream_controlled(
+TURBO_RUNTIME_API turbo_graph_exec_status_t turbo_graph_run_json_value_stream_controlled(
     turbo_graph_t *graph, const json_value_t *state,
     const turbo_graph_run_options_t *options,
     const turbo_cancel_token_t *cancel_token,
@@ -253,7 +253,7 @@ CXX_C_API turbo_graph_exec_status_t turbo_graph_run_json_value_stream_controlled
  * @param out_result Optional result summary.
  * @return Status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_RUNTIME_API turbo_graph_exec_status_t
 turbo_graph_run_checkpoint(turbo_graph_t *graph, turbo_graph_checkpoint_t *checkpoint,
                            const turbo_graph_run_options_t *options,
                            turbo_graph_run_result_t *out_result);
@@ -267,7 +267,7 @@ turbo_graph_run_checkpoint(turbo_graph_t *graph, turbo_graph_checkpoint_t *check
  * @param out_state Output runtime state tree owned by caller.
  * @return Status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_RUNTIME_API turbo_graph_exec_status_t
 turbo_graph_run_checkpoint_json_value(turbo_graph_t *graph, const turbo_graph_checkpoint_t *checkpoint,
                                 const turbo_graph_run_options_t *options,
                                 turbo_graph_run_result_t *out_result,
@@ -284,14 +284,14 @@ turbo_graph_run_checkpoint_json_value(turbo_graph_t *graph, const turbo_graph_ch
  * @param out_state Output runtime state tree owned by caller.
  * @return Status code.
  */
-CXX_C_API turbo_graph_exec_status_t turbo_graph_run_checkpoint_json_value_stream(
+TURBO_RUNTIME_API turbo_graph_exec_status_t turbo_graph_run_checkpoint_json_value_stream(
     turbo_graph_t *graph, const turbo_graph_checkpoint_t *checkpoint,
     const turbo_graph_run_options_t *options, turbo_event_sink_json_value_fn event_sink,
     void *event_sink_user_data, turbo_graph_run_result_t *out_result,
     json_value_t **out_state);
 
 /** @brief Resume a JSON-native checkpoint with cooperative cancellation. */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_RUNTIME_API turbo_graph_exec_status_t
 turbo_graph_run_checkpoint_json_value_stream_controlled(
     turbo_graph_t *graph, const turbo_graph_checkpoint_t *checkpoint,
     const turbo_graph_run_options_t *options,
@@ -305,14 +305,14 @@ turbo_graph_run_checkpoint_json_value_stream_controlled(
  * @param next_node Existing node name.
  * @return Status code.
  */
-CXX_C_API turbo_graph_exec_status_t turbo_graph_ctx_set_next(turbo_graph_exec_ctx_t *ctx,
+TURBO_RUNTIME_API turbo_graph_exec_status_t turbo_graph_ctx_set_next(turbo_graph_exec_ctx_t *ctx,
                                                              const char *next_node);
 
 /**
  * @brief Stop execution successfully from inside a node callback.
  * @param ctx Execution context.
  */
-CXX_C_API void turbo_graph_ctx_stop(turbo_graph_exec_ctx_t *ctx);
+TURBO_RUNTIME_API void turbo_graph_ctx_stop(turbo_graph_exec_ctx_t *ctx);
 
 /**
  * @brief Create a checkpoint that can later resume graph execution.
@@ -322,7 +322,7 @@ CXX_C_API void turbo_graph_ctx_stop(turbo_graph_exec_ctx_t *ctx);
  * @param out_checkpoint Output checkpoint pointer.
  * @return Status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_RUNTIME_API turbo_graph_exec_status_t
 turbo_graph_checkpoint_create(const char *next_node, size_t steps, const json_value_t *state,
                               turbo_graph_checkpoint_t **out_checkpoint);
 
@@ -334,7 +334,7 @@ turbo_graph_checkpoint_create(const char *next_node, size_t steps, const json_va
  * @param out_checkpoint Output checkpoint pointer.
  * @return Status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_RUNTIME_API turbo_graph_exec_status_t
 turbo_graph_checkpoint_create_json_value(const char *next_node, size_t steps,
                                    const json_value_t *state,
                                    turbo_graph_checkpoint_t **out_checkpoint);
@@ -345,7 +345,7 @@ turbo_graph_checkpoint_create_json_value(const char *next_node, size_t steps,
  * @param out_checkpoint Output checkpoint pointer.
  * @return Status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_RUNTIME_API turbo_graph_exec_status_t
 turbo_graph_checkpoint_clone(const turbo_graph_checkpoint_t *checkpoint,
                              turbo_graph_checkpoint_t **out_checkpoint);
 
@@ -353,21 +353,21 @@ turbo_graph_checkpoint_clone(const turbo_graph_checkpoint_t *checkpoint,
  * @brief Return the current serialized checkpoint schema version.
  * @return Checkpoint schema version number.
  */
-CXX_C_API size_t turbo_graph_checkpoint_schema_version(void);
+TURBO_RUNTIME_API size_t turbo_graph_checkpoint_schema_version(void);
 
 /**
  * @brief Get the canonical stable topology id stored in a checkpoint.
  * @param checkpoint Checkpoint handle.
  * @return Borrowed topology id string or NULL.
  */
-CXX_C_API const char *turbo_graph_checkpoint_topology_id(
+TURBO_RUNTIME_API const char *turbo_graph_checkpoint_topology_id(
     const turbo_graph_checkpoint_t *checkpoint);
 
 /**
  * @brief Destroy a checkpoint.
  * @param checkpoint Checkpoint handle, may be NULL.
  */
-CXX_C_API void turbo_graph_checkpoint_destroy(turbo_graph_checkpoint_t *checkpoint);
+TURBO_RUNTIME_API void turbo_graph_checkpoint_destroy(turbo_graph_checkpoint_t *checkpoint);
 
 /**
  * @brief Serialize a checkpoint to JSON.
@@ -375,7 +375,7 @@ CXX_C_API void turbo_graph_checkpoint_destroy(turbo_graph_checkpoint_t *checkpoi
  * @param out_len Optional serialized byte count.
  * @return Allocated JSON string or NULL on failure.
  */
-CXX_C_API char *turbo_graph_checkpoint_serialize(const turbo_graph_checkpoint_t *checkpoint,
+TURBO_RUNTIME_API char *turbo_graph_checkpoint_serialize(const turbo_graph_checkpoint_t *checkpoint,
                                                  size_t *out_len);
 
 /**
@@ -389,7 +389,7 @@ CXX_C_API char *turbo_graph_checkpoint_serialize(const turbo_graph_checkpoint_t 
  * with turbo_graph_checkpoint_destroy().
  * @return Status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_RUNTIME_API turbo_graph_exec_status_t
 turbo_graph_checkpoint_deserialize(const char *json, size_t len,
                                    turbo_graph_checkpoint_t **out_checkpoint);
 
@@ -398,7 +398,7 @@ turbo_graph_checkpoint_deserialize(const char *json, size_t len,
  * @param checkpoint Checkpoint handle.
  * @return Node name or NULL.
  */
-CXX_C_API const char *turbo_graph_checkpoint_next_node(
+TURBO_RUNTIME_API const char *turbo_graph_checkpoint_next_node(
     const turbo_graph_checkpoint_t *checkpoint);
 
 /**
@@ -406,21 +406,21 @@ CXX_C_API const char *turbo_graph_checkpoint_next_node(
  * @param checkpoint Checkpoint handle.
  * @return Executed steps.
  */
-CXX_C_API size_t turbo_graph_checkpoint_steps(const turbo_graph_checkpoint_t *checkpoint);
+TURBO_RUNTIME_API size_t turbo_graph_checkpoint_steps(const turbo_graph_checkpoint_t *checkpoint);
 
 /**
  * @brief Get the mutable state snapshot owned by a checkpoint.
  * @param checkpoint Checkpoint handle.
  * @return State snapshot or NULL.
  */
-CXX_C_API json_value_t *turbo_graph_checkpoint_state(turbo_graph_checkpoint_t *checkpoint);
+TURBO_RUNTIME_API json_value_t *turbo_graph_checkpoint_state(turbo_graph_checkpoint_t *checkpoint);
 
 /**
  * @brief Return a TurboParser JSON clone of the checkpoint state.
  * @param checkpoint Checkpoint handle.
  * @return Owned runtime state tree or NULL on failure.
  */
-CXX_C_API json_value_t *
+TURBO_RUNTIME_API json_value_t *
 turbo_graph_checkpoint_state_json_value(const turbo_graph_checkpoint_t *checkpoint);
 
 #ifdef __cplusplus

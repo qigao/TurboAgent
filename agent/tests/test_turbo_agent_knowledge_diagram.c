@@ -1,6 +1,6 @@
 #include "tinytest.h"
 #include "../src/turbo_agent_knowledge_store_internal.h"
-#include <fmt.h>
+#include <core/fmt.h>
 #include <stdlib.h>
 #include <string.h>
 

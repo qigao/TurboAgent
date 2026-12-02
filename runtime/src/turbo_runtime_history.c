@@ -1,5 +1,5 @@
 #include "turbo_runtime_history.h"
-#include <salts/error_codes.h>
+#include <core/error_codes.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -333,7 +333,7 @@ static int turbo_runtime_history_checkpoint_seq_compare(const void *left, const 
   return av < bv ? -1 : av > bv ? 1 : 0;
 }
 
-CXX_C_API int turbo_agent_runtime_get_thread(turbo_agent_runtime_t *runtime, const char *thread_id,
+TURBO_RUNTIME_API int turbo_agent_runtime_get_thread(turbo_agent_runtime_t *runtime, const char *thread_id,
                                              json_value_t **out_thread_json) {
   if (out_thread_json) *out_thread_json = NULL;
   return turbo_agent_runtime_store_get_json(runtime, turbo_agent_runtime_threads_collection,
@@ -341,7 +341,7 @@ CXX_C_API int turbo_agent_runtime_get_thread(turbo_agent_runtime_t *runtime, con
 }
 
 
-CXX_C_API int turbo_agent_runtime_get_run(turbo_agent_runtime_t *runtime, const char *run_id,
+TURBO_RUNTIME_API int turbo_agent_runtime_get_run(turbo_agent_runtime_t *runtime, const char *run_id,
                                           json_value_t **out_run_json) {
   if (out_run_json) *out_run_json = NULL;
   return turbo_agent_runtime_store_get_json(runtime, turbo_agent_runtime_runs_collection, run_id,
@@ -349,7 +349,7 @@ CXX_C_API int turbo_agent_runtime_get_run(turbo_agent_runtime_t *runtime, const 
 }
 
 
-CXX_C_API int turbo_agent_runtime_get_latest_run(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_get_latest_run(turbo_agent_runtime_t *runtime,
                                                  const char *thread_id,
                                                  json_value_t **out_run_json) {
   if (out_run_json) *out_run_json = NULL;
@@ -370,7 +370,7 @@ CXX_C_API int turbo_agent_runtime_get_latest_run(turbo_agent_runtime_t *runtime,
 }
 
 
-CXX_C_API int turbo_agent_runtime_get_pending_run(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_get_pending_run(turbo_agent_runtime_t *runtime,
                                                   const char *thread_id,
                                                   json_value_t **out_run_json) {
   if (out_run_json) *out_run_json = NULL;
@@ -391,7 +391,7 @@ CXX_C_API int turbo_agent_runtime_get_pending_run(turbo_agent_runtime_t *runtime
 }
 
 
-CXX_C_API int turbo_agent_runtime_get_checkpoint(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_get_checkpoint(turbo_agent_runtime_t *runtime,
                                                  const char *checkpoint_id,
                                                  json_value_t **out_checkpoint_json) {
   if (out_checkpoint_json) *out_checkpoint_json = NULL;
@@ -400,7 +400,7 @@ CXX_C_API int turbo_agent_runtime_get_checkpoint(turbo_agent_runtime_t *runtime,
 }
 
 
-CXX_C_API int turbo_agent_runtime_get_latest_checkpoint(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_get_latest_checkpoint(turbo_agent_runtime_t *runtime,
                                                         const char *run_id,
                                                         json_value_t **out_checkpoint_json) {
   if (out_checkpoint_json) *out_checkpoint_json = NULL;
@@ -421,7 +421,7 @@ CXX_C_API int turbo_agent_runtime_get_latest_checkpoint(turbo_agent_runtime_t *r
 }
 
 
-CXX_C_API int turbo_agent_runtime_get_checkpoint_state_json_value(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_get_checkpoint_state_json_value(turbo_agent_runtime_t *runtime,
                                                                   const char *checkpoint_id,
                                                                   json_value_t **out_state) {
   if (out_state) *out_state = NULL;
@@ -442,7 +442,7 @@ CXX_C_API int turbo_agent_runtime_get_checkpoint_state_json_value(turbo_agent_ru
 }
 
 
-CXX_C_API int turbo_agent_runtime_get_run_state_json_value(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_get_run_state_json_value(turbo_agent_runtime_t *runtime,
                                                            const char *run_id,
                                                            json_value_t **out_state) {
   if (out_state) *out_state = NULL;
@@ -463,7 +463,7 @@ CXX_C_API int turbo_agent_runtime_get_run_state_json_value(turbo_agent_runtime_t
 }
 
 
-CXX_C_API int turbo_agent_runtime_get_thread_state_json_value(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_get_thread_state_json_value(turbo_agent_runtime_t *runtime,
                                                               const char *thread_id,
                                                               json_value_t **out_state) {
   if (out_state) *out_state = NULL;
@@ -482,7 +482,7 @@ CXX_C_API int turbo_agent_runtime_get_thread_state_json_value(turbo_agent_runtim
 }
 
 
-CXX_C_API int turbo_agent_runtime_get_thread_head_state_json_value(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_get_thread_head_state_json_value(turbo_agent_runtime_t *runtime,
                                                                    const char *thread_id,
                                                                    json_value_t **out_state) {
   if (out_state) *out_state = NULL;
@@ -510,14 +510,14 @@ CXX_C_API int turbo_agent_runtime_get_thread_head_state_json_value(turbo_agent_r
 }
 
 
-CXX_C_API int turbo_agent_runtime_list_runs(turbo_agent_runtime_t *runtime, const char *thread_id,
+TURBO_RUNTIME_API int turbo_agent_runtime_list_runs(turbo_agent_runtime_t *runtime, const char *thread_id,
                                             json_value_t **out_runs_json) {
   return turbo_agent_runtime_store_list_json(runtime, turbo_agent_runtime_runs_collection,
                                              "thread_id", thread_id, out_runs_json);
 }
 
 
-CXX_C_API int turbo_agent_runtime_list_child_runs(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_list_child_runs(turbo_agent_runtime_t *runtime,
                                                   const char *parent_agent_run_id,
                                                   json_value_t **out_runs_json) {
   return turbo_agent_runtime_store_list_json(runtime, turbo_agent_runtime_runs_collection,
@@ -526,7 +526,7 @@ CXX_C_API int turbo_agent_runtime_list_child_runs(turbo_agent_runtime_t *runtime
 }
 
 
-CXX_C_API int turbo_agent_runtime_list_checkpoints(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_list_checkpoints(turbo_agent_runtime_t *runtime,
                                                    const char *run_id,
                                                    json_value_t **out_checkpoints_json) {
   return turbo_agent_runtime_store_list_json(runtime, turbo_agent_runtime_checkpoints_collection,
@@ -678,7 +678,7 @@ int turbo_runtime_checkpoint_from_json(const json_value_t *checkpoint_json,
   return status == TURBO_GRAPH_EXEC_OK ? 0 : -1;
 }
 
-CXX_C_API int
+TURBO_RUNTIME_API int
 turbo_agent_runtime_load_history_events_json_value(turbo_agent_runtime_t *runtime,
                                                    const char *run_id, const char *checkpoint_id,
                                                    json_value_t **out_events_json_value) {
@@ -733,7 +733,7 @@ cleanup:
 }
 
 
-CXX_C_API int turbo_agent_runtime_load_thread_history_events_json_value(
+TURBO_RUNTIME_API int turbo_agent_runtime_load_thread_history_events_json_value(
     turbo_agent_runtime_t *runtime, const char *thread_id, json_value_t **out_events_json_value) {
   if (out_events_json_value) *out_events_json_value = NULL;
   char *run_id = NULL;

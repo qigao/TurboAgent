@@ -1,0 +1,30 @@
+{
+  "kind": "shared",
+  "sources": {
+    "files": ["src/turbo_tool_runtime_wasm.c", "src/turbo_wasm_invoke_gate.c", "src/turbo_wasm_tool_pack.c"]
+  },
+  "public": {
+    "deps": ["runtime_tools", "turbowasm"],
+    "includeDirs": ["include", "$root/include"]
+  },
+  "private": {
+    "deps": ["salts", "cmeta_cmeta", "json_parser", "runtime_core", "runtime_data"],
+    "defines": {
+      "TURBO_LLM_SANDBOX_API": "TURBO_EXPORT"
+    }
+  },
+  "name": "wasm_tools",
+  "install": {
+    "headers": [
+      {
+        "from": "include",
+        "to": "include"
+      },
+      {
+        "from": "../include",
+        "to": "include"
+      }
+    ]
+  },
+  "include": ["tests/module.json"]
+}

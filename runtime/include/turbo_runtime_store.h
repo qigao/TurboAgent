@@ -1,6 +1,8 @@
 #ifndef TURBO_RUNTIME_STORE_H
 #define TURBO_RUNTIME_STORE_H
 
+#include <turbo_agent_api.h>
+
 #include "turbo_runtime_json.h"
 
 #ifdef __cplusplus
@@ -50,18 +52,18 @@ typedef struct turbo_agent_runtime_store_s {
  * malloc-owned JSON text (list must return an array); the adapter frees any
  * returned text even on error. Callbacks return 0 on success, nonzero on failure.
  */
-CXX_C_API turbo_agent_runtime_t *
+TURBO_RUNTIME_API turbo_agent_runtime_t *
 turbo_agent_runtime_create(const turbo_agent_runtime_store_t *store);
 
 /** Release backend and handle after quiescence. NULL is accepted. */
-CXX_C_API void turbo_agent_runtime_destroy(turbo_agent_runtime_t *runtime);
+TURBO_RUNTIME_API void turbo_agent_runtime_destroy(turbo_agent_runtime_t *runtime);
 
 /**
  * Create a memory backend, or return a zeroed store on allocation failure.
  * Records are retained until backend destruction; there is no eviction/quota.
  * The caller owns user_data until a successful runtime_create transfers it.
  */
-CXX_C_API turbo_agent_runtime_store_t turbo_agent_runtime_store_memory_create(void);
+TURBO_RUNTIME_API turbo_agent_runtime_store_t turbo_agent_runtime_store_memory_create(void);
 
 /**
  * Create a file backend rooted at root_dir (borrowed, copied by the backend).
@@ -72,7 +74,7 @@ CXX_C_API turbo_agent_runtime_store_t turbo_agent_runtime_store_memory_create(vo
  * untrusted input. This backend provides no cross-process locking, transaction,
  * atomic replacement, or crash-durability guarantee. List order is unspecified.
  */
-CXX_C_API turbo_agent_runtime_store_t
+TURBO_RUNTIME_API turbo_agent_runtime_store_t
 turbo_agent_runtime_store_file_create(const char *root_dir);
 
 /**
@@ -81,7 +83,7 @@ turbo_agent_runtime_store_file_create(const char *root_dir);
  * invalid arguments / serialization failure. Does not consume record_json.
  * Example: turbo_agent_runtime_store_put_json(runtime, "items", "id", record).
  */
-CXX_C_API int turbo_agent_runtime_store_put_json(
+TURBO_RUNTIME_API int turbo_agent_runtime_store_put_json(
     turbo_agent_runtime_t *runtime, const char *collection, const char *id,
     const json_value_t *record_json);
 
@@ -90,7 +92,7 @@ CXX_C_API int turbo_agent_runtime_store_put_json(
  * invalid arguments, a missing/failed record, or invalid JSON. A non-NULL output
  * slot is cleared on entry; release a successful output with json_free().
  */
-CXX_C_API int turbo_agent_runtime_store_get_json(
+TURBO_RUNTIME_API int turbo_agent_runtime_store_get_json(
     turbo_agent_runtime_t *runtime, const char *collection, const char *id,
     json_value_t **out_record_json);
 
@@ -102,7 +104,7 @@ CXX_C_API int turbo_agent_runtime_store_get_json(
  * with absence. This entry performs no list query or implicit fallback.
  * Example: get_json_status(runtime, "items", "id", &value) == SALTS_ENOENT.
  * The old get_json entry continues mapping all failures to -1. */
-CXX_C_API int turbo_agent_runtime_store_get_json_status(
+TURBO_RUNTIME_API int turbo_agent_runtime_store_get_json_status(
     turbo_agent_runtime_t *runtime, const char *collection, const char *id,
     json_value_t **out_record_json);
 
@@ -114,7 +116,7 @@ CXX_C_API int turbo_agent_runtime_store_get_json_status(
  * the backend's documented scope; it does not by itself promise crash durability.
  * The input JSON is borrowed for this call.
  */
-CXX_C_API int turbo_agent_runtime_store_create_json_if_absent(
+TURBO_RUNTIME_API int turbo_agent_runtime_store_create_json_if_absent(
     turbo_agent_runtime_t *runtime, const char *collection, const char *id,
     const json_value_t *record_json);
 
@@ -123,7 +125,7 @@ CXX_C_API int turbo_agent_runtime_store_create_json_if_absent(
  * get_json. Builtin backends match a string member exactly when both filter
  * arguments are non-NULL; either NULL disables filtering. No ordering is promised.
  */
-CXX_C_API int turbo_agent_runtime_store_list_json(
+TURBO_RUNTIME_API int turbo_agent_runtime_store_list_json(
     turbo_agent_runtime_t *runtime, const char *collection, const char *filter_key,
     const char *filter_value, json_value_t **out_records_json);
 

@@ -16,13 +16,13 @@ extern "C" {
  * @brief Create an empty tool registry.
  * @return Registry handle or NULL on allocation failure.
  */
-CXX_C_API turbo_tool_registry_t *turbo_tool_registry_create(void);
+TURBO_RUNTIME_TOOLS_API turbo_tool_registry_t *turbo_tool_registry_create(void);
 
 /**
  * @brief Destroy a tool registry.
  * @param registry Registry handle, may be NULL.
  */
-CXX_C_API void turbo_tool_registry_destroy(turbo_tool_registry_t *registry);
+TURBO_RUNTIME_TOOLS_API void turbo_tool_registry_destroy(turbo_tool_registry_t *registry);
 
 /**
  * @brief Add a function tool definition.
@@ -30,28 +30,28 @@ CXX_C_API void turbo_tool_registry_destroy(turbo_tool_registry_t *registry);
  * @param definition Tool definition.
  * @return Status code.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_add(turbo_tool_registry_t *registry,
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_add(turbo_tool_registry_t *registry,
                                                       const turbo_tool_definition_t *definition);
 
 /**
  * @brief Add a versioned tool definition with explicit execution policy.
  * @return INVALID_ARGUMENT for an unsupported ABI, size, mode, or idempotency.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_add_v2(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_add_v2(
     turbo_tool_registry_t *registry, const turbo_tool_definition_v2_t *definition);
 
 /**
  * @brief Add a versioned tool definition with execution and capability policy.
  * @return INVALID_ARGUMENT for invalid metadata or unsupported ABI.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_add_v3(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_add_v3(
     turbo_tool_registry_t *registry, const turbo_tool_definition_v3_t *definition);
 
 /**
  * @brief Add a context-aware tool definition without changing legacy callbacks.
  * @return INVALID_ARGUMENT for invalid metadata or unsupported ABI.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_add_v4(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_add_v4(
     turbo_tool_registry_t *registry, const turbo_tool_definition_v4_t *definition);
 
 /**
@@ -61,18 +61,18 @@ CXX_C_API turbo_tool_status_t turbo_tool_registry_add_v4(
  * Runtime execution behavior is unchanged; result validation is opt-in at
  * compiler/executor boundaries.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_add_v5(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_add_v5(
     turbo_tool_registry_t *registry, const turbo_tool_definition_v5_t *definition);
 
 /**
  * Add a tool definition with canonical result and semantic effect metadata.
  * A zero effect set is normalized to TURBO_TOOL_EFFECT_UNKNOWN.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_add_v6(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_add_v6(
     turbo_tool_registry_t *registry, const turbo_tool_definition_v6_t *definition);
 
 /** @brief Remove one tool and release its registry-owned resources. */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_remove(turbo_tool_registry_t *registry,
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_remove(turbo_tool_registry_t *registry,
                                                          const char *name);
 
 /**
@@ -80,7 +80,7 @@ CXX_C_API turbo_tool_status_t turbo_tool_registry_remove(turbo_tool_registry_t *
  * @param registry Registry handle.
  * @return Tool count.
  */
-CXX_C_API size_t turbo_tool_registry_count(const turbo_tool_registry_t *registry);
+TURBO_RUNTIME_TOOLS_API size_t turbo_tool_registry_count(const turbo_tool_registry_t *registry);
 
 /**
  * Resolve an exact or uniquely OpenAI-compatible external name to the canonical
@@ -90,7 +90,7 @@ CXX_C_API size_t turbo_tool_registry_count(const turbo_tool_registry_t *registry
  * tool is removed or the registry is destroyed. Ambiguous sanitized names fail
  * with TURBO_TOOL_NOT_FOUND.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_resolve_name(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_resolve_name(
     const turbo_tool_registry_t *registry, const char *name,
     const char **out_canonical_name);
 
@@ -101,11 +101,11 @@ CXX_C_API turbo_tool_status_t turbo_tool_registry_resolve_name(
  * @param out_definition Output view populated with borrowed pointers.
  * @return Status code.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_get_definition(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_get_definition(
     const turbo_tool_registry_t *registry, size_t index, turbo_tool_definition_t *out_definition);
 
 /** @brief Read execution policy by tool name. Returned value is copied. */
-CXX_C_API turbo_tool_status_t
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t
 turbo_tool_registry_get_execution_policy(const turbo_tool_registry_t *registry, const char *name,
                                          turbo_tool_execution_policy_t *out_policy);
 
@@ -117,7 +117,7 @@ turbo_tool_registry_get_execution_policy(const turbo_tool_registry_t *registry, 
  * tool has zero explicit requirements; policy-aware Agent execution treats it
  * as requiring `custom_tools`.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_get_required_capabilities(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_get_required_capabilities(
     const turbo_tool_registry_t *registry, const char *name, const char *const **out_capabilities,
     size_t *out_count);
 
@@ -128,7 +128,7 @@ CXX_C_API turbo_tool_status_t turbo_tool_registry_get_required_capabilities(
  * or v5 tools with no result schema return TURBO_TOOL_OK with both schema
  * outputs NULL and strict_result=0, meaning opaque/unknown.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_get_result_contract(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_get_result_contract(
     const turbo_tool_registry_t *registry, const char *name,
     const char **out_schema_json, const json_value_t **out_schema,
     int *out_strict_result);
@@ -139,7 +139,7 @@ CXX_C_API turbo_tool_status_t turbo_tool_registry_get_result_contract(
  * Legacy v1-v5 registrations return TURBO_TOOL_EFFECT_UNKNOWN. Returned flags
  * are copied and remain independent from required capability metadata.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_get_effects(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_get_effects(
     const turbo_tool_registry_t *registry, const char *name,
     turbo_tool_effect_flags_t *out_effect_flags);
 
@@ -153,7 +153,7 @@ CXX_C_API turbo_tool_status_t turbo_tool_registry_get_effects(
  *
  * A projection may be published at most once for one registered tool.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_publish_native_projection(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_publish_native_projection(
     turbo_tool_registry_t *registry, const char *name,
     const turbo_tool_native_projection_t *projection);
 
@@ -164,7 +164,7 @@ CXX_C_API turbo_tool_status_t turbo_tool_registry_publish_native_projection(
  * remains borrowed. TURBO_TOOL_NOT_FOUND means either the tool does not exist
  * or it has no native projection and therefore is not native-CFlow-lowerable.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_get_native_projection(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_get_native_projection(
     const turbo_tool_registry_t *registry, const char *name,
     turbo_tool_native_projection_t *out_projection);
 
@@ -174,7 +174,7 @@ CXX_C_API turbo_tool_status_t turbo_tool_registry_get_native_projection(
  * This control-plane operation copies `capability`. Adding an existing value
  * is idempotent. The registry must be quiescent while metadata is changed.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_require_capability(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_require_capability(
     turbo_tool_registry_t *registry, const char *name, const char *capability);
 
 /**
@@ -184,7 +184,7 @@ CXX_C_API turbo_tool_status_t turbo_tool_registry_require_capability(
  * existing metadata. This metadata is descriptive only; it never grants
  * capabilities or changes dispatch semantics.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_set_execution_metadata(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_set_execution_metadata(
     turbo_tool_registry_t *registry, const char *name,
     const json_value_t *metadata);
 
@@ -192,7 +192,7 @@ CXX_C_API turbo_tool_status_t turbo_tool_registry_set_execution_metadata(
  * Read borrowed backend/execution metadata. Existing tools with no metadata
  * return TURBO_TOOL_OK with *out_metadata == NULL.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_get_execution_metadata(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_get_execution_metadata(
     const turbo_tool_registry_t *registry, const char *name,
     const json_value_t **out_metadata);
 
@@ -208,7 +208,7 @@ CXX_C_API turbo_tool_status_t turbo_tool_registry_get_execution_metadata(
  * Names must be exact registry names and unique. An empty name list produces
  * an empty registry. On failure, `out_projection` is set to NULL.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_project(const turbo_tool_registry_t *source,
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_project(const turbo_tool_registry_t *source,
                                                           const char *const *names,
                                                           size_t name_count,
                                                           turbo_tool_registry_t **out_projection);
@@ -221,7 +221,7 @@ CXX_C_API turbo_tool_status_t turbo_tool_registry_project(const turbo_tool_regis
  * must not be mutated or refreshed while it is in use. Duplicate tool names
  * fail atomically. An empty source list creates an empty registry.
  */
-CXX_C_API turbo_tool_status_t
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t
 turbo_tool_registry_compose(const turbo_tool_registry_t *const *sources, size_t source_count,
                             turbo_tool_registry_t **out_composite);
 
@@ -238,7 +238,7 @@ turbo_tool_registry_compose(const turbo_tool_registry_t *const *sources, size_t 
  * @param out_output Output string allocated with malloc/free.
  * @return Status code.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_execute(const turbo_tool_registry_t *registry,
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_execute(const turbo_tool_registry_t *registry,
                                                           const char *name,
                                                           const char *arguments_json,
                                                           char **out_output);
@@ -249,7 +249,7 @@ CXX_C_API turbo_tool_status_t turbo_tool_registry_execute(const turbo_tool_regis
  * Context-aware v4 callbacks are preferred. Legacy callbacks remain valid and
  * are used as a compatibility fallback.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_execute_with_context(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_execute_with_context(
     const turbo_tool_registry_t *registry, const char *name, const char *arguments_json,
     const turbo_tool_execution_context_t *context, char **out_output);
 
@@ -266,14 +266,14 @@ CXX_C_API turbo_tool_status_t turbo_tool_registry_execute_with_context(
  * @param out_result Output value owned by caller.
  * @return Status code.
  */
-CXX_C_API turbo_tool_status_t
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t
 turbo_tool_registry_execute_json_value(const turbo_tool_registry_t *registry, const char *name,
                                        const json_value_t *arguments, json_value_t **out_result);
 
 /**
  * @brief Execute a JSON-native tool with a borrowed generic execution context.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_registry_execute_json_value_with_context(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_registry_execute_json_value_with_context(
     const turbo_tool_registry_t *registry, const char *name, const json_value_t *arguments,
     const turbo_tool_execution_context_t *context, json_value_t **out_result);
 
@@ -282,7 +282,7 @@ CXX_C_API turbo_tool_status_t turbo_tool_registry_execute_json_value_with_contex
  * @param registry Registry handle.
  * @return JSON array owned by caller, or NULL on failure.
  */
-CXX_C_API json_value_t *
+TURBO_RUNTIME_TOOLS_API json_value_t *
 turbo_tool_registry_build_openai_tools(const turbo_tool_registry_t *registry);
 
 /**
@@ -290,7 +290,7 @@ turbo_tool_registry_build_openai_tools(const turbo_tool_registry_t *registry);
  * @param registry Registry handle.
  * @return JSON array owned by caller, or NULL on failure.
  */
-CXX_C_API json_value_t *
+TURBO_RUNTIME_TOOLS_API json_value_t *
 turbo_tool_registry_build_openai_chat_tools(const turbo_tool_registry_t *registry);
 
 /**
@@ -300,7 +300,7 @@ turbo_tool_registry_build_openai_chat_tools(const turbo_tool_registry_t *registr
  *
  * This omits OpenAI-only extensions such as `function.strict`.
  */
-CXX_C_API json_value_t *
+TURBO_RUNTIME_TOOLS_API json_value_t *
 turbo_tool_registry_build_openai_compatible_chat_tools(const turbo_tool_registry_t *registry);
 
 /**
@@ -308,7 +308,7 @@ turbo_tool_registry_build_openai_compatible_chat_tools(const turbo_tool_registry
  * @param registry Registry handle.
  * @return JSON array owned by caller, or NULL on failure.
  */
-CXX_C_API json_value_t *
+TURBO_RUNTIME_TOOLS_API json_value_t *
 turbo_tool_registry_build_anthropic_tools(const turbo_tool_registry_t *registry);
 
 #ifdef __cplusplus

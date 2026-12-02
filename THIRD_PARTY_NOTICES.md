@@ -12,5 +12,7 @@ The components below retain their upstream license terms.
 | SDS | `vendor/sds/` | BSD-2-Clause | See `vendor/sds/LICENSE`. |
 | SQLite Lemon parser generator | `tools/lemon/` | Public-domain dedication | The source headers explicitly disclaim copyright. |
 
+The SDK also ships DataBind rebuilt from SaltsUtils and, in the Praktor profile, Praktor rebuilt from its release source. Source tags and revisions are recorded in [the SDK lock](slates/sdk-lock.json). Their upstream license and notice files accompany the native SDK. The PCRE2 8-bit library comes from the selected vcpkg-cache release.
+
 Dependencies downloaded by vcpkg or another package manager are not relicensed
 by TurboAgent and remain governed by their respective upstream licenses.

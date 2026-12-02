@@ -1,7 +1,7 @@
 #ifndef TURBO_PROVIDER_TEXT_INTERNAL_H
 #define TURBO_PROVIDER_TEXT_INTERNAL_H
 
-#include <tstr.h>
+#include <core/tstr.h>
 #include <string.h>
 
 /* Keep the old tstr on allocation failure; callers own its final release. */

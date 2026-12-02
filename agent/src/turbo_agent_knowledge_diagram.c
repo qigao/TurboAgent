@@ -1,5 +1,5 @@
 #include "turbo_agent_knowledge_store_internal.h"
-#include <fmt.h>
+#include <core/fmt.h>
 #include <string.h>
 
 int turbo_knowledge_diagram_database_status(int rc) {

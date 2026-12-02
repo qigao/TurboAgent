@@ -1,9 +1,9 @@
 #include "turbo_prompt.h"
 #include <json_parser.h>
 #include "turbo_provider_text_internal.h"
-#include <fmt.h>
-#include <mustache.h>
-#include <mustache_json.h>
+#include <core/fmt.h>
+#include <mustache/mustache.h>
+#include <mustache/mustache_json.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

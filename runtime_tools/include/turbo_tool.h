@@ -6,7 +6,7 @@
 
 #include <cmeta/cmeta.h>
 #include <cmeta/function.h>
-#include <platform.h>
+#include <core/platform.h>
 
 #include "turbo_runtime_json.h"
 #include "turbo_runtime_control.h"

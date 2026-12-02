@@ -1,6 +1,8 @@
 #ifndef TURBO_AGENT_SESSION_EXECUTION_H
 #define TURBO_AGENT_SESSION_EXECUTION_H
 
+#include <turbo_agent_api.h>
+
 #include "turbo_agent_session.h"
 #include "turbo_agent_execution.h"
 
@@ -43,7 +45,7 @@ typedef struct turbo_agent_session_submit_options_s {
 } turbo_agent_session_submit_options_t;
 
 /** Initialize versioned options to START, with no deadline or callbacks. */
-CXX_C_API void turbo_agent_session_submit_options_init(
+TURBO_AGENT_API void turbo_agent_session_submit_options_init(
     turbo_agent_session_submit_options_t *options);
 
 /**
@@ -76,7 +78,7 @@ CXX_C_API void turbo_agent_session_submit_options_init(
  *     turbo_agent_execution_release(run);
  *   }
  */
-CXX_C_API int turbo_agent_session_submit(cmeta_threadpool_t *executor,
+TURBO_AGENT_API int turbo_agent_session_submit(threadpool_t *executor,
     turbo_agent_session_t *session, turbo_graph_t *graph, const json_value_t *input,
     const turbo_agent_session_submit_options_t *options,
     turbo_agent_execution_t **out_execution);

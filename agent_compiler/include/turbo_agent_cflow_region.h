@@ -61,10 +61,10 @@ typedef struct turbo_agent_cflow_region_source_s {
 
 typedef struct turbo_agent_cflow_region_plan_s turbo_agent_cflow_region_plan_t;
 
-CXX_C_API void turbo_agent_cflow_region_step_init(
+TURBO_AGENT_COMPILER_API void turbo_agent_cflow_region_step_init(
     turbo_agent_cflow_region_step_t *step);
 
-CXX_C_API void turbo_agent_cflow_region_source_init(
+TURBO_AGENT_COMPILER_API void turbo_agent_cflow_region_source_init(
     turbo_agent_cflow_region_source_t *source);
 
 /**
@@ -74,7 +74,7 @@ CXX_C_API void turbo_agent_cflow_region_source_init(
  * region discovery. It applies the same RuntimeTools/CMeta contract as
  * turbo_agent_compile_cflow_region().
  */
-CXX_C_API turbo_agent_cflow_region_status_t turbo_agent_cflow_region_admit(
+TURBO_AGENT_COMPILER_API turbo_agent_cflow_region_status_t turbo_agent_cflow_region_admit(
     const turbo_agent_executable_dag_t *dag,
     const turbo_agent_cflow_region_source_t *source);
 
@@ -86,21 +86,21 @@ CXX_C_API turbo_agent_cflow_region_status_t turbo_agent_cflow_region_admit(
  * CFlow plan and copied callable capture bytes. CMeta remains the only native
  * ownership/lifecycle authority.
  */
-CXX_C_API turbo_agent_cflow_region_status_t turbo_agent_compile_cflow_region(
+TURBO_AGENT_COMPILER_API turbo_agent_cflow_region_status_t turbo_agent_compile_cflow_region(
     const turbo_agent_executable_dag_t *dag,
     const turbo_agent_cflow_region_source_t *source,
     turbo_agent_cflow_region_plan_t **out_plan);
 
-CXX_C_API void turbo_agent_cflow_region_plan_destroy(
+TURBO_AGENT_COMPILER_API void turbo_agent_cflow_region_plan_destroy(
     turbo_agent_cflow_region_plan_t *plan);
 
-CXX_C_API const cmeta_type_desc *turbo_agent_cflow_region_input_type(
+TURBO_AGENT_COMPILER_API const cmeta_type_desc *turbo_agent_cflow_region_input_type(
     const turbo_agent_cflow_region_plan_t *plan);
 
-CXX_C_API const cmeta_type_desc *turbo_agent_cflow_region_output_type(
+TURBO_AGENT_COMPILER_API const cmeta_type_desc *turbo_agent_cflow_region_output_type(
     const turbo_agent_cflow_region_plan_t *plan);
 
-CXX_C_API size_t turbo_agent_cflow_region_step_count(
+TURBO_AGENT_COMPILER_API size_t turbo_agent_cflow_region_step_count(
     const turbo_agent_cflow_region_plan_t *plan);
 
 /**
@@ -110,13 +110,13 @@ CXX_C_API size_t turbo_agent_cflow_region_step_count(
  * A successful result is owned by CFlow and must be released with
  * cflow_result_destroy().
  */
-CXX_C_API turbo_agent_cflow_region_status_t turbo_agent_cflow_region_eval_array(
+TURBO_AGENT_COMPILER_API turbo_agent_cflow_region_status_t turbo_agent_cflow_region_eval_array(
     const turbo_agent_cflow_region_plan_t *plan,
     const void *inputs,
     size_t input_count,
     cflow_result *out_result);
 
-CXX_C_API const char *turbo_agent_cflow_region_status_string(
+TURBO_AGENT_COMPILER_API const char *turbo_agent_cflow_region_status_string(
     turbo_agent_cflow_region_status_t status);
 
 #ifdef __cplusplus

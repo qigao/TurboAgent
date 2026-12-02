@@ -11,7 +11,7 @@ struct turbo_agent_knowledge_store_s {
 };
 
 extern const char turbo_knowledge_diagram_schema[];
-int turbo_knowledge_diagram_tool_value(const json_value_t *arguments,
+TURBO_AGENT_API int turbo_knowledge_diagram_tool_value(const json_value_t *arguments,
     json_value_t **out_result, void *user_data);
 int turbo_knowledge_diagram_database_status(int status);
 /* Called only with a validated, stable view inside the adapter's read transaction. */

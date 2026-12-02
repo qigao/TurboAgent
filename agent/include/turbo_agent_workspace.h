@@ -71,24 +71,24 @@ typedef struct turbo_agent_workspace_config_s {
 } turbo_agent_workspace_config_t;
 
 /** Populate bounded, compatibility-preserving defaults. */
-CXX_C_API void turbo_agent_workspace_config_init(turbo_agent_workspace_config_t *config);
+TURBO_AGENT_API void turbo_agent_workspace_config_init(turbo_agent_workspace_config_t *config);
 
 /** Discover hierarchical AGENTS.md files and build the skill catalog. */
-CXX_C_API turbo_agent_workspace_status_t turbo_agent_workspace_create(
+TURBO_AGENT_API turbo_agent_workspace_status_t turbo_agent_workspace_create(
     const turbo_agent_workspace_config_t *config, turbo_agent_workspace_t **out_workspace);
 
-CXX_C_API void turbo_agent_workspace_destroy(turbo_agent_workspace_t *workspace);
+TURBO_AGENT_API void turbo_agent_workspace_destroy(turbo_agent_workspace_t *workspace);
 
 /** Re-read AGENTS.md and skill files atomically; old state survives failure. */
-CXX_C_API turbo_agent_workspace_status_t
+TURBO_AGENT_API turbo_agent_workspace_status_t
 turbo_agent_workspace_refresh(turbo_agent_workspace_t *workspace);
 
-CXX_C_API size_t turbo_agent_workspace_skill_count(const turbo_agent_workspace_t *workspace);
+TURBO_AGENT_API size_t turbo_agent_workspace_skill_count(const turbo_agent_workspace_t *workspace);
 
 /** Last status and diagnostic produced by create/refresh/prepare. */
-CXX_C_API turbo_agent_workspace_status_t
+TURBO_AGENT_API turbo_agent_workspace_status_t
 turbo_agent_workspace_last_status(const turbo_agent_workspace_t *workspace);
-CXX_C_API const char *turbo_agent_workspace_last_error(const turbo_agent_workspace_t *workspace);
+TURBO_AGENT_API const char *turbo_agent_workspace_last_error(const turbo_agent_workspace_t *workspace);
 
 /**
  * Select task-relevant skills, validate their capabilities and tools, compose
@@ -102,26 +102,26 @@ CXX_C_API const char *turbo_agent_workspace_last_error(const turbo_agent_workspa
  * The source registry and its callback dependencies must outlive the returned
  * selection and any agent created from it.
  */
-CXX_C_API turbo_agent_workspace_status_t turbo_agent_workspace_prepare(
+TURBO_AGENT_API turbo_agent_workspace_status_t turbo_agent_workspace_prepare(
     turbo_agent_workspace_t *workspace, const char *task,
     const turbo_tool_registry_t *source_registry, const char *base_instructions,
     turbo_agent_workspace_selection_t **out_selection);
 
-CXX_C_API void
+TURBO_AGENT_API void
 turbo_agent_workspace_selection_destroy(turbo_agent_workspace_selection_t *selection);
 
-CXX_C_API const char *
+TURBO_AGENT_API const char *
 turbo_agent_workspace_selection_instructions(const turbo_agent_workspace_selection_t *selection);
-CXX_C_API const turbo_tool_registry_t *
+TURBO_AGENT_API const turbo_tool_registry_t *
 turbo_agent_workspace_selection_tools(const turbo_agent_workspace_selection_t *selection);
-CXX_C_API size_t
+TURBO_AGENT_API size_t
 turbo_agent_workspace_selection_skill_count(const turbo_agent_workspace_selection_t *selection);
-CXX_C_API const char *
+TURBO_AGENT_API const char *
 turbo_agent_workspace_selection_skill_name(const turbo_agent_workspace_selection_t *selection,
                                            size_t index);
-CXX_C_API size_t
+TURBO_AGENT_API size_t
 turbo_agent_workspace_selection_tool_count(const turbo_agent_workspace_selection_t *selection);
-CXX_C_API const char *
+TURBO_AGENT_API const char *
 turbo_agent_workspace_selection_tool_name(const turbo_agent_workspace_selection_t *selection,
                                           size_t index);
 
@@ -131,7 +131,7 @@ turbo_agent_workspace_selection_tool_name(const turbo_agent_workspace_selection_
  * registry supplied in `config->tool_registry` remains borrowed and must
  * outlive the agent.
  */
-CXX_C_API turbo_agent_t *turbo_agent_create_for_workspace(const turbo_agent_config_t *config,
+TURBO_AGENT_API turbo_agent_t *turbo_agent_create_for_workspace(const turbo_agent_config_t *config,
                                                           turbo_agent_workspace_t *workspace,
                                                           const char *task);
 

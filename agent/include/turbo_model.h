@@ -1,7 +1,7 @@
 #ifndef TURBO_MODEL_H
 #define TURBO_MODEL_H
 
-#include <platform.h>
+#include <core/platform.h>
 #include <json_parser.h>
 
 #include "turbo_runtime_json.h"

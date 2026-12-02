@@ -4,8 +4,8 @@
 #include <stdint.h>
 
 #include <turbo_agent_api.h>
-#include <salts/thread.h>
-#include <salts/thread_pool.h>
+#include <threads/threads.h>
+#include <threads/thread_pool.h>
 
 #include "turbo_agent_runtime.h"
 #include "turbo_runtime_control.h"
@@ -48,7 +48,7 @@ typedef struct turbo_agent_execution_options_s {
  * A runtime/store may be used concurrently only when its store contract permits
  * it. The built-in memory and file stores should be treated as single-writer.
  */
-CXX_C_API int turbo_agent_execution_start(cmeta_threadpool_t *executor,
+TURBO_AGENT_API int turbo_agent_execution_start(threadpool_t *executor,
                                           turbo_agent_runtime_t *runtime, turbo_graph_t *graph,
                                           const json_value_t *state,
                                           const turbo_graph_run_options_t *graph_options,
@@ -56,15 +56,15 @@ CXX_C_API int turbo_agent_execution_start(cmeta_threadpool_t *executor,
                                           const turbo_agent_execution_options_t *execution_options,
                                           turbo_agent_execution_t **out_execution);
 
-CXX_C_API int
-turbo_agent_execution_resume(cmeta_threadpool_t *executor, turbo_agent_runtime_t *runtime,
+TURBO_AGENT_API int
+turbo_agent_execution_resume(threadpool_t *executor, turbo_agent_runtime_t *runtime,
                              turbo_graph_t *graph, const json_value_t *input,
                              const turbo_graph_run_options_t *graph_options,
                              const turbo_agent_runtime_exec_options_t *runtime_options,
                              const turbo_agent_execution_options_t *execution_options,
                              turbo_agent_execution_t **out_execution);
 
-CXX_C_API int turbo_agent_execution_fork(cmeta_threadpool_t *executor,
+TURBO_AGENT_API int turbo_agent_execution_fork(threadpool_t *executor,
                                          turbo_agent_runtime_t *runtime, turbo_graph_t *graph,
                                          const json_value_t *input,
                                          const turbo_graph_run_options_t *graph_options,
@@ -72,34 +72,34 @@ CXX_C_API int turbo_agent_execution_fork(cmeta_threadpool_t *executor,
                                          const turbo_agent_execution_options_t *execution_options,
                                          turbo_agent_execution_t **out_execution);
 
-CXX_C_API turbo_agent_execution_t *turbo_agent_execution_retain(turbo_agent_execution_t *execution);
-CXX_C_API void turbo_agent_execution_release(turbo_agent_execution_t *execution);
+TURBO_AGENT_API turbo_agent_execution_t *turbo_agent_execution_retain(turbo_agent_execution_t *execution);
+TURBO_AGENT_API void turbo_agent_execution_release(turbo_agent_execution_t *execution);
 
 /** @brief Return the stable UUID execution identifier owned by the handle. */
-CXX_C_API const char *turbo_agent_execution_id(const turbo_agent_execution_t *execution);
+TURBO_AGENT_API const char *turbo_agent_execution_id(const turbo_agent_execution_t *execution);
 
 /** @brief Request cancellation. The first cancellation reason wins. */
-CXX_C_API int turbo_agent_execution_cancel(turbo_agent_execution_t *execution,
+TURBO_AGENT_API int turbo_agent_execution_cancel(turbo_agent_execution_t *execution,
                                            turbo_cancel_reason_t reason);
 
 /**
  * Wait for a terminal state. timeout_ms is relative; UINT64_MAX waits forever.
  * Returns SALTS_OK at a terminal state or SALTS_ETIMEDOUT for caller wait expiry.
  */
-CXX_C_API int turbo_agent_execution_wait(turbo_agent_execution_t *execution, uint64_t timeout_ms);
+TURBO_AGENT_API int turbo_agent_execution_wait(turbo_agent_execution_t *execution, uint64_t timeout_ms);
 
-CXX_C_API int turbo_agent_execution_get_status(const turbo_agent_execution_t *execution,
+TURBO_AGENT_API int turbo_agent_execution_get_status(const turbo_agent_execution_t *execution,
                                                turbo_agent_execution_status_t *out_status);
 
 /** @brief Return the underlying synchronous runtime return code after terminal. */
-CXX_C_API int turbo_agent_execution_result_code(const turbo_agent_execution_t *execution,
+TURBO_AGENT_API int turbo_agent_execution_result_code(const turbo_agent_execution_t *execution,
                                                 int *out_result_code);
 
 /**
  * Move the final summary/state to the caller exactly once.
  * Returns SALTS_EBUSY before terminal and SALTS_EALREADY after a prior take.
  */
-CXX_C_API int turbo_agent_execution_take_result(turbo_agent_execution_t *execution,
+TURBO_AGENT_API int turbo_agent_execution_take_result(turbo_agent_execution_t *execution,
                                                 json_value_t **out_summary,
                                                 json_value_t **out_state);
 

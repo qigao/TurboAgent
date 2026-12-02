@@ -1,6 +1,6 @@
 #include "tinytest.h"
 #include "turbo_cli.h"
-#include <salts/clock.h>
+#include <core/clock.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
@@ -17,13 +17,13 @@ static int completion_model(const char *request, char **out, void *user) {
       "{\"id\":\"completion-test\",\"output\":[{\"type\":\"message\",\"role\":\"assistant\","
       "\"content\":[{\"type\":\"output_text\",\"text\":\"late model answer\"}]}]}";
   completion_model_t *model = user;
-  uint64_t deadline = cmeta_monotonic_ms() + COMPLETION_TEST_TIMEOUT_MS;
+  uint64_t deadline = monotonic_ms() + COMPLETION_TEST_TIMEOUT_MS;
   (void)request;
   *out = NULL;
   atomic_store_explicit(&model->entered, 1, memory_order_release);
   while (!atomic_load_explicit(&model->open, memory_order_acquire)) {
-    if (cmeta_monotonic_ms() >= deadline) return -1;
-    cmeta_thread_yield();
+    if (monotonic_ms() >= deadline) return -1;
+    sync_thread_yield();
   }
   *out = malloc(sizeof(response));
   if (!*out) return -1;
@@ -38,12 +38,12 @@ static void completion_read(FILE *stream, char *text, size_t capacity) {
   text[count] = '\0';
 }
 
-static void completion_wait(cmeta_threadpool_t *pool, turbo_agent_harness_execution_t *execution,
+static void completion_wait(threadpool_t *pool, turbo_agent_harness_execution_t *execution,
                             turbo_agent_execution_status_t expected) {
   turbo_agent_execution_status_t status;
   int run_rc = -1;
   check_equal(turbo_agent_harness_execution_wait(execution, COMPLETION_TEST_TIMEOUT_MS), SALTS_OK);
-  cmeta_threadpool_wait(pool);
+  threadpool_wait(pool);
   check_equal(turbo_agent_harness_execution_get_status(execution, &status), SALTS_OK);
   check_equal(status, expected);
   /* Persisting a cancelled/paused/timed-out run can succeed with return 0. */
@@ -52,7 +52,7 @@ static void completion_wait(cmeta_threadpool_t *pool, turbo_agent_harness_execut
 }
 
 spec("CLI execution completion") {
-  static cmeta_threadpool_t *pool;
+  static threadpool_t *pool;
   static turbo_agent_harness_t *harness;
   static turbo_agent_harness_execution_t *execution;
   static completion_model_t model;
@@ -61,13 +61,13 @@ spec("CLI execution completion") {
   static turbo_agent_harness_run_options_t options;
 
   before_each() {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
     turbo_agent_session_config_t session_config = {0};
     turbo_agent_app_config_t app_config = {0};
     turbo_agent_harness_config_t harness_config;
     atomic_init(&model.entered, 0);
     atomic_init(&model.open, 1);
-    pool = cmeta_threadpool_create_with_config(&pool_config);
+    pool = threadpool_create_with_config(&pool_config);
     check_not_null(pool);
     session_config.agent_config.model = "test-model";
     session_config.agent_config.transport_fn = completion_model;
@@ -94,10 +94,10 @@ spec("CLI execution completion") {
       turbo_agent_harness_execution_release(execution);
       execution = NULL;
     }
-    if (pool) cmeta_threadpool_wait(pool);
+    if (pool) threadpool_wait(pool);
     turbo_agent_harness_release(harness);
     harness = NULL;
-    if (pool) cmeta_threadpool_destroy(pool);
+    if (pool) threadpool_destroy(pool);
     pool = NULL;
     json_free(state);
     state = NULL;
@@ -123,13 +123,13 @@ spec("CLI execution completion") {
 
   it("suppresses a late model answer after cancellation and permits the next run") {
     char text[2048];
-    uint64_t deadline = cmeta_monotonic_ms() + COMPLETION_TEST_TIMEOUT_MS;
+    uint64_t deadline = monotonic_ms() + COMPLETION_TEST_TIMEOUT_MS;
     atomic_store(&model.open, 0);
     check_equal(turbo_agent_harness_start_text(harness, "cancel this", &options, &execution),
                 SALTS_OK);
     while (!atomic_load_explicit(&model.entered, memory_order_acquire) &&
-           cmeta_monotonic_ms() < deadline)
-      cmeta_thread_yield();
+           monotonic_ms() < deadline)
+      sync_thread_yield();
     check_true(atomic_load_explicit(&model.entered, memory_order_acquire));
     check_equal(turbo_agent_harness_execution_cancel(execution, TURBO_CANCEL_USER), SALTS_OK);
     atomic_store_explicit(&model.open, 1, memory_order_release);
@@ -170,7 +170,7 @@ spec("CLI execution completion") {
 
   it("reports an execution deadline separately from a transport failure") {
     char text[2048];
-    options.deadline_mono_ms = cmeta_monotonic_ms();
+    options.deadline_mono_ms = monotonic_ms();
     check_equal(turbo_agent_harness_start_text(harness, "too late", &options, &execution),
                 SALTS_OK);
     completion_wait(pool, execution, TURBO_AGENT_EXECUTION_TIMED_OUT);

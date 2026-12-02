@@ -2,7 +2,7 @@
 #include "turbo_agent_session.h"
 #include "turbo_agent_session_result_internal.h"
 
-CXX_C_API int turbo_agent_remote_session_start_text(turbo_agent_remote_session_t *session,
+TURBO_AGENT_API int turbo_agent_remote_session_start_text(turbo_agent_remote_session_t *session,
                                                     const char *graph_name, const char *user_text,
                                                     const turbo_graph_run_options_t *options,
                                                     json_value_t **out_summary_json,
@@ -24,7 +24,7 @@ CXX_C_API int turbo_agent_remote_session_start_text(turbo_agent_remote_session_t
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_start_messages(turbo_agent_remote_session_t *session,
+TURBO_AGENT_API int turbo_agent_remote_session_start_messages(turbo_agent_remote_session_t *session,
                                                         const char *graph_name,
                                                         const json_value_t *messages,
                                                         const turbo_graph_run_options_t *options,
@@ -47,7 +47,7 @@ CXX_C_API int turbo_agent_remote_session_start_messages(turbo_agent_remote_sessi
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_invoke_text(turbo_agent_remote_session_t *session,
+TURBO_AGENT_API int turbo_agent_remote_session_invoke_text(turbo_agent_remote_session_t *session,
                                                      const char *graph_name, const char *user_text,
                                                      const turbo_graph_run_options_t *options,
                                                      char **out_text,
@@ -65,7 +65,7 @@ CXX_C_API int turbo_agent_remote_session_invoke_text(turbo_agent_remote_session_
   return turbo_agent_session_finish_text_internal(rc, out_state, out_text, out_summary_json);
 }
 
-CXX_C_API int turbo_agent_remote_session_invoke_messages_text(
+TURBO_AGENT_API int turbo_agent_remote_session_invoke_messages_text(
     turbo_agent_remote_session_t *session, const char *graph_name, const json_value_t *messages,
     const turbo_graph_run_options_t *options, char **out_text, json_value_t **out_summary_json) {
   json_value_t *out_state = NULL;
@@ -81,7 +81,7 @@ CXX_C_API int turbo_agent_remote_session_invoke_messages_text(
   return turbo_agent_session_finish_text_internal(rc, out_state, out_text, out_summary_json);
 }
 
-CXX_C_API int turbo_agent_remote_session_invoke_json(turbo_agent_remote_session_t *session,
+TURBO_AGENT_API int turbo_agent_remote_session_invoke_json(turbo_agent_remote_session_t *session,
                                                      const char *graph_name, const char *user_text,
                                                      const turbo_graph_run_options_t *options,
                                                      json_value_t **out_json,
@@ -99,7 +99,7 @@ CXX_C_API int turbo_agent_remote_session_invoke_json(turbo_agent_remote_session_
   return turbo_agent_session_finish_json_internal(rc, out_state, out_json, out_summary_json);
 }
 
-CXX_C_API int turbo_agent_remote_session_invoke_messages_json(
+TURBO_AGENT_API int turbo_agent_remote_session_invoke_messages_json(
     turbo_agent_remote_session_t *session, const char *graph_name, const json_value_t *messages,
     const turbo_graph_run_options_t *options, json_value_t **out_json,
     json_value_t **out_summary_json) {

@@ -1,0 +1,78 @@
+{
+  "forEach": [
+    {
+      "files": ["test_*.c"],
+      "target": {
+        "kind": "executable",
+        "private": {
+          "deps": [
+            "coding_tools",
+            "tinytest",
+            "json_parser",
+            "runtime_core",
+            "runtime_data",
+            "runtime_tools",
+            "salts"
+          ]
+        },
+        "test": {},
+        "when": {
+          "native": true
+        }
+      },
+      "exclude": ["test_turbo_coding_contract.c", "test_turbo_coding_workspace.c"]
+    }
+  ],
+  "targets": {
+    "test_turbo_coding_contract": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_coding_contract.c"]
+      },
+      "private": {
+        "deps": [
+          "coding_tools",
+          "tinytest",
+          "turbo_workspace_contract_native",
+          "json_parser",
+          "runtime_data",
+          "runtime_tools",
+          "salts"
+        ]
+      },
+      "test": {}
+    },
+    "test_turbo_coding_workspace": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_coding_workspace.c"]
+      },
+      "private": {
+        "deps": [
+          "coding_tools",
+          "tinytest",
+          "json_parser",
+          "runtime_core",
+          "runtime_data",
+          "runtime_tools",
+          "salts"
+        ],
+        "defines": {
+          "CODING_PROCESS_FIXTURE": "\"$builddir/bin/coding_process_fixture${host:exe}\""
+        }
+      },
+      "test": {},
+      "runtimeDeps": ["coding_process_fixture"]
+    },
+    "coding_process_fixture": {
+      "kind": "executable",
+      "sources": {
+        "files": ["coding_process_fixture.c"]
+      },
+      "private": {
+        "deps": ["salts"]
+      },
+      "testOnly": true
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "kind": "shared",
+  "sources": {
+    "files": ["src/turbo_praktor_tool_pack.c"]
+  },
+  "public": {
+    "deps": ["runtime_tools"],
+    "includeDirs": ["include", "$root/include"]
+  },
+  "private": {
+    "deps": ["Praktor", "json_parser", "runtime_core", "runtime_data", "salts"],
+    "defines": {
+      "TURBO_PRAKTOR_TOOLS_API": "TURBO_EXPORT"
+    }
+  },
+  "name": "praktor_tools",
+  "install": {
+    "headers": [
+      {
+        "from": "include",
+        "to": "include"
+      },
+      {
+        "from": "../include",
+        "to": "include"
+      }
+    ]
+  },
+  "when": {
+    "config": "praktor"
+  },
+  "include": ["tests/module.json"]
+}

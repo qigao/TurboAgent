@@ -55,14 +55,14 @@ typedef struct turbo_agent_harness_server_config_s {
 } turbo_agent_harness_server_config_t;
 
 /** Initialize `config` with ABI v1 and bounded defaults. */
-CXX_C_API void turbo_agent_harness_server_config_init(turbo_agent_harness_server_config_t *config);
+TURBO_HARNESS_API void turbo_agent_harness_server_config_init(turbo_agent_harness_server_config_t *config);
 
 /**
  * Create a server from a validated configuration.
  *
  * @return Owned server, or NULL for invalid configuration/allocation failure.
  */
-CXX_C_API turbo_agent_harness_server_t *
+TURBO_HARNESS_API turbo_agent_harness_server_t *
 turbo_agent_harness_server_create(const turbo_agent_harness_server_config_t *config);
 
 /**
@@ -74,7 +74,7 @@ turbo_agent_harness_server_create(const turbo_agent_harness_server_config_t *con
  *
  * @param server Owned server; NULL is accepted.
  */
-CXX_C_API void turbo_agent_harness_server_destroy(turbo_agent_harness_server_t *server);
+TURBO_HARNESS_API void turbo_agent_harness_server_destroy(turbo_agent_harness_server_t *server);
 
 /**
  * Open one independent protocol connection.
@@ -85,7 +85,7 @@ CXX_C_API void turbo_agent_harness_server_destroy(turbo_agent_harness_server_t *
  *
  * @return Owned connection, or NULL for allocation failure.
  */
-CXX_C_API turbo_agent_harness_connection_t *
+TURBO_HARNESS_API turbo_agent_harness_connection_t *
 turbo_agent_harness_server_open_connection(turbo_agent_harness_server_t *server);
 
 /**
@@ -100,7 +100,7 @@ turbo_agent_harness_server_open_connection(turbo_agent_harness_server_t *server)
  *
  * @param connection Owned connection; NULL is accepted.
  */
-CXX_C_API void turbo_agent_harness_connection_close(turbo_agent_harness_connection_t *connection);
+TURBO_HARNESS_API void turbo_agent_harness_connection_close(turbo_agent_harness_connection_t *connection);
 
 /**
  * Dispatch one headerless JSON-RPC-style request or notification.
@@ -117,7 +117,7 @@ CXX_C_API void turbo_agent_harness_connection_close(turbo_agent_harness_connecti
  * successful notification; destroy it with `turbo_runtime_json_destroy()`.
  * @return `SALTS_OK`, `SALTS_EINVAL`, `SALTS_ENOMEM`, or `SALTS_ESHUTDOWN`.
  */
-CXX_C_API int
+TURBO_HARNESS_API int
 turbo_agent_harness_connection_dispatch_json_value(turbo_agent_harness_connection_t *connection,
                                                    const json_value_t *request_json,
                                                    json_value_t **out_response_json);
@@ -133,7 +133,7 @@ turbo_agent_harness_connection_dispatch_json_value(turbo_agent_harness_connectio
  * @param out_response_json_text Receives serialized response or NULL.
  * @return Dispatcher status; malformed JSON returns `SALTS_EPROTO`.
  */
-CXX_C_API int
+TURBO_HARNESS_API int
 turbo_agent_harness_connection_dispatch_text(turbo_agent_harness_connection_t *connection,
                                              const char *request_json_text,
                                              char **out_response_json_text);
@@ -156,7 +156,7 @@ turbo_agent_harness_connection_dispatch_text(turbo_agent_harness_connection_t *c
  * @return `SALTS_OK`, `SALTS_ETIMEDOUT`, a stream error, or
  * `SALTS_ESHUTDOWN`.
  */
-CXX_C_API int turbo_agent_harness_connection_wait_event_json_value(
+TURBO_HARNESS_API int turbo_agent_harness_connection_wait_event_json_value(
     turbo_agent_harness_connection_t *connection, uint64_t timeout_ms,
     json_value_t **out_event_json, uint64_t *out_sequence);
 
@@ -166,7 +166,7 @@ CXX_C_API int turbo_agent_harness_connection_wait_event_json_value(
  * @return `SALTS_OK`, `SALTS_EINVAL` for a future sequence, or
  * `SALTS_ESHUTDOWN` after close.
  */
-CXX_C_API int
+TURBO_HARNESS_API int
 turbo_agent_harness_connection_ack_events(turbo_agent_harness_connection_t *connection,
                                           uint64_t sequence);
 

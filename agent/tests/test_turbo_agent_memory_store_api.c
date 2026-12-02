@@ -3,7 +3,7 @@
 #include "turbo_agent_memory_store.h"
 #include <json_parser.h>
 
-#include <platform.h>
+#include <core/platform.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -129,7 +129,7 @@ static turbo_agent_memory_store_t malformed_query_only_memory_store_create(void)
 static char *memory_store_temp_root(void) {
   int needed;
   char *path;
-  unsigned long long tick = (unsigned long long)cmeta_hrtime();
+  unsigned long long tick = (unsigned long long)hrtime();
 
 #ifdef _WIN32
   char temp_dir[MAX_PATH];

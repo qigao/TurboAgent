@@ -10,12 +10,10 @@ execution or cloud endpoint is enabled.
 
 ## Standalone (no Salts dependency)
 
-    cmake -S speech_output -B build/speech-output -G Ninja -DBUILD_TESTING=ON
-    cmake --build build/speech-output
-    ctest --test-dir build/speech-output --output-on-failure
-    cmake --install build/speech-output --prefix /tmp/tts-m4-install
+    slate test --root speech_output --preset speech
+    slate install --root speech_output --preset speech --components runtime,dev --prefix /tmp/tts-m4-install
 
-The integrated root option **ENABLE_SPEECH_OUTPUT** defaults OFF.
+The integrated `speech` preset includes SpeechOutput.
 The standalone installed public header and archive are independently
 linkable from strict C11 and C++17. GCC/Clang, TSan and ASan/UBSan CI
 checks run actual native code, not only compile guards.

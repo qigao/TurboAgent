@@ -40,7 +40,7 @@ typedef struct turbo_agent_harness_jsonl_transport_config_s {
 } turbo_agent_harness_jsonl_transport_config_t;
 
 /** Initialize ABI v1 with a bounded default event batch. */
-CXX_C_API void turbo_agent_harness_jsonl_transport_config_init(
+TURBO_HARNESS_API void turbo_agent_harness_jsonl_transport_config_init(
     turbo_agent_harness_jsonl_transport_config_t *config);
 
 /**
@@ -51,11 +51,11 @@ CXX_C_API void turbo_agent_harness_jsonl_transport_config_init(
  * `write_user_data_free` is NULL; otherwise ownership transfers to the adapter
  * and the callback runs during destroy after all calls are quiescent.
  */
-CXX_C_API turbo_agent_harness_jsonl_transport_t *turbo_agent_harness_jsonl_transport_create(
+TURBO_HARNESS_API turbo_agent_harness_jsonl_transport_t *turbo_agent_harness_jsonl_transport_create(
     const turbo_agent_harness_jsonl_transport_config_t *config);
 
 /** Destroy a quiescent adapter; its retained connection is released, not closed. */
-CXX_C_API void
+TURBO_HARNESS_API void
 turbo_agent_harness_jsonl_transport_destroy(turbo_agent_harness_jsonl_transport_t *transport);
 
 /**
@@ -63,7 +63,7 @@ turbo_agent_harness_jsonl_transport_destroy(turbo_agent_harness_jsonl_transport_
  *
  * The input excludes CR/LF. Successful notifications produce no output.
  */
-CXX_C_API int
+TURBO_HARNESS_API int
 turbo_agent_harness_jsonl_transport_dispatch_line(turbo_agent_harness_jsonl_transport_t *transport,
                                                   const char *request_json_line);
 
@@ -77,7 +77,7 @@ turbo_agent_harness_jsonl_transport_dispatch_line(turbo_agent_harness_jsonl_tran
  * @param timeout_ms Timeout for the first event; later events are non-blocking.
  * @param out_event_count Receives successfully written event count.
  */
-CXX_C_API int
+TURBO_HARNESS_API int
 turbo_agent_harness_jsonl_transport_pump_events(turbo_agent_harness_jsonl_transport_t *transport,
                                                 uint64_t timeout_ms, size_t *out_event_count);
 

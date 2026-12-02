@@ -1,0 +1,42 @@
+{
+  "kind": "shared",
+  "sources": {
+    "files": [
+      "src/turbo_event.c",
+      "src/turbo_event_log.c",
+      "src/turbo_graph.c",
+      "src/turbo_graph_run_log.c",
+      "src/turbo_runtime_store.c",
+      "src/turbo_runtime_store_sqlite.c",
+      "src/turbo_runtime_segment.c",
+      "src/turbo_runtime_history.c",
+      "src/turbo_runtime_head.c",
+      "src/turbo_runtime_diagram.c",
+      "src/turbo_state_graph.c"
+    ]
+  },
+  "public": {
+    "deps": ["runtime_core", "runtime_data"],
+    "includeDirs": ["include", "$root/include"]
+  },
+  "private": {
+    "deps": ["sqlite3", "json_parser", "salts"],
+    "defines": {
+      "TURBO_RUNTIME_API": "TURBO_EXPORT"
+    }
+  },
+  "name": "turbo_runtime",
+  "install": {
+    "headers": [
+      {
+        "from": "include",
+        "to": "include"
+      },
+      {
+        "from": "../include",
+        "to": "include"
+      }
+    ]
+  },
+  "include": ["tests/module.json", "examples/module.json"]
+}

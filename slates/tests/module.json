@@ -1,0 +1,18 @@
+{
+  "targets": {
+    "test_sdk_pcre2": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_sdk_pcre2.c"]
+      },
+      "private": {
+        "includeDirs": ["../compat"],
+        "deps": ["pcre2_8", "tinytest"]
+      },
+      "test": {},
+      "when": {
+        "native": true
+      }
+    }
+  }
+}

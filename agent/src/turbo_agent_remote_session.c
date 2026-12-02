@@ -337,7 +337,7 @@ static int turbo_agent_remote_session_call_get_checkpoint_trace_events_json_valu
   return rc;
 }
 
-CXX_C_API turbo_agent_remote_session_t *
+TURBO_AGENT_API turbo_agent_remote_session_t *
 turbo_agent_remote_session_create(const turbo_agent_remote_session_config_t *config) {
   turbo_agent_remote_session_t *session;
 
@@ -372,7 +372,7 @@ turbo_agent_remote_session_create(const turbo_agent_remote_session_config_t *con
   return session;
 }
 
-CXX_C_API void turbo_agent_remote_session_destroy(turbo_agent_remote_session_t *session) {
+TURBO_AGENT_API void turbo_agent_remote_session_destroy(turbo_agent_remote_session_t *session) {
   if (!session) {
     return;
   }
@@ -385,27 +385,27 @@ CXX_C_API void turbo_agent_remote_session_destroy(turbo_agent_remote_session_t *
   free(session);
 }
 
-CXX_C_API turbo_agent_runtime_remote_client_t *
+TURBO_AGENT_API turbo_agent_runtime_remote_client_t *
 turbo_agent_remote_session_client(const turbo_agent_remote_session_t *session) {
   return session ? session->client : NULL;
 }
 
-CXX_C_API const char *turbo_agent_remote_session_thread_id(
+TURBO_AGENT_API const char *turbo_agent_remote_session_thread_id(
     const turbo_agent_remote_session_t *session) {
   return session ? session->thread_id : NULL;
 }
 
-CXX_C_API const char *turbo_agent_remote_session_last_run_id(
+TURBO_AGENT_API const char *turbo_agent_remote_session_last_run_id(
     const turbo_agent_remote_session_t *session) {
   return session ? session->last_run_id : NULL;
 }
 
-CXX_C_API const char *turbo_agent_remote_session_last_checkpoint_id(
+TURBO_AGENT_API const char *turbo_agent_remote_session_last_checkpoint_id(
     const turbo_agent_remote_session_t *session) {
   return session ? session->last_checkpoint_id : NULL;
 }
 
-CXX_C_API int turbo_agent_remote_session_get_startup_diagnostics(
+TURBO_AGENT_API int turbo_agent_remote_session_get_startup_diagnostics(
     turbo_agent_remote_session_t *session, const char *graph_name,
     json_value_t **out_diagnostics_json) {
   json_value_t *error_json = NULL;
@@ -421,7 +421,7 @@ CXX_C_API int turbo_agent_remote_session_get_startup_diagnostics(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_start_json_value_graph(
+TURBO_AGENT_API int turbo_agent_remote_session_start_json_value_graph(
     turbo_agent_remote_session_t *session, const char *graph_name,
     const json_value_t *state, const turbo_graph_run_options_t *options,
     json_value_t **out_summary_json, json_value_t **out_state) {
@@ -433,7 +433,7 @@ CXX_C_API int turbo_agent_remote_session_start_json_value_graph(
                                                out_summary_json, out_state);
 }
 
-CXX_C_API int turbo_agent_remote_session_resume_json_value_graph(
+TURBO_AGENT_API int turbo_agent_remote_session_resume_json_value_graph(
     turbo_agent_remote_session_t *session, const char *graph_name, const char *checkpoint_id,
     const json_value_t *state_override,
     const turbo_graph_run_options_t *options, json_value_t **out_summary_json,
@@ -446,7 +446,7 @@ CXX_C_API int turbo_agent_remote_session_resume_json_value_graph(
                                                 options, out_summary_json, out_state, 0);
 }
 
-CXX_C_API int turbo_agent_remote_session_fork_json_value_graph(
+TURBO_AGENT_API int turbo_agent_remote_session_fork_json_value_graph(
     turbo_agent_remote_session_t *session, const char *graph_name, const char *checkpoint_id,
     const json_value_t *state_override,
     const turbo_graph_run_options_t *options, json_value_t **out_summary_json,
@@ -459,7 +459,7 @@ CXX_C_API int turbo_agent_remote_session_fork_json_value_graph(
                                                 options, out_summary_json, out_state, 1);
 }
 
-CXX_C_API int turbo_agent_remote_session_get_thread_state_json_value(
+TURBO_AGENT_API int turbo_agent_remote_session_get_thread_state_json_value(
     turbo_agent_remote_session_t *session, json_value_t **out_state) {
   const char *thread_id;
   json_value_t *error_json = NULL;
@@ -475,7 +475,7 @@ CXX_C_API int turbo_agent_remote_session_get_thread_state_json_value(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_memory_delete_record(
+TURBO_AGENT_API int turbo_agent_remote_session_memory_delete_record(
     const turbo_agent_remote_session_t *session, const char *memory_namespace, const char *key) {
   json_value_t *error_json = NULL;
   int rc;
@@ -490,7 +490,7 @@ CXX_C_API int turbo_agent_remote_session_memory_delete_record(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_memory_list_records(
+TURBO_AGENT_API int turbo_agent_remote_session_memory_list_records(
     const turbo_agent_remote_session_t *session, const char *namespace_prefix,
     json_value_t **out_records_json) {
   json_value_t *error_json = NULL;
@@ -505,7 +505,7 @@ CXX_C_API int turbo_agent_remote_session_memory_list_records(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_memory_get_record(
+TURBO_AGENT_API int turbo_agent_remote_session_memory_get_record(
     const turbo_agent_remote_session_t *session, const char *memory_namespace, const char *key,
     json_value_t **out_record_json) {
   json_value_t *error_json = NULL;
@@ -521,7 +521,7 @@ CXX_C_API int turbo_agent_remote_session_memory_get_record(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_memory_put_record(
+TURBO_AGENT_API int turbo_agent_remote_session_memory_put_record(
     const turbo_agent_remote_session_t *session, const json_value_t *record_json) {
   json_value_t *stored_record_json = NULL;
   json_value_t *error_json = NULL;
@@ -537,7 +537,7 @@ CXX_C_API int turbo_agent_remote_session_memory_put_record(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_memory_validate_record(
+TURBO_AGENT_API int turbo_agent_remote_session_memory_validate_record(
     const turbo_agent_remote_session_t *session, const json_value_t *record_json, int *out_valid) {
   json_value_t *error_json = NULL;
   int rc;
@@ -551,7 +551,7 @@ CXX_C_API int turbo_agent_remote_session_memory_validate_record(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_memory_query_records(
+TURBO_AGENT_API int turbo_agent_remote_session_memory_query_records(
     const turbo_agent_remote_session_t *session, const char *namespace_prefix, const char *kind,
     const char *key_prefix, const char *text_substring, json_value_t **out_records_json) {
   json_value_t *error_json = NULL;
@@ -567,7 +567,7 @@ CXX_C_API int turbo_agent_remote_session_memory_query_records(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_memory_query_records_ex(
+TURBO_AGENT_API int turbo_agent_remote_session_memory_query_records_ex(
     const turbo_agent_remote_session_t *session,
     const turbo_agent_memory_query_options_t *options, json_value_t **out_records_json) {
   json_value_t *error_json = NULL;
@@ -583,7 +583,7 @@ CXX_C_API int turbo_agent_remote_session_memory_query_records_ex(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_get_thread(turbo_agent_remote_session_t *session,
+TURBO_AGENT_API int turbo_agent_remote_session_get_thread(turbo_agent_remote_session_t *session,
                                                     json_value_t **out_thread_json) {
   const char *thread_id;
 
@@ -595,7 +595,7 @@ CXX_C_API int turbo_agent_remote_session_get_thread(turbo_agent_remote_session_t
                                                              out_thread_json);
 }
 
-CXX_C_API int turbo_agent_remote_session_get_latest_run(turbo_agent_remote_session_t *session,
+TURBO_AGENT_API int turbo_agent_remote_session_get_latest_run(turbo_agent_remote_session_t *session,
                                                         json_value_t **out_run_json) {
   const char *thread_id;
 
@@ -607,7 +607,7 @@ CXX_C_API int turbo_agent_remote_session_get_latest_run(turbo_agent_remote_sessi
                                                              out_run_json);
 }
 
-CXX_C_API int turbo_agent_remote_session_get_pending_run(turbo_agent_remote_session_t *session,
+TURBO_AGENT_API int turbo_agent_remote_session_get_pending_run(turbo_agent_remote_session_t *session,
                                                          json_value_t **out_run_json) {
   const char *thread_id;
 
@@ -619,7 +619,7 @@ CXX_C_API int turbo_agent_remote_session_get_pending_run(turbo_agent_remote_sess
                                                              out_run_json);
 }
 
-CXX_C_API int turbo_agent_remote_session_get_checkpoint_context(
+TURBO_AGENT_API int turbo_agent_remote_session_get_checkpoint_context(
     turbo_agent_remote_session_t *session, const char *checkpoint_id,
     json_value_t **out_context_json) {
   const char *resolved_checkpoint_id;
@@ -638,7 +638,7 @@ CXX_C_API int turbo_agent_remote_session_get_checkpoint_context(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_get_observability_index(
+TURBO_AGENT_API int turbo_agent_remote_session_get_observability_index(
     turbo_agent_remote_session_t *session, json_value_t **out_index_json) {
   const char *thread_id;
   json_value_t *error_json = NULL;
@@ -655,7 +655,7 @@ CXX_C_API int turbo_agent_remote_session_get_observability_index(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_get_thread_timeline_json_value(
+TURBO_AGENT_API int turbo_agent_remote_session_get_thread_timeline_json_value(
     turbo_agent_remote_session_t *session, json_value_t **out_timeline) {
   const char *thread_id;
   json_value_t *error_json = NULL;
@@ -671,7 +671,7 @@ CXX_C_API int turbo_agent_remote_session_get_thread_timeline_json_value(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_load_thread_history_events_json_value(
+TURBO_AGENT_API int turbo_agent_remote_session_load_thread_history_events_json_value(
     turbo_agent_remote_session_t *session, json_value_t **out_events) {
   json_value_t *timeline = NULL;
   int rc;
@@ -689,7 +689,7 @@ CXX_C_API int turbo_agent_remote_session_load_thread_history_events_json_value(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_get_thread_trace_events_json_value(
+TURBO_AGENT_API int turbo_agent_remote_session_get_thread_trace_events_json_value(
     turbo_agent_remote_session_t *session, json_value_t **out_events) {
   json_value_t *index_json = NULL;
   const json_value_t *trace_events_json;
@@ -713,7 +713,7 @@ CXX_C_API int turbo_agent_remote_session_get_thread_trace_events_json_value(
   return *out_events ? 0 : -1;
 }
 
-CXX_C_API int turbo_agent_remote_session_get_branch_tree(
+TURBO_AGENT_API int turbo_agent_remote_session_get_branch_tree(
     turbo_agent_remote_session_t *session, json_value_t **out_branch_tree_json) {
   const char *thread_id;
   json_value_t *error_json = NULL;
@@ -729,25 +729,25 @@ CXX_C_API int turbo_agent_remote_session_get_branch_tree(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_list_thread_lineage(
+TURBO_AGENT_API int turbo_agent_remote_session_list_thread_lineage(
     turbo_agent_remote_session_t *session, json_value_t **out_lineage_json) {
   return turbo_agent_remote_session_get_observability_object(session, "thread_lineage",
                                                              out_lineage_json);
 }
 
-CXX_C_API int turbo_agent_remote_session_get_supervisor_inbox(
+TURBO_AGENT_API int turbo_agent_remote_session_get_supervisor_inbox(
     turbo_agent_remote_session_t *session, json_value_t **out_inbox_json) {
   return turbo_agent_remote_session_get_supervisor_array_json_local(
       session, turbo_agent_state_supervisor_inbox, out_inbox_json);
 }
 
-CXX_C_API int turbo_agent_remote_session_get_supervisor_handoff_history(
+TURBO_AGENT_API int turbo_agent_remote_session_get_supervisor_handoff_history(
     turbo_agent_remote_session_t *session, json_value_t **out_history_json) {
   return turbo_agent_remote_session_get_supervisor_array_json_local(
       session, turbo_agent_state_supervisor_handoff_history, out_history_json);
 }
 
-CXX_C_API int turbo_agent_remote_session_get_supervisor_inspect(
+TURBO_AGENT_API int turbo_agent_remote_session_get_supervisor_inspect(
     turbo_agent_remote_session_t *session, json_value_t **out_inspect_json) {
   json_value_t *error_json = NULL;
   int rc;
@@ -762,7 +762,7 @@ CXX_C_API int turbo_agent_remote_session_get_supervisor_inspect(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_list_child_runs(
+TURBO_AGENT_API int turbo_agent_remote_session_list_child_runs(
     turbo_agent_remote_session_t *session, const char *parent_agent_run_id,
     json_value_t **out_runs_json) {
   const char *resolved_parent_agent_run_id;
@@ -781,7 +781,7 @@ CXX_C_API int turbo_agent_remote_session_list_child_runs(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_get_orchestration_inspect(
+TURBO_AGENT_API int turbo_agent_remote_session_get_orchestration_inspect(
     turbo_agent_remote_session_t *session, json_value_t **out_inspect_json) {
   json_value_t *error_json = NULL;
   int rc;
@@ -796,7 +796,7 @@ CXX_C_API int turbo_agent_remote_session_get_orchestration_inspect(
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_get_child_run(
+TURBO_AGENT_API int turbo_agent_remote_session_get_child_run(
     turbo_agent_remote_session_t *session, const json_value_t *output_item,
     json_value_t **out_run_json) {
   const char *child_run_id = turbo_agent_state_tool_result_child_run_id(output_item);
@@ -807,7 +807,7 @@ CXX_C_API int turbo_agent_remote_session_get_child_run(
   return turbo_agent_remote_session_call_get_run_json(session, child_run_id, out_run_json);
 }
 
-CXX_C_API int turbo_agent_remote_session_get_child_checkpoint(
+TURBO_AGENT_API int turbo_agent_remote_session_get_child_checkpoint(
     turbo_agent_remote_session_t *session, const json_value_t *output_item,
     json_value_t **out_checkpoint_json) {
   const char *child_checkpoint_id =
@@ -821,7 +821,7 @@ CXX_C_API int turbo_agent_remote_session_get_child_checkpoint(
                                                              out_checkpoint_json);
 }
 
-CXX_C_API int turbo_agent_remote_session_get_child_checkpoint_context(
+TURBO_AGENT_API int turbo_agent_remote_session_get_child_checkpoint_context(
     turbo_agent_remote_session_t *session, const json_value_t *output_item,
     json_value_t **out_context_json) {
   const char *child_checkpoint_id =
@@ -836,7 +836,7 @@ CXX_C_API int turbo_agent_remote_session_get_child_checkpoint_context(
                                                                   out_context_json, NULL);
 }
 
-CXX_C_API int turbo_agent_remote_session_get_child_thread_timeline_json_value(
+TURBO_AGENT_API int turbo_agent_remote_session_get_child_thread_timeline_json_value(
     turbo_agent_remote_session_t *session, const json_value_t *output_item,
     json_value_t **out_timeline) {
   const char *child_thread_id = turbo_agent_state_tool_result_child_thread_id(output_item);
@@ -849,7 +849,7 @@ CXX_C_API int turbo_agent_remote_session_get_child_thread_timeline_json_value(
                                                                     out_timeline, NULL);
 }
 
-CXX_C_API int turbo_agent_remote_session_get_child_branch_tree(
+TURBO_AGENT_API int turbo_agent_remote_session_get_child_branch_tree(
     turbo_agent_remote_session_t *session, const json_value_t *output_item,
     json_value_t **out_branch_tree_json) {
   const char *child_thread_id = turbo_agent_state_tool_result_child_thread_id(output_item);
@@ -862,7 +862,7 @@ CXX_C_API int turbo_agent_remote_session_get_child_branch_tree(
                                                            out_branch_tree_json, NULL);
 }
 
-CXX_C_API int turbo_agent_remote_session_list_child_checkpoints(
+TURBO_AGENT_API int turbo_agent_remote_session_list_child_checkpoints(
     turbo_agent_remote_session_t *session, const json_value_t *output_item,
     json_value_t **out_checkpoints_json) {
   const char *child_run_id = turbo_agent_state_tool_result_child_run_id(output_item);
@@ -875,7 +875,7 @@ CXX_C_API int turbo_agent_remote_session_list_child_checkpoints(
                                                                out_checkpoints_json);
 }
 
-CXX_C_API int turbo_agent_remote_session_load_child_history_events_json_value(
+TURBO_AGENT_API int turbo_agent_remote_session_load_child_history_events_json_value(
     turbo_agent_remote_session_t *session, const json_value_t *output_item,
     json_value_t **out_events) {
   const char *child_checkpoint_id;
@@ -900,7 +900,7 @@ CXX_C_API int turbo_agent_remote_session_load_child_history_events_json_value(
                                                                   out_events);
 }
 
-CXX_C_API int turbo_agent_remote_session_get_child_trace_events_json_value(
+TURBO_AGENT_API int turbo_agent_remote_session_get_child_trace_events_json_value(
     turbo_agent_remote_session_t *session, const json_value_t *output_item,
     json_value_t **out_events) {
   const char *child_checkpoint_id;
@@ -925,7 +925,7 @@ CXX_C_API int turbo_agent_remote_session_get_child_trace_events_json_value(
                                                                    out_events);
 }
 
-CXX_C_API int turbo_agent_remote_session_get_child_inspect(
+TURBO_AGENT_API int turbo_agent_remote_session_get_child_inspect(
     turbo_agent_remote_session_t *session, const json_value_t *output_item,
     json_value_t **out_inspect_json) {
   turbo_agent_child_inspect_parts_t parts = {0};
@@ -983,7 +983,7 @@ cleanup:
   return -1;
 }
 
-CXX_C_API int turbo_agent_remote_session_get_child_orchestration_inspect(
+TURBO_AGENT_API int turbo_agent_remote_session_get_child_orchestration_inspect(
     turbo_agent_remote_session_t *session, const json_value_t *output_item,
     json_value_t **out_inspect_json) {
   int rc = -1;
@@ -1007,7 +1007,7 @@ cleanup:
   return rc;
 }
 
-CXX_C_API int turbo_agent_remote_session_get_child_multi_agent_inspect(
+TURBO_AGENT_API int turbo_agent_remote_session_get_child_multi_agent_inspect(
     turbo_agent_remote_session_t *session, const json_value_t *output_item,
     json_value_t **out_inspect_json) {
   if (!session || !session->client || !session->thread_id || !session->thread_id[0] ||
@@ -1018,7 +1018,7 @@ CXX_C_API int turbo_agent_remote_session_get_child_multi_agent_inspect(
       session->client, session->thread_id, output_item, out_inspect_json);
 }
 
-CXX_C_API int turbo_agent_remote_session_resume_thread_command_json_value(
+TURBO_AGENT_API int turbo_agent_remote_session_resume_thread_command_json_value(
     turbo_agent_remote_session_t *session, const char *graph_name,
     const json_value_t *command, const turbo_graph_run_options_t *options,
     json_value_t **out_summary_json, json_value_t **out_state) {
@@ -1030,7 +1030,7 @@ CXX_C_API int turbo_agent_remote_session_resume_thread_command_json_value(
                                                         out_summary_json, out_state, 0);
 }
 
-CXX_C_API int turbo_agent_remote_session_fork_thread_command_json_value(
+TURBO_AGENT_API int turbo_agent_remote_session_fork_thread_command_json_value(
     turbo_agent_remote_session_t *session, const char *graph_name,
     const json_value_t *command, const turbo_graph_run_options_t *options,
     json_value_t **out_summary_json, json_value_t **out_state) {

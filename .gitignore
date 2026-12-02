@@ -88,3 +88,6 @@ license_encryption.key
 **/license_encryption.key
 **/*_key.rsa
 **/*.lic
+
+# Python bytecode
+__pycache__/

@@ -6,8 +6,8 @@
 #include "turbo_agent_runtime_internal.h"
 #include "turbo_agent_util_internal.h"
 
-#include <salts/clock.h>
-#include <salts/thread.h>
+#include <core/clock.h>
+#include <threads/threads.h>
 
 #include <limits.h>
 #include <stdint.h>
@@ -84,7 +84,7 @@ static unsigned int turbo_agent_retry_delay(const turbo_agent_retry_policy_t *po
 
 static int turbo_agent_retry_wait(const turbo_cancel_token_t *token, unsigned int delay_ms) {
   if (!token) {
-    cmeta_sleep_ms(delay_ms);
+    sleep_ms(delay_ms);
     return SALTS_OK;
   }
   if (turbo_cancel_token_wait(token, delay_ms) == TURBO_CANCEL_WAIT_SIGNALED)
@@ -150,11 +150,11 @@ int turbo_agent_resilient_transport(turbo_agent_t *agent, json_value_t *state,
   if (!agent->transport_v2) {
     if (agent->transport_fn == turbo_agent_http_transport) {
       turbo_agent_transport_response_t response;
-      const uint64_t started_ms = cmeta_monotonic_ms();
+      const uint64_t started_ms = monotonic_ms();
       const int rc = turbo_agent_http_transport_metadata(request_json, &response,
                                                         agent->transport_user_data);
       const int record_rc = turbo_agent_attempt_append(state, 1, &response,
-          rc == SALTS_OK ? "succeeded" : "failed", 0, started_ms, cmeta_monotonic_ms());
+          rc == SALTS_OK ? "succeeded" : "failed", 0, started_ms, monotonic_ms());
       if (record_rc != SALTS_OK) {
         free(response.body);
         return record_rc;
@@ -165,11 +165,11 @@ int turbo_agent_resilient_transport(turbo_agent_t *agent, json_value_t *state,
     return agent->transport_fn(request_json, out_response_json, agent->transport_user_data);
   }
   turbo_agent_execution_context_get(&context);
-  execution_start = cmeta_monotonic_ms();
+  execution_start = monotonic_ms();
   for (attempt = 1; attempt <= agent->retry_policy.max_attempts; ++attempt) {
     turbo_agent_transport_response_t response = {sizeof(turbo_agent_transport_response_t),
                                                  TURBO_AGENT_TRANSPORT_V2_ABI_VERSION};
-    uint64_t started_ms = cmeta_monotonic_ms();
+    uint64_t started_ms = monotonic_ms();
     uint64_t finished_ms;
     unsigned int delay_ms = 0;
     int invoke_rc;
@@ -178,7 +178,7 @@ int turbo_agent_resilient_transport(turbo_agent_t *agent, json_value_t *state,
     invoke_rc = agent->transport_v2(
         request_json, context.cancel_token, agent->retry_policy.request_timeout_ms,
         agent->retry_policy.connect_timeout_ms, &response, agent->transport_v2_user_data);
-    finished_ms = cmeta_monotonic_ms();
+    finished_ms = monotonic_ms();
     if (response.struct_size < sizeof(response) ||
         response.abi_version != TURBO_AGENT_TRANSPORT_V2_ABI_VERSION) {
       free(response.body);

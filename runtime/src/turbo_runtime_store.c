@@ -1,6 +1,6 @@
 #include "turbo_runtime_store.h"
 
-#include <salts/thread.h>
+#include <threads/threads.h>
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,7 +33,7 @@ typedef struct {
 
 struct turbo_agent_runtime_s {
   turbo_agent_runtime_store_t store;
-  cmeta_mutex_t store_mutex;
+  sync_mutex_t store_mutex;
 };
 
 static void turbo_runtime_store_json_free(json_value_t **value) {
@@ -219,9 +219,9 @@ int turbo_agent_runtime_store_put_json(turbo_agent_runtime_t *runtime, const cha
   if (!serialized) {
     return -1;
   }
-  cmeta_mutex_lock(&runtime->store_mutex);
+  sync_mutex_lock(&runtime->store_mutex);
   rc = runtime->store.put(runtime->store.user_data, collection, id, serialized);
-  cmeta_mutex_unlock(&runtime->store_mutex);
+  sync_mutex_unlock(&runtime->store_mutex);
   json_serialize_free(serialized);
   return rc;
 }
@@ -235,9 +235,9 @@ int turbo_agent_runtime_store_create_json_if_absent(
   if (!runtime->store.create_if_absent) return SALTS_ENOTSUP;
   serialized = json_serialize(record_json, NULL);
   if (!serialized) return SALTS_ENOMEM;
-  cmeta_mutex_lock(&runtime->store_mutex);
+  sync_mutex_lock(&runtime->store_mutex);
   rc = runtime->store.create_if_absent(runtime->store.user_data, collection, id, serialized);
-  cmeta_mutex_unlock(&runtime->store_mutex);
+  sync_mutex_unlock(&runtime->store_mutex);
   json_serialize_free(serialized);
   return rc;
 }
@@ -254,9 +254,9 @@ int turbo_agent_runtime_store_get_json_status(turbo_agent_runtime_t *runtime, co
     return SALTS_EINVAL;
   }
 
-  cmeta_mutex_lock(&runtime->store_mutex);
+  sync_mutex_lock(&runtime->store_mutex);
   rc = runtime->store.get(runtime->store.user_data, collection, id, &serialized);
-  cmeta_mutex_unlock(&runtime->store_mutex);
+  sync_mutex_unlock(&runtime->store_mutex);
   if (rc != 0 || !serialized) {
     free(serialized);
     return rc != 0 ? rc : SALTS_EPROTO;
@@ -285,10 +285,10 @@ int turbo_agent_runtime_store_list_json(turbo_agent_runtime_t *runtime, const ch
     return -1;
   }
 
-  cmeta_mutex_lock(&runtime->store_mutex);
+  sync_mutex_lock(&runtime->store_mutex);
   rc = runtime->store.list(runtime->store.user_data, collection, filter_key, filter_value,
                            &serialized);
-  cmeta_mutex_unlock(&runtime->store_mutex);
+  sync_mutex_unlock(&runtime->store_mutex);
   if (rc != 0 || !serialized) {
     free(serialized);
     return -1;
@@ -656,7 +656,7 @@ static int turbo_agent_runtime_file_store_list(void *user_data, const char *coll
   return *out_records_json ? 0 : -1;
 }
 
-CXX_C_API turbo_agent_runtime_store_t turbo_agent_runtime_store_memory_create(void) {
+TURBO_RUNTIME_API turbo_agent_runtime_store_t turbo_agent_runtime_store_memory_create(void) {
   turbo_agent_runtime_store_t store = {0};
   turbo_agent_runtime_memory_store_t *user_data;
 
@@ -673,7 +673,7 @@ CXX_C_API turbo_agent_runtime_store_t turbo_agent_runtime_store_memory_create(vo
   return store;
 }
 
-CXX_C_API turbo_agent_runtime_store_t turbo_agent_runtime_store_file_create(const char *root_dir) {
+TURBO_RUNTIME_API turbo_agent_runtime_store_t turbo_agent_runtime_store_file_create(const char *root_dir) {
   turbo_agent_runtime_store_t store = {0};
   turbo_agent_runtime_file_store_t *user_data;
   char *threads_dir;
@@ -717,7 +717,7 @@ CXX_C_API turbo_agent_runtime_store_t turbo_agent_runtime_store_file_create(cons
   return store;
 }
 
-CXX_C_API turbo_agent_runtime_t *
+TURBO_RUNTIME_API turbo_agent_runtime_t *
 turbo_agent_runtime_create(const turbo_agent_runtime_store_t *store) {
   turbo_agent_runtime_t *runtime;
 
@@ -729,7 +729,7 @@ turbo_agent_runtime_create(const turbo_agent_runtime_store_t *store) {
     return NULL;
   }
   runtime->store = *store;
-  cmeta_mutex_init(&runtime->store_mutex);
+  sync_mutex_init(&runtime->store_mutex);
   if (!runtime->store_mutex) {
     free(runtime);
     return NULL;
@@ -737,13 +737,13 @@ turbo_agent_runtime_create(const turbo_agent_runtime_store_t *store) {
   return runtime;
 }
 
-CXX_C_API void turbo_agent_runtime_destroy(turbo_agent_runtime_t *runtime) {
+TURBO_RUNTIME_API void turbo_agent_runtime_destroy(turbo_agent_runtime_t *runtime) {
   if (!runtime) {
     return;
   }
   if (runtime->store.user_data_free) {
     runtime->store.user_data_free(runtime->store.user_data);
   }
-  cmeta_mutex_destroy(&runtime->store_mutex);
+  sync_mutex_destroy(&runtime->store_mutex);
   free(runtime);
 }

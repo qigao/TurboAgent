@@ -6,8 +6,8 @@
 #include "turbo_agent_workflow_graph_internal.h"
 #include "turbo_tool_registry.h"
 
-#include <salts/clock.h>
-#include <tstr.h>
+#include <core/clock.h>
+#include <core/tstr.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -43,8 +43,8 @@ int turbo_agent_router_destroy(turbo_agent_router_t *router) {
   for (i = 0; i < router->count; ++i)
     if (router->endpoints[i].busy) return SALTS_EBUSY;
   for (i = 0; i < router->count; ++i) tstr_free(router->endpoints[i].id);
-  cmeta_cond_destroy(&router->tool_changed);
-  cmeta_mutex_destroy(&router->tool_mutex);
+  sync_cond_destroy(&router->tool_changed);
+  sync_mutex_destroy(&router->tool_mutex);
   free(router);
   return SALTS_OK;
 }
@@ -78,8 +78,8 @@ int turbo_agent_router_create(const turbo_agent_router_config_t *config,
   if (!router) return SALTS_ENOMEM;
   router->authority_agent = config->authority_agent;
   router->tool_task_limit = 1;
-  cmeta_mutex_init(&router->tool_mutex);
-  cmeta_cond_init(&router->tool_changed);
+  sync_mutex_init(&router->tool_mutex);
+  sync_cond_init(&router->tool_changed);
   router->count = config->endpoint_count;
   for (i = 0; i < router->count; ++i) {
     router->endpoints[i].config = config->endpoints[i];
@@ -166,7 +166,7 @@ static int router_host_tool_acquire(turbo_agent_router_task_t *task) {
   turbo_agent_execution_context_t context = {0};
   int rc;
   turbo_agent_execution_context_get(&context);
-  cmeta_mutex_lock(&router->tool_mutex);
+  sync_mutex_lock(&router->tool_mutex);
   for (;;) {
     rc = context.cancel_token ? turbo_cancel_token_check(context.cancel_token) : SALTS_OK;
     if (rc != SALTS_OK) break;
@@ -175,20 +175,20 @@ static int router_host_tool_acquire(turbo_agent_router_task_t *task) {
       break;
     }
     task->tool_waiting = 1;
-    (void)cmeta_cond_timedwait(&router->tool_changed, &router->tool_mutex, UINT64_C(25000000));
+    (void)sync_cond_timedwait(&router->tool_changed, &router->tool_mutex, UINT64_C(25000000));
   }
   task->tool_waiting = 0;
-  cmeta_mutex_unlock(&router->tool_mutex);
+  sync_mutex_unlock(&router->tool_mutex);
   return rc;
 }
 
 static void router_host_tool_release(turbo_agent_router_t *router) {
-  cmeta_mutex_lock(&router->tool_mutex);
+  sync_mutex_lock(&router->tool_mutex);
   router->tool_active = 0;
   /* Every waiter rechecks control before ownership. Broadcast avoids handing
    * the only wake-up to a cancelled task while another waiter stays asleep. */
-  cmeta_cond_broadcast(&router->tool_changed);
-  cmeta_mutex_unlock(&router->tool_mutex);
+  sync_cond_broadcast(&router->tool_changed);
+  sync_mutex_unlock(&router->tool_mutex);
 }
 
 static int router_tools_node(turbo_graph_exec_ctx_t *ctx, void *user_data) {
@@ -322,7 +322,7 @@ static json_value_t *router_decision(const turbo_agent_router_task_t *task) {
   return view;
 }
 
-static int router_submit(turbo_agent_router_t *router, cmeta_threadpool_t *executor,
+static int router_submit(turbo_agent_router_t *router, threadpool_t *executor,
     const turbo_agent_router_request_t *request, const json_value_t *input,
     unsigned max_model_turns, turbo_agent_runtime_t *host_runtime, const char *admission_id,
     turbo_agent_router_task_t **out_task) {
@@ -397,7 +397,7 @@ static int router_submit(turbo_agent_router_t *router, cmeta_threadpool_t *execu
     }
   }
   if (!selected) return busy ? SALTS_EBUSY : SALTS_ENOENT;
-  now = cmeta_monotonic_ms();
+  now = monotonic_ms();
   if (UINT64_MAX - now < request->timeout_ms) return SALTS_ERANGE;
   task = calloc(1, sizeof(*task));
   if (!task) return SALTS_ENOMEM;
@@ -474,13 +474,13 @@ rejected:
   return rc;
 }
 
-int turbo_agent_router_submit(turbo_agent_router_t *router, cmeta_threadpool_t *executor,
+int turbo_agent_router_submit(turbo_agent_router_t *router, threadpool_t *executor,
     const turbo_agent_router_request_t *request, const json_value_t *input,
     turbo_agent_router_task_t **out_task) {
   return router_submit(router, executor, request, input, 0, NULL, NULL, out_task);
 }
 
-int turbo_agent_router_submit_tool_loop(turbo_agent_router_t *router, cmeta_threadpool_t *executor,
+int turbo_agent_router_submit_tool_loop(turbo_agent_router_t *router, threadpool_t *executor,
     const turbo_agent_router_request_t *request, const json_value_t *input,
     unsigned max_model_turns, turbo_agent_router_task_t **out_task) {
   if (!max_model_turns) {
@@ -491,7 +491,7 @@ int turbo_agent_router_submit_tool_loop(turbo_agent_router_t *router, cmeta_thre
 }
 
 int turbo_agent_router_submit_with_intent(turbo_agent_router_t *router,
-    cmeta_threadpool_t *executor, turbo_agent_runtime_t *host_runtime, const char *admission_id,
+    threadpool_t *executor, turbo_agent_runtime_t *host_runtime, const char *admission_id,
     const turbo_agent_router_request_t *request, const json_value_t *input,
     unsigned max_model_turns, turbo_agent_router_task_t **out_task) {
   if (!host_runtime || !admission_id) {
@@ -502,7 +502,7 @@ int turbo_agent_router_submit_with_intent(turbo_agent_router_t *router,
                        host_runtime, admission_id, out_task);
 }
 
-static int router_task_review(turbo_agent_router_task_t *task, cmeta_threadpool_t *executor,
+static int router_task_review(turbo_agent_router_task_t *task, threadpool_t *executor,
     int approved, turbo_agent_runtime_t *host_runtime, const char *review_id) {
   turbo_agent_runtime_exec_options_t runtime_options = {0};
   turbo_agent_execution_options_t options = {0};
@@ -529,7 +529,7 @@ static int router_task_review(turbo_agent_router_task_t *task, cmeta_threadpool_
   if (status != TURBO_AGENT_EXECUTION_INTERRUPTED || !task->pending_review ||
       !task->review_checkpoint) return SALTS_EINVAL;
   if (task->review_resumes >= TURBO_AGENT_ROUTER_MAX_REVIEW_RESUMES) return SALTS_ERANGE;
-  now = cmeta_monotonic_ms();
+  now = monotonic_ms();
   if (now >= task->deadline_ms || task->observed_ms > now) return SALTS_ETIMEDOUT;
   checkpoint = tstr_dup(task->review_checkpoint);
   command = json_create_object();
@@ -579,13 +579,13 @@ done:
   return rc;
 }
 
-int turbo_agent_router_task_review(turbo_agent_router_task_t *task, cmeta_threadpool_t *executor,
+int turbo_agent_router_task_review(turbo_agent_router_task_t *task, threadpool_t *executor,
                                    int approved) {
   return router_task_review(task, executor, approved, NULL, NULL);
 }
 
 int turbo_agent_router_task_review_with_intent(turbo_agent_router_task_t *task,
-    cmeta_threadpool_t *executor, turbo_agent_runtime_t *host_runtime,
+    threadpool_t *executor, turbo_agent_runtime_t *host_runtime,
     const char *review_id, int approved) {
   if (!host_runtime || !review_id) return SALTS_EINVAL;
   return router_task_review(task, executor, approved, host_runtime, review_id);
@@ -661,9 +661,9 @@ int turbo_agent_router_task_inspect(const turbo_agent_router_task_t *task, json_
     if (turbo_runtime_json_object_set_int64(view, "runtime_result_code", operation_rc)) goto failed;
   } else if (router_set(view, "runtime_result_code", json_create_null())) goto failed;
   if (task->max_model_turns) {
-    cmeta_mutex_lock(&task->router->tool_mutex);
+    sync_mutex_lock(&task->router->tool_mutex);
     host_tool_waiting = task->tool_waiting;
-    cmeta_mutex_unlock(&task->router->tool_mutex);
+    sync_mutex_unlock(&task->router->tool_mutex);
     if (turbo_runtime_json_object_set_int64(view, "max_model_turns", task->max_model_turns) ||
         router_set(view, "host_tool_waiting", json_create_bool(host_tool_waiting)) ||
         turbo_runtime_json_object_set_int64(view, "review_resumes", task->review_resumes)) goto failed;

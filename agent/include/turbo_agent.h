@@ -73,7 +73,7 @@ typedef struct turbo_agent_config_s {
  * - ANTHROPIC_AUTH_TOKEN
  * - ANTHROPIC_BASE_URL
  */
-CXX_C_API int turbo_agent_config_apply_env(turbo_agent_config_t *config,
+TURBO_AGENT_API int turbo_agent_config_apply_env(turbo_agent_config_t *config,
                                                   const char *env_path,
                                                   int overwrite_env);
 
@@ -82,7 +82,7 @@ CXX_C_API int turbo_agent_config_apply_env(turbo_agent_config_t *config,
  * @param config Agent configuration.
  * @return Agent handle or NULL on failure.
  */
-CXX_C_API turbo_agent_t *
+TURBO_AGENT_API turbo_agent_t *
 turbo_agent_create(const turbo_agent_config_t *config);
 
 /**
@@ -90,13 +90,13 @@ turbo_agent_create(const turbo_agent_config_t *config);
  *
  * The returned pointer is borrowed. It may be NULL when the agent has no tools.
  */
-CXX_C_API const turbo_tool_registry_t *
+TURBO_AGENT_API const turbo_tool_registry_t *
 turbo_agent_tool_registry(const turbo_agent_t *agent);
 
 /**
  * @brief Return the number of tools currently visible to the agent.
  */
-CXX_C_API size_t turbo_agent_tool_count(const turbo_agent_t *agent);
+TURBO_AGENT_API size_t turbo_agent_tool_count(const turbo_agent_t *agent);
 
 /**
  * @brief Create an agent that bridges a turbo_action_tool registry into legacy tool calls.
@@ -104,7 +104,7 @@ CXX_C_API size_t turbo_agent_tool_count(const turbo_agent_t *agent);
  * @param action_tool_registry Action tool registry that must outlive the agent.
  * @return Agent handle or NULL on failure.
  */
-CXX_C_API turbo_agent_t *turbo_agent_create_with_action_tools(
+TURBO_AGENT_API turbo_agent_t *turbo_agent_create_with_action_tools(
     const turbo_agent_config_t *config,
     const turbo_action_tool_registry_t *action_tool_registry);
 
@@ -112,7 +112,7 @@ CXX_C_API turbo_agent_t *turbo_agent_create_with_action_tools(
  * @brief Destroy an agent helper.
  * @param agent Agent handle, may be NULL.
  */
-CXX_C_API void turbo_agent_destroy(turbo_agent_t *agent);
+TURBO_AGENT_API void turbo_agent_destroy(turbo_agent_t *agent);
 
 #ifdef __cplusplus
 }

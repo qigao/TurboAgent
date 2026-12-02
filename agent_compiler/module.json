@@ -1,0 +1,38 @@
+{
+  "kind": "shared",
+  "sources": {
+    "files": [
+      "src/turbo_agent_cflow_optimizer.c",
+      "src/turbo_agent_cflow_region.c",
+      "src/turbo_agent_compiler.c",
+      "src/turbo_agent_contracts.c",
+      "src/turbo_agent_dag_compiler.c",
+      "src/turbo_agent_praktor_lowering.c",
+      "src/turbo_agent_templates.c"
+    ]
+  },
+  "public": {
+    "deps": ["runtime_tools", "runtime_data", "data_bind", "cmeta_cflow"],
+    "includeDirs": ["include", "$root/include"]
+  },
+  "name": "agent_compiler",
+  "private": {
+    "defines": {
+      "TURBO_AGENT_COMPILER_API": "TURBO_EXPORT"
+    },
+    "deps": ["cmeta_cmeta", "json_parser", "salts"]
+  },
+  "install": {
+    "headers": [
+      {
+        "from": "include",
+        "to": "include"
+      },
+      {
+        "from": "../include",
+        "to": "include"
+      }
+    ]
+  },
+  "include": ["tests/module.json"]
+}

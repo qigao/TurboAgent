@@ -110,26 +110,26 @@ typedef struct turbo_agent_session_exec_options_s {
  * @param config Borrowed configuration, read during construction.
  * @return Session handle or NULL on invalid input or construction failure.
  */
-CXX_C_API turbo_agent_session_t *
+TURBO_AGENT_API turbo_agent_session_t *
 turbo_agent_session_create(const turbo_agent_session_config_t *config);
 
 /**
  * @brief Destroy one session wrapper.
  * @param session Session handle, may be NULL.
  */
-CXX_C_API void turbo_agent_session_destroy(turbo_agent_session_t *session);
+TURBO_AGENT_API void turbo_agent_session_destroy(turbo_agent_session_t *session);
 
 /* ── Accessors ─────────────────────────────────────────────────────────────── */
 
 /** @brief Return the owned agent handle, or NULL when runtime-only. */
-CXX_C_API turbo_agent_t *turbo_agent_session_agent(const turbo_agent_session_t *session);
+TURBO_AGENT_API turbo_agent_t *turbo_agent_session_agent(const turbo_agent_session_t *session);
 
 /** @brief Return the owned durable runtime handle. */
-CXX_C_API turbo_agent_runtime_t *
+TURBO_AGENT_API turbo_agent_runtime_t *
 turbo_agent_session_runtime(const turbo_agent_session_t *session);
 
 /** @brief Return the owned optional long-term memory store callbacks. */
-CXX_C_API const turbo_agent_memory_store_t *
+TURBO_AGENT_API const turbo_agent_memory_store_t *
 turbo_agent_session_memory_store(const turbo_agent_session_t *session);
 
 /**
@@ -138,42 +138,42 @@ turbo_agent_session_memory_store(const turbo_agent_session_t *session);
  * The returned pointer is borrowed. It may be NULL when the session is
  * runtime-only or the owned agent has no tools.
  */
-CXX_C_API const turbo_tool_registry_t *
+TURBO_AGENT_API const turbo_tool_registry_t *
 turbo_agent_session_tool_registry(const turbo_agent_session_t *session);
 
 /** @brief Return the number of tools visible to the owned agent. */
-CXX_C_API size_t turbo_agent_session_tool_count(const turbo_agent_session_t *session);
+TURBO_AGENT_API size_t turbo_agent_session_tool_count(const turbo_agent_session_t *session);
 
 /** @brief Return the effective model string known to the session. */
-CXX_C_API const char *turbo_agent_session_model(const turbo_agent_session_t *session);
+TURBO_AGENT_API const char *turbo_agent_session_model(const turbo_agent_session_t *session);
 
 /** @brief Return the effective base URL string known to the session. */
-CXX_C_API const char *turbo_agent_session_base_url(const turbo_agent_session_t *session);
+TURBO_AGENT_API const char *turbo_agent_session_base_url(const turbo_agent_session_t *session);
 
 /** @brief Return the effective provider name known to the session. */
-CXX_C_API const char *turbo_agent_session_provider_name(
+TURBO_AGENT_API const char *turbo_agent_session_provider_name(
     const turbo_agent_session_t *session);
 
 /** @brief Return whether the session resolved any API key. */
-CXX_C_API int turbo_agent_session_has_api_key(const turbo_agent_session_t *session);
+TURBO_AGENT_API int turbo_agent_session_has_api_key(const turbo_agent_session_t *session);
 
 /** @brief Return the current session thread id, or NULL before first start. */
-CXX_C_API const char *turbo_agent_session_thread_id(const turbo_agent_session_t *session);
+TURBO_AGENT_API const char *turbo_agent_session_thread_id(const turbo_agent_session_t *session);
 
 /** @brief Return the last run id observed by the session. */
-CXX_C_API const char *turbo_agent_session_last_run_id(
+TURBO_AGENT_API const char *turbo_agent_session_last_run_id(
     const turbo_agent_session_t *session);
 
 /** @brief Return the most recent non-null checkpoint id observed by the session. */
-CXX_C_API const char *turbo_agent_session_last_checkpoint_id(
+TURBO_AGENT_API const char *turbo_agent_session_last_checkpoint_id(
     const turbo_agent_session_t *session);
 
 /** @brief Return the default canned workflow kind remembered by the session. */
-CXX_C_API turbo_agent_session_workflow_kind_t
+TURBO_AGENT_API turbo_agent_session_workflow_kind_t
 turbo_agent_session_workflow_kind(const turbo_agent_session_t *session);
 
 /** @brief Return the default long-term memory namespace prefix. */
-CXX_C_API const char *turbo_agent_session_memory_namespace(
+TURBO_AGENT_API const char *turbo_agent_session_memory_namespace(
     const turbo_agent_session_t *session);
 
 /**
@@ -185,7 +185,7 @@ CXX_C_API const char *turbo_agent_session_memory_namespace(
  * The object remains valid after Session destruction. Returns 0 on success,
  * -1 for invalid arguments or construction failure. No execution is started.
  */
-CXX_C_API int turbo_agent_session_get_capabilities(
+TURBO_AGENT_API int turbo_agent_session_get_capabilities(
     const turbo_agent_session_t *session, json_value_t **out_capabilities_json);
 
 /**
@@ -198,7 +198,7 @@ CXX_C_API int turbo_agent_session_get_capabilities(
  * -1 so hosts can reject a bad harness configuration before execution.
  * The arrays own their content independently of the Session and registry.
  */
-CXX_C_API int turbo_agent_session_get_tool_schemas(
+TURBO_AGENT_API int turbo_agent_session_get_tool_schemas(
     const turbo_agent_session_t *session, json_value_t **out_tool_schemas_json);
 
 /**
@@ -215,7 +215,7 @@ CXX_C_API int turbo_agent_session_get_tool_schemas(
  * require the Session and registry to stay alive and exclude concurrent
  * mutation/destruction for the duration of the call.
  */
-CXX_C_API int turbo_agent_session_get_startup_diagnostics(
+TURBO_AGENT_API int turbo_agent_session_get_startup_diagnostics(
     const turbo_agent_session_t *session, json_value_t **out_diagnostics_json);
 
 /* ── Observability sinks ───────────────────────────────────────────────────── */
@@ -230,7 +230,7 @@ CXX_C_API int turbo_agent_session_get_startup_diagnostics(
  * Registration, history configuration and destruction require quiescent execution;
  * callbacks must not register sinks or destroy the Session/Agent.
  */
-CXX_C_API int turbo_agent_session_add_trace_json_value_sink(
+TURBO_AGENT_API int turbo_agent_session_add_trace_json_value_sink(
     turbo_agent_session_t *session, const turbo_agent_trace_json_value_sink_t *sink);
 
 /**
@@ -241,7 +241,7 @@ CXX_C_API int turbo_agent_session_add_trace_json_value_sink(
  * Copy the event to retain it. Unlike observe_history, successful registration
  * retains the sink and its release callback until Agent destruction.
  */
-CXX_C_API int turbo_agent_session_add_observer_json_value_sink(
+TURBO_AGENT_API int turbo_agent_session_add_observer_json_value_sink(
     turbo_agent_session_t *session, const turbo_agent_observer_json_value_sink_t *sink);
 
 /**
@@ -249,13 +249,13 @@ CXX_C_API int turbo_agent_session_add_observer_json_value_sink(
  * Nonzero enables capture, zero disables it. Existing state history is not erased.
  * Returns 0 on success, or -1 when Session has no Agent (including NULL Session).
  */
-CXX_C_API int turbo_agent_session_set_trace_history_enabled(
+TURBO_AGENT_API int turbo_agent_session_set_trace_history_enabled(
     turbo_agent_session_t *session, int enabled);
 
 /* ── Runtime record queries ────────────────────────────────────────────────── */
 
 /** @brief Load the current thread record through the owned runtime. */
-CXX_C_API int turbo_agent_session_get_thread(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_thread(turbo_agent_session_t *session,
                                              json_value_t **out_thread_json);
 
 /**
@@ -263,15 +263,15 @@ CXX_C_API int turbo_agent_session_get_thread(turbo_agent_session_t *session,
  *
  * When `run_id` is NULL or empty, the session uses its latest cached run id.
  */
-CXX_C_API int turbo_agent_session_get_run(turbo_agent_session_t *session, const char *run_id,
+TURBO_AGENT_API int turbo_agent_session_get_run(turbo_agent_session_t *session, const char *run_id,
                                           json_value_t **out_run_json);
 
 /** @brief Load the newest run record for the session thread. */
-CXX_C_API int turbo_agent_session_get_latest_run(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_latest_run(turbo_agent_session_t *session,
                                                  json_value_t **out_run_json);
 
 /** @brief Load the newest interrupted run record for the session thread. */
-CXX_C_API int turbo_agent_session_get_pending_run(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_pending_run(turbo_agent_session_t *session,
                                                   json_value_t **out_run_json);
 
 /**
@@ -280,7 +280,7 @@ CXX_C_API int turbo_agent_session_get_pending_run(turbo_agent_session_t *session
  * When `checkpoint_id` is NULL or empty, the session uses its latest cached
  * checkpoint id.
  */
-CXX_C_API int turbo_agent_session_get_checkpoint(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_checkpoint(turbo_agent_session_t *session,
                                                  const char *checkpoint_id,
                                                  json_value_t **out_checkpoint_json);
 
@@ -289,7 +289,7 @@ CXX_C_API int turbo_agent_session_get_checkpoint(turbo_agent_session_t *session,
  *
  * When `run_id` is NULL or empty, the session uses its latest cached run id.
  */
-CXX_C_API int turbo_agent_session_get_latest_checkpoint(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_latest_checkpoint(turbo_agent_session_t *session,
                                                         const char *run_id,
                                                         json_value_t **out_checkpoint_json);
 
@@ -301,7 +301,7 @@ CXX_C_API int turbo_agent_session_get_latest_checkpoint(turbo_agent_session_t *s
  * Resolves the newest run by `updated_at`. Prefer `get_thread_head_state_json_value`
  * for thread-head semantics.
  */
-CXX_C_API int turbo_agent_session_get_thread_state_json_value(
+TURBO_AGENT_API int turbo_agent_session_get_thread_state_json_value(
     turbo_agent_session_t *session, json_value_t **out_state);
 
 /**
@@ -310,7 +310,7 @@ CXX_C_API int turbo_agent_session_get_thread_state_json_value(
  * The runtime resolves the newest interrupted run first, then falls back to
  * the newest run by `updated_at`.
  */
-CXX_C_API int turbo_agent_session_get_thread_head_state_json_value(
+TURBO_AGENT_API int turbo_agent_session_get_thread_head_state_json_value(
     turbo_agent_session_t *session, json_value_t **out_state);
 
 /**
@@ -319,11 +319,11 @@ CXX_C_API int turbo_agent_session_get_thread_head_state_json_value(
  * Resolves by `updated_at`. Prefer `get_thread_head_trace_events_json_value` for
  * thread-head semantics.
  */
-CXX_C_API int turbo_agent_session_get_thread_trace_events_json_value(
+TURBO_AGENT_API int turbo_agent_session_get_thread_trace_events_json_value(
     turbo_agent_session_t *session, json_value_t **out_events);
 
 /** @brief Load the session thread head trace-event snapshot. */
-CXX_C_API int turbo_agent_session_get_thread_head_trace_events_json_value(
+TURBO_AGENT_API int turbo_agent_session_get_thread_head_trace_events_json_value(
     turbo_agent_session_t *session, json_value_t **out_events);
 
 /**
@@ -331,11 +331,11 @@ CXX_C_API int turbo_agent_session_get_thread_head_trace_events_json_value(
  *
  * When `run_id` is NULL or empty, uses the session's latest cached run id.
  */
-CXX_C_API int turbo_agent_session_get_run_state_json_value(
+TURBO_AGENT_API int turbo_agent_session_get_run_state_json_value(
     turbo_agent_session_t *session, const char *run_id,
     json_value_t **out_state);
 
-CXX_C_API int turbo_agent_session_get_run_trace_events_json_value(
+TURBO_AGENT_API int turbo_agent_session_get_run_trace_events_json_value(
     turbo_agent_session_t *session, const char *run_id,
     json_value_t **out_events);
 
@@ -345,18 +345,18 @@ CXX_C_API int turbo_agent_session_get_run_trace_events_json_value(
  * When `checkpoint_id` is NULL or empty, uses the session's latest cached
  * checkpoint id.
  */
-CXX_C_API int turbo_agent_session_get_checkpoint_state_json_value(
+TURBO_AGENT_API int turbo_agent_session_get_checkpoint_state_json_value(
     turbo_agent_session_t *session, const char *checkpoint_id,
     json_value_t **out_state);
 
 /* ── State-override preparers (read + merge; no persistence) ──────────────── */
 
-CXX_C_API int turbo_agent_session_prepare_checkpoint_state_override_json_value(
+TURBO_AGENT_API int turbo_agent_session_prepare_checkpoint_state_override_json_value(
     turbo_agent_session_t *session, const char *checkpoint_id,
     const json_value_t *state_patch,
     json_value_t **out_state_override);
 
-CXX_C_API int turbo_agent_session_prepare_thread_state_override_json_value(
+TURBO_AGENT_API int turbo_agent_session_prepare_thread_state_override_json_value(
     turbo_agent_session_t *session, const json_value_t *state_patch,
     json_value_t **out_state_override);
 
@@ -367,7 +367,7 @@ CXX_C_API int turbo_agent_session_prepare_thread_state_override_json_value(
  * `state_patch`, and returns the resulting full state. Arrays, scalars and null
  * replace the target value. Does not persist the prepared override.
  */
-CXX_C_API int turbo_agent_session_apply_checkpoint_state_patch_json_value(
+TURBO_AGENT_API int turbo_agent_session_apply_checkpoint_state_patch_json_value(
     turbo_agent_session_t *session, const char *checkpoint_id,
     const json_value_t *state_patch,
     json_value_t **out_state_override);
@@ -378,7 +378,7 @@ CXX_C_API int turbo_agent_session_apply_checkpoint_state_patch_json_value(
  * The runtime resolves the thread's newest interrupted run first, falls back
  * to the newest run by `updated_at`, then applies the patch. Does not persist.
  */
-CXX_C_API int turbo_agent_session_apply_thread_state_patch_json_value(
+TURBO_AGENT_API int turbo_agent_session_apply_thread_state_patch_json_value(
     turbo_agent_session_t *session, const json_value_t *state_patch,
     json_value_t **out_state_override);
 
@@ -390,7 +390,7 @@ CXX_C_API int turbo_agent_session_apply_thread_state_patch_json_value(
  * Interprets the command against the checkpoint's serialized state and returns
  * the resulting state override. Does not persist.
  */
-CXX_C_API int turbo_agent_session_prepare_checkpoint_command_override_json_value(
+TURBO_AGENT_API int turbo_agent_session_prepare_checkpoint_command_override_json_value(
     turbo_agent_session_t *session, const char *checkpoint_id,
     const json_value_t *command,
     json_value_t **out_state_override);
@@ -400,7 +400,7 @@ CXX_C_API int turbo_agent_session_prepare_checkpoint_command_override_json_value
  *
  * Resolves thread head, applies command, returns override. Does not persist.
  */
-CXX_C_API int turbo_agent_session_prepare_thread_command_override_json_value(
+TURBO_AGENT_API int turbo_agent_session_prepare_thread_command_override_json_value(
     turbo_agent_session_t *session, const json_value_t *command,
     json_value_t **out_state_override);
 
@@ -410,7 +410,7 @@ CXX_C_API int turbo_agent_session_prepare_thread_command_override_json_value(
  * When `checkpoint_id` is NULL or empty, uses the session's latest cached
  * checkpoint id.
  */
-CXX_C_API int turbo_agent_session_apply_command_json_value(
+TURBO_AGENT_API int turbo_agent_session_apply_command_json_value(
     turbo_agent_session_t *session, const char *checkpoint_id,
     const json_value_t *command,
     json_value_t **out_state_override);
@@ -421,13 +421,13 @@ CXX_C_API int turbo_agent_session_apply_command_json_value(
  * Requires a non-empty `checkpoint_id`; does not fall back to the session's
  * cached checkpoint.
  */
-CXX_C_API int turbo_agent_session_apply_checkpoint_command_json_value(
+TURBO_AGENT_API int turbo_agent_session_apply_checkpoint_command_json_value(
     turbo_agent_session_t *session, const char *checkpoint_id,
     const json_value_t *command,
     json_value_t **out_state_override);
 
 /** @brief Apply one host-facing runtime command to the session's owned thread. */
-CXX_C_API int turbo_agent_session_apply_thread_command_json_value(
+TURBO_AGENT_API int turbo_agent_session_apply_thread_command_json_value(
     turbo_agent_session_t *session, const json_value_t *command,
     json_value_t **out_state_override);
 
@@ -441,13 +441,13 @@ CXX_C_API int turbo_agent_session_apply_thread_command_json_value(
 /**
  * @brief Load the current thread supervisor inbox as a JSON array.
  */
-CXX_C_API int turbo_agent_session_get_supervisor_inbox(
+TURBO_AGENT_API int turbo_agent_session_get_supervisor_inbox(
     turbo_agent_session_t *session, json_value_t **out_inbox_json);
 
 /**
  * @brief Load the current thread supervisor handoff history as a JSON array.
  */
-CXX_C_API int turbo_agent_session_get_supervisor_handoff_history(
+TURBO_AGENT_API int turbo_agent_session_get_supervisor_handoff_history(
     turbo_agent_session_t *session, json_value_t **out_history_json);
 
 /**
@@ -457,7 +457,7 @@ CXX_C_API int turbo_agent_session_get_supervisor_handoff_history(
  * `latest_handoff_event`, `control_snapshot`, and `workflow_snapshot`.
  * Missing inbox/history are empty arrays; no handoff event is represented by null.
  */
-CXX_C_API int turbo_agent_session_get_supervisor_inspect(
+TURBO_AGENT_API int turbo_agent_session_get_supervisor_inspect(
     turbo_agent_session_t *session, json_value_t **out_inspect_json);
 
 /**
@@ -468,13 +468,13 @@ CXX_C_API int turbo_agent_session_get_supervisor_inspect(
  * An unavailable timeline is represented by null; failure to obtain the
  * supervisor, lineage, branch tree, or child-run data fails the query.
  */
-CXX_C_API int turbo_agent_session_get_orchestration_inspect(
+TURBO_AGENT_API int turbo_agent_session_get_orchestration_inspect(
     turbo_agent_session_t *session, json_value_t **out_inspect_json);
 
 /**
  * @brief Load one thread-scoped observability index.
  */
-CXX_C_API int turbo_agent_session_get_observability_index(
+TURBO_AGENT_API int turbo_agent_session_get_observability_index(
     turbo_agent_session_t *session, json_value_t **out_index_json);
 
 /**
@@ -484,11 +484,11 @@ CXX_C_API int turbo_agent_session_get_observability_index(
  * OVERRIDE input. It owns its JSON and remains valid after Session destruction.
  * Does not persist state by itself. Returns -1 on query or construction failure.
  */
-CXX_C_API int turbo_agent_session_append_supervisor_inbox_message_json_value(
+TURBO_AGENT_API int turbo_agent_session_append_supervisor_inbox_message_json_value(
     turbo_agent_session_t *session, const char *source_agent, const char *text,
     json_value_t **out_state_override);
 
-CXX_C_API int turbo_agent_session_get_checkpoint_trace_events_json_value(
+TURBO_AGENT_API int turbo_agent_session_get_checkpoint_trace_events_json_value(
     turbo_agent_session_t *session, const char *checkpoint_id,
     json_value_t **out_events);
 
@@ -499,7 +499,7 @@ CXX_C_API int turbo_agent_session_get_checkpoint_trace_events_json_value(
  *
  * The `output_item` must carry `child_run_id`.
  */
-CXX_C_API int turbo_agent_session_get_child_run(
+TURBO_AGENT_API int turbo_agent_session_get_child_run(
     turbo_agent_session_t *session, const json_value_t *output_item,
     json_value_t **out_run_json);
 
@@ -508,14 +508,14 @@ CXX_C_API int turbo_agent_session_get_child_run(
  *
  * The `output_item` must carry `child_checkpoint_id`.
  */
-CXX_C_API int turbo_agent_session_get_child_checkpoint(
+TURBO_AGENT_API int turbo_agent_session_get_child_checkpoint(
     turbo_agent_session_t *session, const json_value_t *output_item,
     json_value_t **out_checkpoint_json);
 
 /**
  * @brief Load one child checkpoint inspect context referenced by a parent output item.
  */
-CXX_C_API int turbo_agent_session_get_child_checkpoint_context(
+TURBO_AGENT_API int turbo_agent_session_get_child_checkpoint_context(
     turbo_agent_session_t *session, const json_value_t *output_item,
     json_value_t **out_context_json);
 
@@ -524,14 +524,14 @@ CXX_C_API int turbo_agent_session_get_child_checkpoint_context(
  *
  * The `output_item` must carry `child_thread_id`.
  */
-CXX_C_API int turbo_agent_session_get_child_thread_timeline_json_value(
+TURBO_AGENT_API int turbo_agent_session_get_child_thread_timeline_json_value(
     turbo_agent_session_t *session, const json_value_t *output_item,
     json_value_t **out_timeline);
 
 /**
  * @brief Load one child branch tree referenced by a parent output item.
  */
-CXX_C_API int turbo_agent_session_get_child_branch_tree(
+TURBO_AGENT_API int turbo_agent_session_get_child_branch_tree(
     turbo_agent_session_t *session, const json_value_t *output_item,
     json_value_t **out_branch_tree_json);
 
@@ -545,7 +545,7 @@ CXX_C_API int turbo_agent_session_get_child_branch_tree(
  * checkpoint and context; absent checkpoint fields are JSON null. Timeline and
  * branch-tree query failures remain optional and produce JSON null fields.
  */
-CXX_C_API int turbo_agent_session_get_child_inspect(
+TURBO_AGENT_API int turbo_agent_session_get_child_inspect(
     turbo_agent_session_t *session, const json_value_t *output_item,
     json_value_t **out_inspect_json);
 
@@ -555,7 +555,7 @@ CXX_C_API int turbo_agent_session_get_child_inspect(
  * Copies parent lineage fields and owns the child report. Missing/empty lineage
  * is JSON null. Ownership and failure behavior match get_child_inspect.
  */
-CXX_C_API int turbo_agent_session_get_child_orchestration_inspect(
+TURBO_AGENT_API int turbo_agent_session_get_child_orchestration_inspect(
     turbo_agent_session_t *session, const json_value_t *output_item,
     json_value_t **out_inspect_json);
 
@@ -566,14 +566,14 @@ CXX_C_API int turbo_agent_session_get_child_orchestration_inspect(
  * Ownership and failure behavior match get_child_inspect; no partial report is
  * published if any required query fails.
  */
-CXX_C_API int turbo_agent_session_get_child_multi_agent_inspect(
+TURBO_AGENT_API int turbo_agent_session_get_child_multi_agent_inspect(
     turbo_agent_session_t *session, const json_value_t *output_item,
     json_value_t **out_inspect_json);
 
 /* ── List / lineage / timeline queries ────────────────────────────────────── */
 
 /** @brief List all runs for the current session thread. */
-CXX_C_API int turbo_agent_session_list_runs(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_list_runs(turbo_agent_session_t *session,
                                             json_value_t **out_runs_json);
 
 /**
@@ -582,14 +582,14 @@ CXX_C_API int turbo_agent_session_list_runs(turbo_agent_session_t *session,
  * When `parent_agent_run_id` is NULL or empty, the session uses its configured
  * default parent agent run id, then falls back to the current execution context.
  */
-CXX_C_API int turbo_agent_session_list_child_runs(
+TURBO_AGENT_API int turbo_agent_session_list_child_runs(
     turbo_agent_session_t *session, const char *parent_agent_run_id,
     json_value_t **out_runs_json);
 
 /**
  * @brief List checkpoints for one child run from a parent output item.
  */
-CXX_C_API int turbo_agent_session_list_child_checkpoints(
+TURBO_AGENT_API int turbo_agent_session_list_child_checkpoints(
     turbo_agent_session_t *session, const json_value_t *output_item,
     json_value_t **out_checkpoints_json);
 
@@ -598,19 +598,19 @@ CXX_C_API int turbo_agent_session_list_child_checkpoints(
  *
  * When `run_id` is NULL or empty, uses the session's latest cached run id.
  */
-CXX_C_API int turbo_agent_session_list_checkpoints(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_list_checkpoints(turbo_agent_session_t *session,
                                                    const char *run_id,
                                                    json_value_t **out_checkpoints_json);
 
 /** @brief List one thread-scoped lineage summary. */
-CXX_C_API int turbo_agent_session_list_thread_lineage(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_list_thread_lineage(turbo_agent_session_t *session,
                                                       json_value_t **out_lineage_json);
 
-CXX_C_API int turbo_agent_session_get_branch_tree(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_branch_tree(turbo_agent_session_t *session,
                                                   json_value_t **out_branch_tree_json);
 
 /** @brief Load one explicit checkpoint inspect context. */
-CXX_C_API int turbo_agent_session_get_checkpoint_context(
+TURBO_AGENT_API int turbo_agent_session_get_checkpoint_context(
     turbo_agent_session_t *session, const char *checkpoint_id,
     json_value_t **out_context_json);
 
@@ -626,7 +626,7 @@ CXX_C_API int turbo_agent_session_get_checkpoint_context(
  * explicit ids selects the run. Failure does not retry another source or change
  * cached ids. No source returns -1. Runtime query errors are propagated.
  */
-CXX_C_API int turbo_agent_session_load_history_events_json_value(
+TURBO_AGENT_API int turbo_agent_session_load_history_events_json_value(
     turbo_agent_session_t *session, const char *run_id, const char *checkpoint_id,
     json_value_t **out_events);
 
@@ -636,7 +636,7 @@ CXX_C_API int turbo_agent_session_load_history_events_json_value(
  * Prefers the newest interrupted run on the thread, then falls back to the
  * newest run by `updated_at`.
  */
-CXX_C_API int turbo_agent_session_load_thread_history_events_json_value(
+TURBO_AGENT_API int turbo_agent_session_load_thread_history_events_json_value(
     turbo_agent_session_t *session, json_value_t **out_events);
 
 /**
@@ -645,12 +645,12 @@ CXX_C_API int turbo_agent_session_load_thread_history_events_json_value(
  * only during the callback. Copy any event that must outlive it. Returns 0 on
  * successful replay (including empty history), or -1 on invalid input/read failure.
  */
-CXX_C_API int turbo_agent_session_replay_history_json_value(
+TURBO_AGENT_API int turbo_agent_session_replay_history_json_value(
     turbo_agent_session_t *session, const char *run_id, const char *checkpoint_id,
     turbo_event_sink_json_value_fn event_sink, void *event_sink_user_data);
 
 /** @brief Synchronously replay current thread history with the same callback borrowing contract. */
-CXX_C_API int turbo_agent_session_replay_thread_history_json_value(
+TURBO_AGENT_API int turbo_agent_session_replay_thread_history_json_value(
     turbo_agent_session_t *session, turbo_event_sink_json_value_fn event_sink,
     void *event_sink_user_data);
 
@@ -667,7 +667,7 @@ CXX_C_API int turbo_agent_session_replay_thread_history_json_value(
  * explicit ids selects the run. Failure does not retry another source or change
  * cached ids. No source returns -1. Runtime query errors are propagated.
  */
-CXX_C_API int turbo_agent_session_observe_history_json_value(
+TURBO_AGENT_API int turbo_agent_session_observe_history_json_value(
     turbo_agent_session_t *session, const char *run_id, const char *checkpoint_id,
     const turbo_agent_observer_json_value_sink_t *sink);
 
@@ -675,10 +675,10 @@ CXX_C_API int turbo_agent_session_observe_history_json_value(
  * @brief Observe the current session thread lineage through the observer bridge.
  * The sink/event borrowing and partial-delivery contract matches observe_history.
  */
-CXX_C_API int turbo_agent_session_observe_thread_history_json_value(
+TURBO_AGENT_API int turbo_agent_session_observe_thread_history_json_value(
     turbo_agent_session_t *session, const turbo_agent_observer_json_value_sink_t *sink);
 
-CXX_C_API int turbo_agent_session_get_thread_timeline_json_value(
+TURBO_AGENT_API int turbo_agent_session_get_thread_timeline_json_value(
     turbo_agent_session_t *session, json_value_t **out_timeline);
 
 /* ── Child history / trace ─────────────────────────────────────────────────── */
@@ -690,7 +690,7 @@ CXX_C_API int turbo_agent_session_get_thread_timeline_json_value(
  * A failed explicit checkpoint query is returned without retrying by run id.
  * On success, the caller owns the event array and releases it with json_free().
  */
-CXX_C_API int turbo_agent_session_load_child_history_events_json_value(
+TURBO_AGENT_API int turbo_agent_session_load_child_history_events_json_value(
     turbo_agent_session_t *session, const json_value_t *output_item,
     json_value_t **out_events);
 
@@ -701,7 +701,7 @@ CXX_C_API int turbo_agent_session_load_child_history_events_json_value(
  * A failed explicit checkpoint query is returned without retrying by run id.
  * On success, the caller owns the event array and releases it with json_free().
  */
-CXX_C_API int turbo_agent_session_get_child_trace_events_json_value(
+TURBO_AGENT_API int turbo_agent_session_get_child_trace_events_json_value(
     turbo_agent_session_t *session, const json_value_t *output_item,
     json_value_t **out_events);
 
@@ -724,7 +724,7 @@ CXX_C_API int turbo_agent_session_get_child_trace_events_json_value(
  *
  * Returns NULL when the session has no owned agent.
  */
-CXX_C_API turbo_graph_t *
+TURBO_AGENT_API turbo_graph_t *
 turbo_agent_session_create_loop_graph(const turbo_agent_session_t *session);
 
 /**
@@ -732,7 +732,7 @@ turbo_agent_session_create_loop_graph(const turbo_agent_session_t *session);
  *
  * Returns NULL when the session has no owned agent.
  */
-CXX_C_API turbo_graph_t *
+TURBO_AGENT_API turbo_graph_t *
 turbo_agent_session_create_review_graph(const turbo_agent_session_t *session);
 
 /**
@@ -740,7 +740,7 @@ turbo_agent_session_create_review_graph(const turbo_agent_session_t *session);
  *
  * Returns NULL when the session has no owned agent.
  */
-CXX_C_API turbo_graph_t *
+TURBO_AGENT_API turbo_graph_t *
 turbo_agent_session_create_engineering_graph(const turbo_agent_session_t *session);
 
 /**
@@ -748,7 +748,7 @@ turbo_agent_session_create_engineering_graph(const turbo_agent_session_t *sessio
  *
  * Returns NULL when the session has no owned agent or no configured knowledge store.
  */
-CXX_C_API turbo_graph_t *
+TURBO_AGENT_API turbo_graph_t *
 turbo_agent_session_create_knowledge_engineering_graph(
     const turbo_agent_session_t *session);
 
@@ -757,7 +757,7 @@ turbo_agent_session_create_knowledge_engineering_graph(
  *
  * Returns NULL when the session has no owned agent or no configured retriever.
  */
-CXX_C_API turbo_graph_t *
+TURBO_AGENT_API turbo_graph_t *
 turbo_agent_session_create_retriever_engineering_graph(
     const turbo_agent_session_t *session);
 
@@ -767,7 +767,7 @@ turbo_agent_session_create_retriever_engineering_graph(
  * Returns NULL without an owned Agent, with missing required context backend,
  * or when `kind` is unknown (as well as construction failure).
  */
-CXX_C_API turbo_graph_t *turbo_agent_session_create_preset_graph(
+TURBO_AGENT_API turbo_graph_t *turbo_agent_session_create_preset_graph(
     const turbo_agent_session_t *session, turbo_agent_session_workflow_kind_t kind);
 
 /* ── Input state factories ─────────────────────────────────────────────────── */
@@ -779,7 +779,7 @@ CXX_C_API turbo_graph_t *turbo_agent_session_create_preset_graph(
  * The caller owns the returned state and releases it with json_free().
  * Returns NULL on allocation failure.
  */
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_session_create_input_state_json_value(const char *user_text);
 
 /**
@@ -790,7 +790,7 @@ turbo_agent_session_create_input_state_json_value(const char *user_text);
  * cannot affect the returned state. The caller releases that state with json_free().
  * Returns NULL on validation or allocation failure, without changing `messages`.
  */
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_session_create_input_messages_state_json_value(
     const json_value_t *messages);
 
@@ -806,14 +806,14 @@ turbo_agent_session_create_input_messages_state_json_value(
  * Bound retained history at the host.
  * Example: next = create_follow_up_state_json_value(session, completed, text).
  */
-CXX_C_API json_value_t *turbo_agent_session_create_follow_up_state_json_value(
+TURBO_AGENT_API json_value_t *turbo_agent_session_create_follow_up_state_json_value(
     const turbo_agent_session_t *session, const json_value_t *completed_state,
     const char *user_text);
 
 /**
  * @brief Create one TurboParser JSON-native agent state from user text and session memory context.
  */
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_session_create_input_state_with_memory_json_value(
     const turbo_agent_session_t *session, const char *user_text,
     const char *namespace_prefix);
@@ -821,7 +821,7 @@ turbo_agent_session_create_input_state_with_memory_json_value(
 /**
  * @brief Create one TurboParser JSON-native agent state from canonical messages and session memory context.
  */
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_session_create_input_messages_state_with_memory_json_value(
     const turbo_agent_session_t *session, const json_value_t *messages,
     const char *namespace_prefix);
@@ -842,7 +842,7 @@ typedef struct turbo_agent_task_context_options_s {
   size_t knowledge_limit;
 } turbo_agent_task_context_options_t;
 
-CXX_C_API void turbo_agent_task_context_options_init(turbo_agent_task_context_options_t *options);
+TURBO_AGENT_API void turbo_agent_task_context_options_init(turbo_agent_task_context_options_t *options);
 
 /**
  * Create one owned state containing one user message with a versioned JSON task
@@ -878,7 +878,7 @@ CXX_C_API void turbo_agent_task_context_options_init(turbo_agent_task_context_op
  * Example: init options; set memory_namespace/keys/count and/or knowledge_limit;
  * create_task_input_state_json_value(session, goal, &options, &state); check rc.
  */
-CXX_C_API int turbo_agent_session_create_task_input_state_json_value(
+TURBO_AGENT_API int turbo_agent_session_create_task_input_state_json_value(
     const turbo_agent_session_t *session, const char *goal,
     const turbo_agent_task_context_options_t *options, json_value_t **out_state);
 
@@ -904,7 +904,7 @@ CXX_C_API int turbo_agent_session_create_task_input_state_json_value(
  * persisted records or returned outputs. A missing/non-string/empty checkpoint
  * id retains the previous cached checkpoint.
  */
-CXX_C_API int turbo_agent_session_start_graph(
+TURBO_AGENT_API int turbo_agent_session_start_graph(
     turbo_agent_session_t *session, turbo_graph_t *graph,
     const json_value_t *state, const turbo_graph_run_options_t *options,
     turbo_event_sink_json_value_fn event_sink, void *event_sink_user_data,
@@ -919,7 +919,7 @@ CXX_C_API int turbo_agent_session_start_graph(
  * resume from the resolved checkpoint/thread head without replacing state.
  * `out_summary_json` may be NULL when the caller only needs the result state.
  */
-CXX_C_API int turbo_agent_session_resume_graph(
+TURBO_AGENT_API int turbo_agent_session_resume_graph(
     turbo_agent_session_t *session, turbo_graph_t *graph,
     const json_value_t *input, const turbo_graph_run_options_t *options,
     const turbo_agent_session_exec_options_t *exec_options,
@@ -936,7 +936,7 @@ CXX_C_API int turbo_agent_session_resume_graph(
  * state. `out_summary_json` may be NULL when the caller only needs the result
  * state.
  */
-CXX_C_API int turbo_agent_session_fork_graph(
+TURBO_AGENT_API int turbo_agent_session_fork_graph(
     turbo_agent_session_t *session, turbo_graph_t *graph,
     const json_value_t *input, const turbo_graph_run_options_t *options,
     const turbo_agent_session_exec_options_t *exec_options,
@@ -948,7 +948,7 @@ CXX_C_API int turbo_agent_session_fork_graph(
 /**
  * @brief Start one canned workflow graph and destroy the temporary graph after the run.
  */
-CXX_C_API int turbo_agent_session_start_preset(
+TURBO_AGENT_API int turbo_agent_session_start_preset(
     turbo_agent_session_t *session, turbo_agent_session_workflow_kind_t kind,
     const json_value_t *state, const turbo_graph_run_options_t *options,
     turbo_event_sink_json_value_fn event_sink, void *event_sink_user_data,
@@ -960,7 +960,7 @@ CXX_C_API int turbo_agent_session_start_preset(
  * `exec_options` controls scope, input semantics and checkpoint id (same rules
  * as `turbo_agent_session_resume_graph`).
  */
-CXX_C_API int turbo_agent_session_resume_preset(
+TURBO_AGENT_API int turbo_agent_session_resume_preset(
     turbo_agent_session_t *session, turbo_agent_session_workflow_kind_t kind,
     const json_value_t *input, const turbo_graph_run_options_t *options,
     const turbo_agent_session_exec_options_t *exec_options,
@@ -973,7 +973,7 @@ CXX_C_API int turbo_agent_session_resume_preset(
  * `exec_options` controls scope, input semantics and checkpoint id (same rules
  * as `turbo_agent_session_fork_graph`).
  */
-CXX_C_API int turbo_agent_session_fork_preset(
+TURBO_AGENT_API int turbo_agent_session_fork_preset(
     turbo_agent_session_t *session, turbo_agent_session_workflow_kind_t kind,
     const json_value_t *input, const turbo_graph_run_options_t *options,
     const turbo_agent_session_exec_options_t *exec_options,
@@ -988,7 +988,7 @@ CXX_C_API int turbo_agent_session_fork_preset(
  * When the session remembers a default memory namespace, the workflow starts
  * with long-term memory context loaded from that namespace.
  */
-CXX_C_API int turbo_agent_session_start_messages(
+TURBO_AGENT_API int turbo_agent_session_start_messages(
     turbo_agent_session_t *session, const json_value_t *messages,
     const turbo_graph_run_options_t *options, json_value_t **out_summary_json,
     json_value_t **out_state);
@@ -996,7 +996,7 @@ CXX_C_API int turbo_agent_session_start_messages(
 /**
  * @brief Start the session's default workflow from canonical messages and emit one stream mode.
  */
-CXX_C_API int turbo_agent_session_start_messages_stream(
+TURBO_AGENT_API int turbo_agent_session_start_messages_stream(
     turbo_agent_session_t *session, const json_value_t *messages,
     const turbo_graph_run_options_t *options, turbo_event_stream_mode_t stream_mode,
     turbo_event_sink_json_value_fn event_sink, void *event_sink_user_data,
@@ -1008,7 +1008,7 @@ CXX_C_API int turbo_agent_session_start_messages_stream(
  * When the session remembers a default memory namespace, the workflow starts
  * with long-term memory context loaded from that namespace.
  */
-CXX_C_API int turbo_agent_session_start_text(
+TURBO_AGENT_API int turbo_agent_session_start_text(
     turbo_agent_session_t *session, const char *user_text,
     const turbo_graph_run_options_t *options, json_value_t **out_summary_json,
     json_value_t **out_state);
@@ -1016,7 +1016,7 @@ CXX_C_API int turbo_agent_session_start_text(
 /**
  * @brief Start the session's default workflow from one user message and emit one stream mode.
  */
-CXX_C_API int turbo_agent_session_start_text_stream(
+TURBO_AGENT_API int turbo_agent_session_start_text_stream(
     turbo_agent_session_t *session, const char *user_text,
     const turbo_graph_run_options_t *options, turbo_event_stream_mode_t stream_mode,
     turbo_event_sink_json_value_fn event_sink, void *event_sink_user_data,
@@ -1029,7 +1029,7 @@ CXX_C_API int turbo_agent_session_start_text_stream(
  * owned by the caller (release with free). Returns NULL if no nonempty final
  * answer is available or allocation fails; does not modify state.
  */
-CXX_C_API char *turbo_agent_session_result_text(
+TURBO_AGENT_API char *turbo_agent_session_result_text(
     const json_value_t *state);
 
 /**
@@ -1041,7 +1041,7 @@ CXX_C_API char *turbo_agent_session_result_text(
  * conversion failure. They do not roll back persisted runs or cached Session
  * ids. Returned text uses free(); returned JSON/summary uses json_free().
  */
-CXX_C_API int turbo_agent_session_invoke_text(
+TURBO_AGENT_API int turbo_agent_session_invoke_text(
     turbo_agent_session_t *session, const char *user_text,
     const turbo_graph_run_options_t *options, char **out_text,
     json_value_t **out_summary_json);
@@ -1052,7 +1052,7 @@ CXX_C_API int turbo_agent_session_invoke_text(
  * Returned text is allocated and owned by caller. `out_summary_json` may be
  * NULL when the caller does not need the runtime summary.
  */
-CXX_C_API int turbo_agent_session_invoke_messages_text(
+TURBO_AGENT_API int turbo_agent_session_invoke_messages_text(
     turbo_agent_session_t *session, const json_value_t *messages,
     const turbo_graph_run_options_t *options, char **out_text,
     json_value_t **out_summary_json);
@@ -1064,7 +1064,7 @@ CXX_C_API int turbo_agent_session_invoke_messages_text(
  * Returned JSON is owned by caller. `out_summary_json` may be NULL when the
  * caller does not need the runtime summary.
  */
-CXX_C_API int turbo_agent_session_invoke_json(
+TURBO_AGENT_API int turbo_agent_session_invoke_json(
     turbo_agent_session_t *session, const char *user_text,
     const turbo_graph_run_options_t *options, json_value_t **out_json,
     json_value_t **out_summary_json);
@@ -1076,7 +1076,7 @@ CXX_C_API int turbo_agent_session_invoke_json(
  * Returned JSON is owned by caller. `out_summary_json` may be NULL when the
  * caller does not need the runtime summary.
  */
-CXX_C_API int turbo_agent_session_invoke_messages_json(
+TURBO_AGENT_API int turbo_agent_session_invoke_messages_json(
     turbo_agent_session_t *session, const json_value_t *messages,
     const turbo_graph_run_options_t *options, json_value_t **out_json,
     json_value_t **out_summary_json);
@@ -1090,19 +1090,19 @@ CXX_C_API int turbo_agent_session_invoke_messages_json(
  * item fails. Returns 0 for a completed batch even if individual items failed;
  * invalid batch arguments or failure to construct the result array return -1.
  */
-CXX_C_API int turbo_agent_session_batch_text(
+TURBO_AGENT_API int turbo_agent_session_batch_text(
     turbo_agent_session_t *session, const char *const *user_texts, size_t count,
     const turbo_graph_run_options_t *options, json_value_t **out_results_json);
 
 /* ── Long-term memory store ────────────────────────────────────────────────── */
 
 /** @brief Load one long-term memory record. */
-CXX_C_API int turbo_agent_session_memory_get(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_memory_get(const turbo_agent_session_t *session,
                                              const char *memory_namespace, const char *key,
                                              char **out_value_json);
 
 /** @brief Persist one long-term memory record. */
-CXX_C_API int turbo_agent_session_memory_put(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_memory_put(const turbo_agent_session_t *session,
                                              const char *memory_namespace, const char *key,
                                              const char *value_json);
 
@@ -1114,38 +1114,38 @@ CXX_C_API int turbo_agent_session_memory_put(const turbo_agent_session_t *sessio
  * Arguments are borrowed for the synchronous call. Returns -1 for invalid
  * input or payload construction failure; otherwise propagates the store result.
  */
-CXX_C_API int turbo_agent_session_memory_put_context(
+TURBO_AGENT_API int turbo_agent_session_memory_put_context(
     const turbo_agent_session_t *session, const char *memory_namespace, const char *key,
     const char *scope, const char *path, const char *text);
 
 /** @brief Delete one long-term memory record. */
-CXX_C_API int turbo_agent_session_memory_delete(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_memory_delete(const turbo_agent_session_t *session,
                                                 const char *memory_namespace, const char *key);
 
 /** @brief List long-term memory records by namespace prefix. */
-CXX_C_API int turbo_agent_session_memory_list(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_memory_list(const turbo_agent_session_t *session,
                                               const char *namespace_prefix,
                                               json_value_t **out_records_json);
 
-CXX_C_API int turbo_agent_session_memory_list_records(
+TURBO_AGENT_API int turbo_agent_session_memory_list_records(
     const turbo_agent_session_t *session, const char *namespace_prefix,
     json_value_t **out_records_json);
 
-CXX_C_API int turbo_agent_session_memory_get_record(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_memory_get_record(const turbo_agent_session_t *session,
                                                     const char *memory_namespace, const char *key,
                                                     json_value_t **out_record_json);
 
-CXX_C_API int turbo_agent_session_memory_put_record(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_memory_put_record(const turbo_agent_session_t *session,
                                                     const json_value_t *record_json);
 
-CXX_C_API int turbo_agent_session_memory_validate_record(const json_value_t *record_json);
+TURBO_AGENT_API int turbo_agent_session_memory_validate_record(const json_value_t *record_json);
 
-CXX_C_API int turbo_agent_session_memory_query_records(
+TURBO_AGENT_API int turbo_agent_session_memory_query_records(
     const turbo_agent_session_t *session, const char *namespace_prefix, const char *kind,
     const char *key_prefix, const char *text_substring,
     json_value_t **out_records_json);
 
-CXX_C_API int turbo_agent_session_memory_query_records_ex(
+TURBO_AGENT_API int turbo_agent_session_memory_query_records_ex(
     const turbo_agent_session_t *session, const turbo_agent_memory_query_options_t *options,
     json_value_t **out_records_json);
 
@@ -1160,7 +1160,7 @@ CXX_C_API int turbo_agent_session_memory_query_records_ex(
  * incremental: layers added before a later failure remain in state. Input
  * factories with memory discard their newly created state on any load failure.
  */
-CXX_C_API int turbo_agent_session_load_memory_context(
+TURBO_AGENT_API int turbo_agent_session_load_memory_context(
     const turbo_agent_session_t *session, json_value_t *state, const char *namespace_prefix);
 
 #ifdef __cplusplus

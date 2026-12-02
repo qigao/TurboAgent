@@ -62,16 +62,16 @@ typedef struct turbo_agent_tool_authority_snapshot_s {
  * call turbo_agent_set_tool_policy() before any model-driven tool dispatch.
  * Merely registering a Tool or selecting a Skill never grants execution.
  */
-CXX_C_API turbo_agent_policy_t turbo_agent_policy_default(void);
-CXX_C_API int turbo_agent_policy_validate_path(const turbo_agent_policy_t *policy,
+TURBO_AGENT_API turbo_agent_policy_t turbo_agent_policy_default(void);
+TURBO_AGENT_API int turbo_agent_policy_validate_path(const turbo_agent_policy_t *policy,
                                                const char *path);
-CXX_C_API int turbo_agent_policy_is_dangerous_command(const char *command);
-CXX_C_API int turbo_agent_policy_allows_capability(const turbo_agent_policy_t *policy,
+TURBO_AGENT_API int turbo_agent_policy_is_dangerous_command(const char *command);
+TURBO_AGENT_API int turbo_agent_policy_allows_capability(const turbo_agent_policy_t *policy,
                                                    turbo_agent_policy_capability_t capability,
                                                    const char **out_reason);
-CXX_C_API const char *
+TURBO_AGENT_API const char *
 turbo_agent_policy_capability_name(turbo_agent_policy_capability_t capability);
-CXX_C_API int
+TURBO_AGENT_API int
 turbo_agent_policy_capability_from_name(const char *name,
                                         turbo_agent_policy_capability_t *out_capability);
 
@@ -80,7 +80,7 @@ turbo_agent_policy_capability_from_name(const char *name,
  * Legacy tools with no explicit metadata require `custom_tools`. Unknown
  * capability names fail closed with `unknown_tool_capability`.
  */
-CXX_C_API turbo_agent_policy_decision_t turbo_agent_policy_check_tool(
+TURBO_AGENT_API turbo_agent_policy_decision_t turbo_agent_policy_check_tool(
     const turbo_agent_policy_t *policy, const turbo_tool_registry_t *registry,
     const char *tool_name, const char **out_reason);
 
@@ -93,7 +93,7 @@ CXX_C_API turbo_agent_policy_decision_t turbo_agent_policy_check_tool(
  * during execution is unsupported. The atomic generation is an invalidation
  * token, not synchronization for the policy fields or workspace-root lifetime.
  */
-CXX_C_API int turbo_agent_set_tool_policy(turbo_agent_t *agent, const turbo_agent_policy_t *policy);
+TURBO_AGENT_API int turbo_agent_set_tool_policy(turbo_agent_t *agent, const turbo_agent_policy_t *policy);
 
 /**
  * Capture the Agent's Host-granted tool capabilities and policy generation.
@@ -103,19 +103,19 @@ CXX_C_API int turbo_agent_set_tool_policy(turbo_agent_t *agent, const turbo_agen
  * operations; a captured generation must be rechecked immediately before a
  * not-yet-started tool callback.
  */
-CXX_C_API int turbo_agent_tool_authority_snapshot_get(
+TURBO_AGENT_API int turbo_agent_tool_authority_snapshot_get(
     const turbo_agent_t *agent, turbo_agent_tool_authority_snapshot_t *out_snapshot);
 
 /**
  * Return 1 when current, 0 when revoked/stale, and -1 for invalid input.
  * This check does not acquire a policy lease or permit concurrent replacement.
  */
-CXX_C_API int turbo_agent_tool_authority_snapshot_is_current(
+TURBO_AGENT_API int turbo_agent_tool_authority_snapshot_is_current(
     const turbo_agent_t *agent, const turbo_agent_tool_authority_snapshot_t *snapshot);
-CXX_C_API turbo_agent_policy_decision_t turbo_agent_policy_check_action(
+TURBO_AGENT_API turbo_agent_policy_decision_t turbo_agent_policy_check_action(
     const turbo_agent_policy_t *policy, const turbo_action_tool_definition_t *definition,
     const json_value_t *args, const char **out_reason);
-CXX_C_API int turbo_agent_policy_requires_approval(const turbo_agent_policy_t *policy,
+TURBO_AGENT_API int turbo_agent_policy_requires_approval(const turbo_agent_policy_t *policy,
                                                    const turbo_action_tool_definition_t *definition,
                                                    const json_value_t *args);
 

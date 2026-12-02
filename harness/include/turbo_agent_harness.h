@@ -5,8 +5,8 @@
 #include <stdint.h>
 
 #include <turbo_agent_api.h>
-#include <salts/thread.h>
-#include <salts/thread_pool.h>
+#include <threads/threads.h>
+#include <threads/thread_pool.h>
 
 #include "turbo_agent_app.h"
 #include "turbo_agent_execution.h"
@@ -32,7 +32,7 @@ typedef struct turbo_agent_harness_config_s {
   size_t struct_size;
   uint32_t abi_version;
   const turbo_agent_app_config_t *app_config;
-  cmeta_threadpool_t *executor;
+  threadpool_t *executor;
 } turbo_agent_harness_config_t;
 
 /**
@@ -52,35 +52,35 @@ typedef struct turbo_agent_harness_run_options_s {
   void *event_sink_user_data;
 } turbo_agent_harness_run_options_t;
 
-CXX_C_API void turbo_agent_harness_config_init(turbo_agent_harness_config_t *config);
-CXX_C_API void turbo_agent_harness_run_options_init(turbo_agent_harness_run_options_t *options);
+TURBO_HARNESS_API void turbo_agent_harness_config_init(turbo_agent_harness_config_t *config);
+TURBO_HARNESS_API void turbo_agent_harness_run_options_init(turbo_agent_harness_run_options_t *options);
 
-CXX_C_API turbo_agent_harness_t *
+TURBO_HARNESS_API turbo_agent_harness_t *
 turbo_agent_harness_create(const turbo_agent_harness_config_t *config);
-CXX_C_API turbo_agent_harness_t *turbo_agent_harness_retain(turbo_agent_harness_t *harness);
-CXX_C_API void turbo_agent_harness_release(turbo_agent_harness_t *harness);
+TURBO_HARNESS_API turbo_agent_harness_t *turbo_agent_harness_retain(turbo_agent_harness_t *harness);
+TURBO_HARNESS_API void turbo_agent_harness_release(turbo_agent_harness_t *harness);
 
 /** @brief Return the app owned by the harness. The pointer is borrowed. */
-CXX_C_API turbo_agent_app_t *turbo_agent_harness_app(const turbo_agent_harness_t *harness);
+TURBO_HARNESS_API turbo_agent_app_t *turbo_agent_harness_app(const turbo_agent_harness_t *harness);
 
-CXX_C_API int turbo_agent_harness_get_capabilities(const turbo_agent_harness_t *harness,
+TURBO_HARNESS_API int turbo_agent_harness_get_capabilities(const turbo_agent_harness_t *harness,
                                                    json_value_t **out_capabilities_json);
-CXX_C_API int turbo_agent_harness_get_tool_schemas(const turbo_agent_harness_t *harness,
+TURBO_HARNESS_API int turbo_agent_harness_get_tool_schemas(const turbo_agent_harness_t *harness,
                                                    json_value_t **out_tool_schemas_json);
-CXX_C_API int turbo_agent_harness_get_startup_diagnostics(const turbo_agent_harness_t *harness,
+TURBO_HARNESS_API int turbo_agent_harness_get_startup_diagnostics(const turbo_agent_harness_t *harness,
                                                           json_value_t **out_diagnostics_json);
 
 /**
  * Start the harness default workflow from a TurboParser JSON-native state.
  * Only one non-terminal execution may be active per harness.
  */
-CXX_C_API int turbo_agent_harness_start_state(turbo_agent_harness_t *harness,
+TURBO_HARNESS_API int turbo_agent_harness_start_state(turbo_agent_harness_t *harness,
                                               const json_value_t *state,
                                               const turbo_agent_harness_run_options_t *options,
                                               turbo_agent_harness_execution_t **out_execution);
 
 /** @brief Start the harness default workflow from one user message. */
-CXX_C_API int turbo_agent_harness_start_text(turbo_agent_harness_t *harness, const char *user_text,
+TURBO_HARNESS_API int turbo_agent_harness_start_text(turbo_agent_harness_t *harness, const char *user_text,
                                              const turbo_agent_harness_run_options_t *options,
                                              turbo_agent_harness_execution_t **out_execution);
 
@@ -123,7 +123,7 @@ CXX_C_API int turbo_agent_harness_start_text(turbo_agent_harness_t *harness, con
  * returns, including store/tool/event callbacks and result delivery. Generation
  * checks do not permit concurrent or callback-reentrant policy replacement.
  */
-CXX_C_API int turbo_agent_harness_execute_compiled_inspect_json(
+TURBO_HARNESS_API int turbo_agent_harness_execute_compiled_inspect_json(
     turbo_agent_harness_t *harness,
     const turbo_agent_compiler_config_t *compiler_config,
     const char *source_json, size_t source_json_size,
@@ -146,7 +146,7 @@ CXX_C_API int turbo_agent_harness_execute_compiled_inspect_json(
  * replacement grants are identical. The same policy-stability requirement as
  * execute_compiled_inspect_json applies throughout this call.
  */
-CXX_C_API int turbo_agent_harness_execute_compiled_inspect_attempt_json(
+TURBO_HARNESS_API int turbo_agent_harness_execute_compiled_inspect_attempt_json(
     turbo_agent_harness_t *harness,
     const turbo_agent_compiler_config_t *compiler_config,
     const char *source_json, size_t source_json_size,
@@ -162,29 +162,29 @@ CXX_C_API int turbo_agent_harness_execute_compiled_inspect_attempt_json(
  * `options->session_options` is required and selects checkpoint/thread scope
  * and override/patch/command input semantics.
  */
-CXX_C_API int turbo_agent_harness_resume(turbo_agent_harness_t *harness, const json_value_t *input,
+TURBO_HARNESS_API int turbo_agent_harness_resume(turbo_agent_harness_t *harness, const json_value_t *input,
                                          const turbo_agent_harness_run_options_t *options,
                                          turbo_agent_harness_execution_t **out_execution);
 
 /** @brief Fork the harness default workflow from a checkpoint or thread head. */
-CXX_C_API int turbo_agent_harness_fork(turbo_agent_harness_t *harness, const json_value_t *input,
+TURBO_HARNESS_API int turbo_agent_harness_fork(turbo_agent_harness_t *harness, const json_value_t *input,
                                        const turbo_agent_harness_run_options_t *options,
                                        turbo_agent_harness_execution_t **out_execution);
 
-CXX_C_API turbo_agent_harness_execution_t *
+TURBO_HARNESS_API turbo_agent_harness_execution_t *
 turbo_agent_harness_execution_retain(turbo_agent_harness_execution_t *execution);
-CXX_C_API void turbo_agent_harness_execution_release(turbo_agent_harness_execution_t *execution);
+TURBO_HARNESS_API void turbo_agent_harness_execution_release(turbo_agent_harness_execution_t *execution);
 
-CXX_C_API const char *
+TURBO_HARNESS_API const char *
 turbo_agent_harness_execution_id(const turbo_agent_harness_execution_t *execution);
-CXX_C_API int turbo_agent_harness_execution_cancel(turbo_agent_harness_execution_t *execution,
+TURBO_HARNESS_API int turbo_agent_harness_execution_cancel(turbo_agent_harness_execution_t *execution,
                                                    turbo_cancel_reason_t reason);
-CXX_C_API int turbo_agent_harness_execution_wait(turbo_agent_harness_execution_t *execution,
+TURBO_HARNESS_API int turbo_agent_harness_execution_wait(turbo_agent_harness_execution_t *execution,
                                                  uint64_t timeout_ms);
-CXX_C_API int
+TURBO_HARNESS_API int
 turbo_agent_harness_execution_get_status(const turbo_agent_harness_execution_t *execution,
                                          turbo_agent_execution_status_t *out_status);
-CXX_C_API int
+TURBO_HARNESS_API int
 turbo_agent_harness_execution_result_code(const turbo_agent_harness_execution_t *execution,
                                           int *out_result_code);
 
@@ -192,7 +192,7 @@ turbo_agent_harness_execution_result_code(const turbo_agent_harness_execution_t 
  * Move the terminal summary/state to the caller exactly once.
  * The returned TurboParser JSON values are owned by the caller.
  */
-CXX_C_API int turbo_agent_harness_execution_take_result(turbo_agent_harness_execution_t *execution,
+TURBO_HARNESS_API int turbo_agent_harness_execution_take_result(turbo_agent_harness_execution_t *execution,
                                                         json_value_t **out_summary,
                                                         json_value_t **out_state);
 

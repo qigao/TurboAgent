@@ -1,0 +1,17 @@
+{
+  "forEach": [
+    {
+      "files": ["test_*.c"],
+      "target": {
+        "kind": "executable",
+        "private": {
+          "deps": ["turbo_provider", "tinytest", "json_parser", "runtime_data"]
+        },
+        "test": {},
+        "when": {
+          "native": true
+        }
+      }
+    }
+  ]
+}

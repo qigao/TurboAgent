@@ -1,7 +1,7 @@
 #include "tinytest.h"
 #include "turbo_agent_remote_session.h"
 #include "turbo_agent_session.h"
-#include <tstr.h>
+#include <core/tstr.h>
 
 typedef struct lifecycle_store_probe_s {
   int calls;

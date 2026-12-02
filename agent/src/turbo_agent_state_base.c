@@ -101,30 +101,30 @@ static json_value_t *turbo_agent_state_get_or_create_object_local(json_value_t *
   return json_type(object) == JSON_OBJECT ? object : NULL;
 }
 
-CXX_C_API json_value_t *turbo_agent_state_get_array_impl(json_value_t *state, const char *key) {
+TURBO_AGENT_API json_value_t *turbo_agent_state_get_array_impl(json_value_t *state, const char *key) {
   return turbo_agent_state_get_array_local(state, key);
 }
 
-CXX_C_API json_value_t *turbo_agent_state_get_or_create_array_impl(json_value_t *state,
+TURBO_AGENT_API json_value_t *turbo_agent_state_get_or_create_array_impl(json_value_t *state,
                                                                    const char *key) {
   return turbo_agent_state_get_or_create_array_local(state, key);
 }
 
-CXX_C_API json_value_t *turbo_agent_state_get_object_impl(json_value_t *state, const char *key) {
+TURBO_AGENT_API json_value_t *turbo_agent_state_get_object_impl(json_value_t *state, const char *key) {
   return turbo_agent_state_get_object_local(state, key);
 }
 
-CXX_C_API json_value_t *turbo_agent_state_get_or_create_object_impl(json_value_t *state,
+TURBO_AGENT_API json_value_t *turbo_agent_state_get_or_create_object_impl(json_value_t *state,
                                                                     const char *key) {
   return turbo_agent_state_get_or_create_object_local(state, key);
 }
 
-CXX_C_API const json_value_t *turbo_agent_state_get_object_const_impl(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_get_object_const_impl(
     const json_value_t *state, const char *key) {
   return turbo_agent_state_get_object_const_local(state, key);
 }
 
-CXX_C_API const json_value_t *turbo_agent_state_get_array_const_impl(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_get_array_const_impl(
     const json_value_t *state, const char *key) {
   return turbo_agent_state_get_array_const_local(state, key);
 }

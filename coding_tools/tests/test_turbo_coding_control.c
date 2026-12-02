@@ -1,9 +1,9 @@
 #include "tinytest.h"
 #include "turbo_coding_tools.h"
 
-#include <cmeta_fs.h>
-#include <cmeta_uuid.h>
-#include <fmt.h>
+#include <file/fs.h>
+#include <core/uuid.h>
+#include <core/fmt.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -13,8 +13,8 @@ static uint64_t coding_control_clock(void *user) {
 
 spec("read and list execution control") {
   static tstr directory, content, child;
-  static cmeta_fs_root_t *root;
-  static cmeta_fs_root_file_t *file;
+  static fs_root_t *root;
+  static fs_root_file_t *file;
   static turbo_tool_registry_t *registry;
   static turbo_cancel_source_t *source;
   static turbo_cancel_token_t *token;
@@ -25,22 +25,22 @@ spec("read and list execution control") {
 
   before_each() {
     char temp[SALTS_FS_MAX_PATH], uuid[SALTS_UUID_STRING_SIZE];
-    cmeta_uuid_t id;
+    uuid_t id;
     turbo_coding_tools_config_t config;
-    check_equal(cmeta_fs_get_tmpdir(temp, sizeof(temp)), 0);
-    check_equal(cmeta_uuid_v4_generate(&id), 0);
-    check_equal(cmeta_uuid_format(&id, uuid, sizeof(uuid)), 0);
+    check_equal(fs_get_tmpdir(temp, sizeof(temp)), 0);
+    check_equal(uuid_v4_generate(id), 0);
+    check_equal(uuid_format(id, uuid, sizeof(uuid)), 0);
     directory = tstr_format("{}/turbo-control-{}", temp, uuid);
     check_not_null(directory);
-    check_equal(cmeta_fs_mkdir(directory, 0700), 0);
-    check_equal(cmeta_fs_root_open(directory, &root), 0);
+    check_equal(fs_mkdir(directory, 0700), 0);
+    check_equal(fs_root_open(directory, &root), 0);
     content = tstr_new_len(NULL, 1024u * 1024u);
     check_not_null(content);
     memset(content, 'a', tstr_len(content));
-    check_equal(cmeta_fs_root_file_open(root, "note.txt",
+    check_equal(fs_root_file_open(root, "note.txt",
         SALTS_FS_O_WRONLY | SALTS_FS_O_CREAT | SALTS_FS_ROOT_O_EXCL, 0600, &file), 0);
-    check_equal(cmeta_fs_root_file_write(file, content, tstr_len(content)), (int)tstr_len(content));
-    check_equal(cmeta_fs_root_file_close(file), 0);
+    check_equal(fs_root_file_write(file, content, tstr_len(content)), (int)tstr_len(content));
+    check_equal(fs_root_file_close(file), 0);
     file = NULL;
     registry = turbo_tool_registry_create();
     check_not_null(registry);
@@ -51,7 +51,7 @@ spec("read and list execution control") {
   }
 
   after_each() {
-    if (file) (void)cmeta_fs_root_file_close(file);
+    if (file) (void)fs_root_file_close(file);
     file = NULL;
     json_free(arguments); json_free(result); free(output);
     arguments = result = NULL; output = NULL;
@@ -60,16 +60,16 @@ spec("read and list execution control") {
     turbo_tool_registry_destroy(registry); registry = NULL;
     tstr_free(child); child = NULL;
     if (root) {
-      (void)cmeta_fs_root_unlink(root, "note.txt");
+      (void)fs_root_unlink(root, "note.txt");
       for (size_t i = 0; i < extra_files; ++i) {
         child = tstr_format("entry-{}.txt", i);
-        if (child) (void)cmeta_fs_root_unlink(root, child);
+        if (child) (void)fs_root_unlink(root, child);
         tstr_free(child); child = NULL;
       }
-      (void)cmeta_fs_root_close(root); root = NULL;
+      (void)fs_root_close(root); root = NULL;
     }
     extra_files = 0;
-    if (directory) check_equal(cmeta_fs_rmdir(directory), 0);
+    if (directory) check_equal(fs_rmdir(directory), 0);
     tstr_free(directory); directory = NULL;
     tstr_free(content); content = NULL;
   }
@@ -129,10 +129,10 @@ spec("read and list execution control") {
         for (size_t i = 0; i < 96; ++i) {
           child = tstr_format("entry-{}.txt", i);
           check_not_null(child);
-          check_equal(cmeta_fs_root_file_open(root, child,
+          check_equal(fs_root_file_open(root, child,
               SALTS_FS_O_WRONLY | SALTS_FS_O_CREAT | SALTS_FS_ROOT_O_EXCL, 0600, &file), 0);
           ++extra_files;
-          check_equal(cmeta_fs_root_file_close(file), 0); file = NULL;
+          check_equal(fs_root_file_close(file), 0); file = NULL;
           tstr_free(child); child = NULL;
         }
       }

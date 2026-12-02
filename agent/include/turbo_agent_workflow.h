@@ -30,7 +30,7 @@ extern "C" {
  * @param set_entry Whether to set planner_node_name as entry.
  * @return Graph status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_AGENT_API turbo_graph_exec_status_t
 turbo_agent_install_planner_loop(
     turbo_graph_t *graph, turbo_agent_t *planner_agent,
     turbo_agent_t *executor_agent, const char *planner_node_name,
@@ -48,7 +48,7 @@ turbo_agent_install_planner_loop(
  * @param set_entry Whether to set model_node_name as graph entry.
  * @return Graph status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_AGENT_API turbo_graph_exec_status_t
 turbo_agent_install_loop(turbo_graph_t *graph, turbo_agent_t *agent,
                                 const char *model_node_name, const char *tool_node_name,
                                 const char *end_node_name, int set_entry);
@@ -78,7 +78,7 @@ turbo_agent_install_loop(turbo_graph_t *graph, turbo_agent_t *agent,
  * @param set_entry Whether to set planner_node_name as entry.
  * @return Graph status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_AGENT_API turbo_graph_exec_status_t
 turbo_agent_install_review_loop(
     turbo_graph_t *graph, turbo_agent_t *planner_agent,
     turbo_agent_t *executor_agent, const char *planner_node_name,
@@ -118,7 +118,7 @@ turbo_agent_install_review_loop(
  * @param set_entry Whether to set planner_node_name as entry.
  * @return Graph status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_AGENT_API turbo_graph_exec_status_t
 turbo_agent_install_replan_loop(
     turbo_graph_t *graph, turbo_agent_t *planner_agent,
     turbo_agent_t *executor_agent, const char *planner_node_name,
@@ -161,7 +161,7 @@ turbo_agent_install_replan_loop(
  * @param set_entry Whether to set planner_node_name as entry.
  * @return Graph status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_AGENT_API turbo_graph_exec_status_t
 turbo_agent_install_review_replan_loop(
     turbo_graph_t *graph, turbo_agent_t *planner_agent,
     turbo_agent_t *executor_agent, const char *planner_node_name,
@@ -196,7 +196,7 @@ turbo_agent_install_review_replan_loop(
  * @param set_entry Whether to set planner_node_name as entry.
  * @return Graph status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_AGENT_API turbo_graph_exec_status_t
 turbo_agent_install_engineering_loop(
     turbo_graph_t *graph, turbo_agent_t *planner_agent,
     turbo_agent_t *executor_agent, const char *planner_node_name,
@@ -230,7 +230,7 @@ turbo_agent_install_engineering_loop(
  * @param set_entry Whether to set planner_node_name as entry.
  * @return Graph status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_AGENT_API turbo_graph_exec_status_t
 turbo_agent_install_engineering_loop_each_step_review(
     turbo_graph_t *graph, turbo_agent_t *planner_agent,
     turbo_agent_t *executor_agent, const char *planner_node_name,
@@ -261,7 +261,7 @@ turbo_agent_install_engineering_loop_each_step_review(
  * @param set_entry Whether to set supervisor_node_name as graph entry.
  * @return Graph status code.
  */
-CXX_C_API turbo_graph_exec_status_t
+TURBO_AGENT_API turbo_graph_exec_status_t
 turbo_agent_install_supervisor_loop(turbo_graph_t *graph,
                                     const char *supervisor_node_name,
                                     const char *handoff_node_name,

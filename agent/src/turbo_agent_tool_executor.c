@@ -7,10 +7,10 @@
 #include "turbo_agent_util_internal.h"
 #include "turbo_tool_schema.h"
 
-#include <cmeta_crypto.h>
-#include <salts/clock.h>
-#include <salts/thread.h>
-#include <salts/thread_pool.h>
+#include <crypto/sha256.h>
+#include <core/clock.h>
+#include <threads/threads.h>
+#include <threads/thread_pool.h>
 
 #include <limits.h>
 #include <stdlib.h>
@@ -26,11 +26,11 @@
 
 struct turbo_agent_tool_executor_s {
   turbo_agent_tool_executor_config_t config;
-  cmeta_threadpool_t *pool;
-  cmeta_mutex_t batch_mutex;
-  cmeta_cond_t batch_changed;
+  threadpool_t *pool;
+  sync_mutex_t batch_mutex;
+  sync_cond_t batch_changed;
   int batch_active;
-  cmeta_mutex_t observation_mutex;
+  sync_mutex_t observation_mutex;
 };
 
 typedef struct turbo_agent_tool_task_s {
@@ -78,7 +78,7 @@ void turbo_agent_tool_executor_config_init(turbo_agent_tool_executor_config_t *c
 int turbo_agent_tool_executor_create(const turbo_agent_tool_executor_config_t *config,
                                      turbo_agent_tool_executor_t **out_executor) {
   turbo_agent_tool_executor_config_t effective;
-  cmeta_threadpool_config_t pool_config;
+  threadpool_config_t pool_config;
   turbo_agent_tool_executor_t *executor;
   if (!out_executor) return SALTS_EINVAL;
   *out_executor = NULL;
@@ -93,29 +93,29 @@ int turbo_agent_tool_executor_create(const turbo_agent_tool_executor_config_t *c
   executor->config = effective;
   pool_config.num_threads = (int)effective.max_workers;
   pool_config.queue_capacity = effective.queue_capacity;
-  executor->pool = cmeta_threadpool_create_with_config(&pool_config);
+  executor->pool = threadpool_create_with_config(&pool_config);
   if (!executor->pool) {
     free(executor);
     return SALTS_ENOMEM;
   }
-  cmeta_mutex_init(&executor->batch_mutex);
+  sync_mutex_init(&executor->batch_mutex);
   if (!executor->batch_mutex) {
-    cmeta_threadpool_destroy(executor->pool);
+    threadpool_destroy(executor->pool);
     free(executor);
     return SALTS_ENOMEM;
   }
-  cmeta_cond_init(&executor->batch_changed);
+  sync_cond_init(&executor->batch_changed);
   if (!executor->batch_changed) {
-    cmeta_mutex_destroy(&executor->batch_mutex);
-    cmeta_threadpool_destroy(executor->pool);
+    sync_mutex_destroy(&executor->batch_mutex);
+    threadpool_destroy(executor->pool);
     free(executor);
     return SALTS_ENOMEM;
   }
-  cmeta_mutex_init(&executor->observation_mutex);
+  sync_mutex_init(&executor->observation_mutex);
   if (!executor->observation_mutex) {
-    cmeta_cond_destroy(&executor->batch_changed);
-    cmeta_mutex_destroy(&executor->batch_mutex);
-    cmeta_threadpool_destroy(executor->pool);
+    sync_cond_destroy(&executor->batch_changed);
+    sync_mutex_destroy(&executor->batch_mutex);
+    threadpool_destroy(executor->pool);
     free(executor);
     return SALTS_ENOMEM;
   }
@@ -125,10 +125,10 @@ int turbo_agent_tool_executor_create(const turbo_agent_tool_executor_config_t *c
 
 void turbo_agent_tool_executor_destroy(turbo_agent_tool_executor_t *executor) {
   if (!executor) return;
-  cmeta_threadpool_destroy(executor->pool);
-  cmeta_mutex_destroy(&executor->observation_mutex);
-  cmeta_cond_destroy(&executor->batch_changed);
-  cmeta_mutex_destroy(&executor->batch_mutex);
+  threadpool_destroy(executor->pool);
+  sync_mutex_destroy(&executor->observation_mutex);
+  sync_cond_destroy(&executor->batch_changed);
+  sync_mutex_destroy(&executor->batch_mutex);
   free(executor);
 }
 
@@ -148,27 +148,25 @@ int turbo_agent_tool_executor_configure(turbo_agent_t *agent,
 
 static char *turbo_agent_tool_sha256_parts(const char *first, const char *second) {
   static const char hex[] = "0123456789abcdef";
-  cmeta_sha256_stream *sha = NULL;
-  unsigned char digest[SALTS_SHA256_DIGEST_BYTES];
+  salts_crypto_sha256_ctx_t sha;
+  unsigned char digest[SALTS_CRYPTO_SHA256_DIGEST_SIZE];
   char *id;
   size_t index;
-  if (!first || !second || cmeta_sha256_stream_create(&sha) != SALTS_OK)
+  if (!first || !second || salts_crypto_sha256_init(&sha) != SALTS_OK)
     return NULL;
   /* Persisted IDs include the first string's NUL as a field separator. */
-  if (cmeta_sha256_stream_update(sha, first, strlen(first) + 1) != SALTS_OK ||
-      cmeta_sha256_stream_update(sha, second, strlen(second)) != SALTS_OK ||
-      cmeta_sha256_stream_finish(sha, digest) != SALTS_OK) {
-    cmeta_sha256_stream_destroy(sha);
+  if (salts_crypto_sha256_update(&sha, first, strlen(first) + 1) != SALTS_OK ||
+      salts_crypto_sha256_update(&sha, second, strlen(second)) != SALTS_OK ||
+      salts_crypto_sha256_final(&sha, digest) != SALTS_OK) {
     return NULL;
   }
-  cmeta_sha256_stream_destroy(sha);
-  id = (char *)malloc(SALTS_SHA256_DIGEST_BYTES * 2 + 1);
+  id = (char *)malloc(SALTS_CRYPTO_SHA256_DIGEST_SIZE * 2 + 1);
   if (!id) return NULL;
-  for (index = 0; index < SALTS_SHA256_DIGEST_BYTES; ++index) {
+  for (index = 0; index < SALTS_CRYPTO_SHA256_DIGEST_SIZE; ++index) {
     id[index * 2] = hex[digest[index] >> 4];
     id[index * 2 + 1] = hex[digest[index] & 0x0f];
   }
-  id[SALTS_SHA256_DIGEST_BYTES * 2] = '\0';
+  id[SALTS_CRYPTO_SHA256_DIGEST_SIZE * 2] = '\0';
   return id;
 }
 
@@ -348,7 +346,7 @@ turbo_agent_tool_batch_wait_ns(const turbo_cancel_token_t *cancel_token) {
   if (!cancel_token) return 0;
   deadline_ms = turbo_cancel_token_deadline_mono_ms(cancel_token);
   if (!deadline_ms) return wait_ms * TURBO_AGENT_TOOL_MILLISECONDS_TO_NANOSECONDS;
-  now_ms = cmeta_monotonic_ms();
+  now_ms = monotonic_ms();
   if (now_ms >= deadline_ms) return 0;
   remaining_ms = deadline_ms - now_ms;
   if (remaining_ms < wait_ms) wait_ms = remaining_ms;
@@ -359,7 +357,7 @@ static turbo_tool_status_t turbo_agent_tool_batch_acquire(
     turbo_agent_tool_executor_t *executor,
     const turbo_cancel_token_t *cancel_token) {
   int waited = 0;
-  cmeta_mutex_lock(&executor->batch_mutex);
+  sync_mutex_lock(&executor->batch_mutex);
   for (;;) {
     turbo_tool_status_t status;
     uint64_t wait_ns;
@@ -374,34 +372,34 @@ static turbo_tool_status_t turbo_agent_tool_batch_acquire(
          * gate became idle. Pass that wake-up to the next waiter so a
          * token-free caller cannot remain asleep with no active owner. */
         if (!executor->batch_active)
-          cmeta_cond_signal(&executor->batch_changed);
-        cmeta_mutex_unlock(&executor->batch_mutex);
+          sync_cond_signal(&executor->batch_changed);
+        sync_mutex_unlock(&executor->batch_mutex);
         return status;
       }
     }
     if (!executor->batch_active) {
       executor->batch_active = 1;
-      cmeta_mutex_unlock(&executor->batch_mutex);
+      sync_mutex_unlock(&executor->batch_mutex);
       return TURBO_TOOL_OK;
     }
     waited = 1;
     if (!cancel_token) {
-      cmeta_cond_wait(&executor->batch_changed, &executor->batch_mutex);
+      sync_cond_wait(&executor->batch_changed, &executor->batch_mutex);
       continue;
     }
     wait_ns = turbo_agent_tool_batch_wait_ns(cancel_token);
     if (!wait_ns) continue;
-    (void)cmeta_cond_timedwait(&executor->batch_changed,
+    (void)sync_cond_timedwait(&executor->batch_changed,
                                &executor->batch_mutex, wait_ns);
   }
 }
 
 static void turbo_agent_tool_batch_release(
     turbo_agent_tool_executor_t *executor) {
-  cmeta_mutex_lock(&executor->batch_mutex);
+  sync_mutex_lock(&executor->batch_mutex);
   executor->batch_active = 0;
-  cmeta_cond_signal(&executor->batch_changed);
-  cmeta_mutex_unlock(&executor->batch_mutex);
+  sync_cond_signal(&executor->batch_changed);
+  sync_mutex_unlock(&executor->batch_mutex);
 }
 
 /* Check the entire model-originating batch before publishing any Journal record.
@@ -516,9 +514,9 @@ static int turbo_agent_tool_prepare_journal(turbo_agent_tool_executor_t *executo
 static void turbo_agent_tool_event_sink(const json_value_t *event, void *user_data) {
   turbo_agent_tool_task_t *task = (turbo_agent_tool_task_t *)user_data;
   if (!task || !event || !task->event_sink) return;
-  cmeta_mutex_lock(&task->executor->observation_mutex);
+  sync_mutex_lock(&task->executor->observation_mutex);
   task->event_sink(event, task->event_sink_user_data);
-  cmeta_mutex_unlock(&task->executor->observation_mutex);
+  sync_mutex_unlock(&task->executor->observation_mutex);
 }
 
 static void turbo_agent_tool_detail_sink(const json_value_t *detail, void *user_data) {
@@ -530,10 +528,10 @@ static void turbo_agent_tool_detail_sink(const json_value_t *detail, void *user_
     task->call->detail_capture_failed = 1;
     return;
   }
-  cmeta_mutex_lock(&task->executor->observation_mutex);
+  sync_mutex_lock(&task->executor->observation_mutex);
   turbo_runtime_json_destroy(task->call->detail);
   task->call->detail = copy;
-  cmeta_mutex_unlock(&task->executor->observation_mutex);
+  sync_mutex_unlock(&task->executor->observation_mutex);
 }
 
 static void turbo_agent_tool_execute_one(turbo_agent_tool_task_t *task) {
@@ -666,12 +664,12 @@ static int turbo_agent_tool_execute_parallel_group(
       task->event_sink_user_data = event_sink_user_data;
       task->context.tool_call_id = calls[index].call_id;
       task->context.tool_name = calls[index].tool_name;
-      if (cmeta_threadpool_try_submit(executor->pool, turbo_agent_tool_worker, task) != 0) {
+      if (threadpool_try_submit(executor->pool, turbo_agent_tool_worker, task) != 0) {
         calls[index].status = TURBO_TOOL_BACKPRESSURE;
         calls[index].replayed = 1;
       }
     }
-    cmeta_threadpool_wait(executor->pool);
+    threadpool_wait(executor->pool);
     free(tasks);
   }
   return SALTS_OK;

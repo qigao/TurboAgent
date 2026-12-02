@@ -1,0 +1,39 @@
+{
+  "kind": "shared",
+  "sources": {
+    "files": ["src/turbo_diagram.c", "src/turbo_runtime_json.c"]
+  },
+  "public": {
+    "deps": ["json_parser", "salts"],
+    "includeDirs": ["include", "$root/include"]
+  },
+  "private": {
+    "defines": {
+      "TURBO_RUNTIME_DATA_API": "TURBO_EXPORT"
+    }
+  },
+  "name": "runtime_data",
+  "install": {
+    "headers": [
+      {
+        "from": "include",
+        "to": "include"
+      },
+      {
+        "from": "../include",
+        "to": "include"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "when": {
+        "os": ["linux", "macos", "android"]
+      },
+      "private": {
+        "libs": ["m"]
+      }
+    }
+  ],
+  "include": ["tests/module.json"]
+}

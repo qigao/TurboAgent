@@ -1,0 +1,8 @@
+{
+  "kind": "executable",
+  "sources": {
+    "files": ["lemon.c"]
+  },
+  "name": "lemon",
+  "toolchainRole": "host"
+}

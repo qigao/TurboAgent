@@ -95,8 +95,7 @@ exactly-once delivery protocol or automatic settlement loop.
 Run the normal native presets from the repository root, for example:
 
 ```sh
-ctest --preset ci-linux-release -R '^test_compiled_inspect_crash_' --output-on-failure
-ctest --preset ci-windows-release -R '^test_compiled_inspect_crash_' --output-on-failure
+slate test --preset tests --filter test_compiled_inspect_crash_
 ```
 
 CI must still build/test the full configured graph. Linux/Windows qualify these

@@ -72,7 +72,7 @@ static int session_start_owned_state(turbo_agent_session_t *session, json_value_
   return rc;
 }
 
-CXX_C_API int turbo_agent_session_start_messages(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_start_messages(turbo_agent_session_t *session,
                                                  const json_value_t *messages,
                                                  const turbo_graph_run_options_t *options,
                                                  json_value_t **out_summary_json,
@@ -81,7 +81,7 @@ CXX_C_API int turbo_agent_session_start_messages(turbo_agent_session_t *session,
       session, messages, options, TURBO_EVENT_STREAM_ALL, NULL, NULL, out_summary_json, out_state);
 }
 
-CXX_C_API int turbo_agent_session_start_messages_stream(
+TURBO_AGENT_API int turbo_agent_session_start_messages_stream(
     turbo_agent_session_t *session, const json_value_t *messages,
     const turbo_graph_run_options_t *options, turbo_event_stream_mode_t stream_mode,
     turbo_event_sink_json_value_fn event_sink, void *event_sink_user_data,
@@ -102,7 +102,7 @@ CXX_C_API int turbo_agent_session_start_messages_stream(
                                    event_sink_user_data, out_summary_json, out_state);
 }
 
-CXX_C_API int turbo_agent_session_start_text(turbo_agent_session_t *session, const char *user_text,
+TURBO_AGENT_API int turbo_agent_session_start_text(turbo_agent_session_t *session, const char *user_text,
                                              const turbo_graph_run_options_t *options,
                                              json_value_t **out_summary_json,
                                              json_value_t **out_state) {
@@ -110,7 +110,7 @@ CXX_C_API int turbo_agent_session_start_text(turbo_agent_session_t *session, con
                                                NULL, NULL, out_summary_json, out_state);
 }
 
-CXX_C_API int turbo_agent_session_start_text_stream(
+TURBO_AGENT_API int turbo_agent_session_start_text_stream(
     turbo_agent_session_t *session, const char *user_text, const turbo_graph_run_options_t *options,
     turbo_event_stream_mode_t stream_mode, turbo_event_sink_json_value_fn event_sink,
     void *event_sink_user_data, json_value_t **out_summary_json, json_value_t **out_state) {
@@ -130,7 +130,7 @@ CXX_C_API int turbo_agent_session_start_text_stream(
                                    event_sink_user_data, out_summary_json, out_state);
 }
 
-CXX_C_API int turbo_agent_session_invoke_text(turbo_agent_session_t *session, const char *user_text,
+TURBO_AGENT_API int turbo_agent_session_invoke_text(turbo_agent_session_t *session, const char *user_text,
                                               const turbo_graph_run_options_t *options,
                                               char **out_text, json_value_t **out_summary_json) {
   json_value_t *out_state = NULL;
@@ -147,7 +147,7 @@ CXX_C_API int turbo_agent_session_invoke_text(turbo_agent_session_t *session, co
   return turbo_agent_session_finish_text_internal(rc, out_state, out_text, out_summary_json);
 }
 
-CXX_C_API int turbo_agent_session_invoke_json(turbo_agent_session_t *session, const char *user_text,
+TURBO_AGENT_API int turbo_agent_session_invoke_json(turbo_agent_session_t *session, const char *user_text,
                                               const turbo_graph_run_options_t *options,
                                               json_value_t **out_json,
                                               json_value_t **out_summary_json) {
@@ -165,7 +165,7 @@ CXX_C_API int turbo_agent_session_invoke_json(turbo_agent_session_t *session, co
   return turbo_agent_session_finish_json_internal(rc, out_state, out_json, out_summary_json);
 }
 
-CXX_C_API int turbo_agent_session_invoke_messages_text(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_invoke_messages_text(turbo_agent_session_t *session,
                                                        const json_value_t *messages,
                                                        const turbo_graph_run_options_t *options,
                                                        char **out_text,
@@ -184,7 +184,7 @@ CXX_C_API int turbo_agent_session_invoke_messages_text(turbo_agent_session_t *se
   return turbo_agent_session_finish_text_internal(rc, out_state, out_text, out_summary_json);
 }
 
-CXX_C_API int turbo_agent_session_invoke_messages_json(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_invoke_messages_json(turbo_agent_session_t *session,
                                                        const json_value_t *messages,
                                                        const turbo_graph_run_options_t *options,
                                                        json_value_t **out_json,
@@ -203,7 +203,7 @@ CXX_C_API int turbo_agent_session_invoke_messages_json(turbo_agent_session_t *se
   return turbo_agent_session_finish_json_internal(rc, out_state, out_json, out_summary_json);
 }
 
-CXX_C_API int turbo_agent_session_batch_text(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_batch_text(turbo_agent_session_t *session,
                                              const char *const *user_texts, size_t count,
                                              const turbo_graph_run_options_t *options,
                                              json_value_t **out_results_json) {

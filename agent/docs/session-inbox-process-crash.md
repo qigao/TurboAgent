@@ -58,8 +58,8 @@ assertions are retained.
 Run the normal native presets after building the full graph:
 
 ```sh
-ctest --preset ci-linux-release -R 'test_session_inbox_crash_|test_turbo_agent_harness_compiled' --output-on-failure
-ctest --preset ci-windows-release -R 'test_session_inbox_crash_|test_turbo_agent_harness_compiled' --output-on-failure
+slate test --preset tests --filter test_session_inbox_crash_
+slate test --preset tests --filter test_turbo_agent_harness_compiled
 ```
 
 This is not automatic workflow resumption, tool-effect reconciliation, a durable

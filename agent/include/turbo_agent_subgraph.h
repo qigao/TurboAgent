@@ -33,7 +33,7 @@ typedef struct turbo_agent_subgraph_node_config_s {
  * child final `state`. The child run/checkpoint records remain the single
  * durable source of truth.
  */
-CXX_C_API int turbo_agent_subgraph_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
+TURBO_AGENT_API int turbo_agent_subgraph_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
 
 /**
  * @brief Install one graph-native subgraph node.
@@ -41,7 +41,7 @@ CXX_C_API int turbo_agent_subgraph_node(turbo_graph_exec_ctx_t *ctx, void *user_
  * The caller owns `config` and must keep it valid while the parent graph can
  * execute the installed node.
  */
-CXX_C_API turbo_graph_exec_status_t turbo_agent_install_subgraph_node(
+TURBO_AGENT_API turbo_graph_exec_status_t turbo_agent_install_subgraph_node(
     turbo_graph_t *graph, const char *node_name, const char *semantic_id,
     const turbo_agent_subgraph_node_config_t *config);
 

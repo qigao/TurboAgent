@@ -59,19 +59,19 @@ typedef struct turbo_agent_runtime_exec_options_s {
  * Run/checkpoint records may already be committed; failure does not roll them back.
  * Successful summary/state trees belong to the caller (release with json_free).
  */
-CXX_C_API int turbo_agent_runtime_exec_start(
+TURBO_AGENT_API int turbo_agent_runtime_exec_start(
     turbo_agent_runtime_t *runtime, turbo_graph_t *graph,
     const json_value_t *state, const turbo_graph_run_options_t *options,
     const turbo_agent_runtime_exec_options_t *exec_options,
     json_value_t **out_summary_json, json_value_t **out_state);
  
-CXX_C_API int turbo_agent_runtime_exec_resume(
+TURBO_AGENT_API int turbo_agent_runtime_exec_resume(
     turbo_agent_runtime_t *runtime, turbo_graph_t *graph,
     const json_value_t *input, const turbo_graph_run_options_t *options,
     const turbo_agent_runtime_exec_options_t *exec_options,
     json_value_t **out_summary_json, json_value_t **out_state);
  
-CXX_C_API int turbo_agent_runtime_exec_fork(
+TURBO_AGENT_API int turbo_agent_runtime_exec_fork(
     turbo_agent_runtime_t *runtime, turbo_graph_t *graph,
     const json_value_t *input, const turbo_graph_run_options_t *options,
     const turbo_agent_runtime_exec_options_t *exec_options,
@@ -85,21 +85,21 @@ CXX_C_API int turbo_agent_runtime_exec_fork(
  * success at the API layer with a terminal `cancelled`/`timed_out` summary and
  * a resumable checkpoint when the graph reached a safe boundary.
  */
-CXX_C_API int turbo_agent_runtime_exec_start_controlled(
+TURBO_AGENT_API int turbo_agent_runtime_exec_start_controlled(
     turbo_agent_runtime_t *runtime, turbo_graph_t *graph,
     const json_value_t *state, const turbo_graph_run_options_t *options,
     const turbo_agent_runtime_exec_options_t *exec_options,
     const turbo_cancel_token_t *cancel_token,
     json_value_t **out_summary_json, json_value_t **out_state);
 
-CXX_C_API int turbo_agent_runtime_exec_resume_controlled(
+TURBO_AGENT_API int turbo_agent_runtime_exec_resume_controlled(
     turbo_agent_runtime_t *runtime, turbo_graph_t *graph,
     const json_value_t *input, const turbo_graph_run_options_t *options,
     const turbo_agent_runtime_exec_options_t *exec_options,
     const turbo_cancel_token_t *cancel_token,
     json_value_t **out_summary_json, json_value_t **out_state);
 
-CXX_C_API int turbo_agent_runtime_exec_fork_controlled(
+TURBO_AGENT_API int turbo_agent_runtime_exec_fork_controlled(
     turbo_agent_runtime_t *runtime, turbo_graph_t *graph,
     const json_value_t *input, const turbo_graph_run_options_t *options,
     const turbo_agent_runtime_exec_options_t *exec_options,
@@ -112,13 +112,13 @@ CXX_C_API int turbo_agent_runtime_exec_fork_controlled(
  * This is only set while workflow tool dispatch is invoking a tool. Direct
  * tool runtime calls return zero.
  */
-CXX_C_API int turbo_agent_current_tool_approval_granted(void);
+TURBO_AGENT_API int turbo_agent_current_tool_approval_granted(void);
 
-CXX_C_API int turbo_agent_runtime_get_checkpoint_trace_events_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_get_checkpoint_trace_events_json_value(
     turbo_agent_runtime_t *runtime, const char *checkpoint_id,
     json_value_t **out_events);
 
-CXX_C_API int turbo_agent_runtime_get_run_trace_events_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_get_run_trace_events_json_value(
     turbo_agent_runtime_t *runtime, const char *run_id,
     json_value_t **out_events);
 
@@ -130,7 +130,7 @@ CXX_C_API int turbo_agent_runtime_get_run_trace_events_json_value(
  * Arrays, scalars, and null replace the target value. This helper does not
  * persist the prepared override back into the runtime.
  */
-CXX_C_API int turbo_agent_runtime_prepare_checkpoint_state_override_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_prepare_checkpoint_state_override_json_value(
     turbo_agent_runtime_t *runtime, const char *checkpoint_id,
     const json_value_t *state_patch,
     json_value_t **out_state_override);
@@ -143,7 +143,7 @@ CXX_C_API int turbo_agent_runtime_prepare_checkpoint_state_override_json_value(
  * then applies the patch to that run's latest checkpoint state. This helper
  * only prepares the full override value and does not persist it.
  */
-CXX_C_API int turbo_agent_runtime_prepare_thread_state_override_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_prepare_thread_state_override_json_value(
     turbo_agent_runtime_t *runtime, const char *thread_id,
     const json_value_t *state_patch,
     json_value_t **out_state_override);
@@ -155,7 +155,7 @@ CXX_C_API int turbo_agent_runtime_prepare_thread_state_override_json_value(
  * It does not prefer the thread head / pending checkpoint. New hosts that need
  * thread-head semantics should prefer `get_thread_head_trace_events_json_value(...)`.
  */
-CXX_C_API int turbo_agent_runtime_get_thread_trace_events_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_get_thread_trace_events_json_value(
     turbo_agent_runtime_t *runtime, const char *thread_id,
     json_value_t **out_events);
 
@@ -165,7 +165,7 @@ CXX_C_API int turbo_agent_runtime_get_thread_trace_events_json_value(
  * The runtime resolves the newest interrupted run first. When the thread has
  * no interrupted run, it falls back to the newest run by `updated_at`.
  */
-CXX_C_API int turbo_agent_runtime_get_thread_head_trace_events_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_get_thread_head_trace_events_json_value(
     turbo_agent_runtime_t *runtime, const char *thread_id,
     json_value_t **out_events);
 
@@ -195,7 +195,7 @@ CXX_C_API int turbo_agent_runtime_get_thread_head_trace_events_json_value(
  * @param out_lineage_json Output JSON object owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_list_thread_lineage(turbo_agent_runtime_t *runtime,
+TURBO_AGENT_API int turbo_agent_runtime_list_thread_lineage(turbo_agent_runtime_t *runtime,
                                                       const char *thread_id,
                                                       json_value_t **out_lineage_json);
 
@@ -233,7 +233,7 @@ CXX_C_API int turbo_agent_runtime_list_thread_lineage(turbo_agent_runtime_t *run
  * @param out_branch_tree_json Output JSON object owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_get_branch_tree(turbo_agent_runtime_t *runtime,
+TURBO_AGENT_API int turbo_agent_runtime_get_branch_tree(turbo_agent_runtime_t *runtime,
                                                   const char *thread_id,
                                                   json_value_t **out_branch_tree_json);
 
@@ -260,7 +260,7 @@ CXX_C_API int turbo_agent_runtime_get_branch_tree(turbo_agent_runtime_t *runtime
  * @param out_context_json Output JSON object owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_get_checkpoint_context(turbo_agent_runtime_t *runtime,
+TURBO_AGENT_API int turbo_agent_runtime_get_checkpoint_context(turbo_agent_runtime_t *runtime,
                                                          const char *checkpoint_id,
                                                          json_value_t **out_context_json);
 
@@ -274,7 +274,7 @@ CXX_C_API int turbo_agent_runtime_get_checkpoint_context(turbo_agent_runtime_t *
  * The sink receives the same TurboParser JSON-native history event objects returned by
  * `turbo_agent_runtime_load_history_events_json_value(...)`, in replay order.
  */
-CXX_C_API int turbo_agent_runtime_replay_history_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_replay_history_json_value(
     turbo_agent_runtime_t *runtime, const char *run_id, const char *checkpoint_id,
     turbo_event_sink_json_value_fn event_sink, void *event_sink_user_data);
 
@@ -284,7 +284,7 @@ CXX_C_API int turbo_agent_runtime_replay_history_json_value(
  * The runtime resolves the thread's newest interrupted run first. If no
  * interrupted run exists, it falls back to the newest run by `updated_at`.
  */
-CXX_C_API int turbo_agent_runtime_replay_thread_history_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_replay_thread_history_json_value(
     turbo_agent_runtime_t *runtime, const char *thread_id, turbo_event_sink_json_value_fn event_sink,
     void *event_sink_user_data);
 
@@ -304,7 +304,7 @@ CXX_C_API int turbo_agent_runtime_replay_thread_history_json_value(
  * This is a host-facing bridge over the existing durable history facts; it
  * does not define or persist a second event log.
  */
-CXX_C_API int turbo_agent_runtime_observe_history_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_observe_history_json_value(
     turbo_agent_runtime_t *runtime, const char *run_id, const char *checkpoint_id,
     const turbo_agent_observer_json_value_sink_t *sink);
 
@@ -318,7 +318,7 @@ CXX_C_API int turbo_agent_runtime_observe_history_json_value(
  * `turbo_agent_runtime_observe_history_json_value(...)` would emit for the resolved
  * run lineage.
  */
-CXX_C_API int turbo_agent_runtime_observe_thread_history_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_observe_thread_history_json_value(
     turbo_agent_runtime_t *runtime, const char *thread_id,
     const turbo_agent_observer_json_value_sink_t *sink);
 
@@ -355,7 +355,7 @@ CXX_C_API int turbo_agent_runtime_observe_thread_history_json_value(
  * @param out_timeline Output TurboParser JSON-native object owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_get_thread_timeline_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_get_thread_timeline_json_value(
     turbo_agent_runtime_t *runtime, const char *thread_id,
     json_value_t **out_timeline);
 
@@ -401,7 +401,7 @@ CXX_C_API int turbo_agent_runtime_get_thread_timeline_json_value(
  * - `history_events`
  * - `trace_events`
  */
-CXX_C_API int turbo_agent_runtime_get_thread_observability_index(
+TURBO_AGENT_API int turbo_agent_runtime_get_thread_observability_index(
     turbo_agent_runtime_t *runtime, const char *thread_id,
     json_value_t **out_index_json);
 
@@ -440,7 +440,7 @@ CXX_C_API int turbo_agent_runtime_get_thread_observability_index(
  * @param out_indexes_json Output JSON array owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_list_observability_indexes(
+TURBO_AGENT_API int turbo_agent_runtime_list_observability_indexes(
     turbo_agent_runtime_t *runtime, json_value_t **out_indexes_json);
 
 /**
@@ -483,7 +483,7 @@ CXX_C_API int turbo_agent_runtime_list_observability_indexes(
  * @param out_indexes_json Output JSON array owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_list_observability_indexes_filtered(
+TURBO_AGENT_API int turbo_agent_runtime_list_observability_indexes_filtered(
     turbo_agent_runtime_t *runtime, const json_value_t *filters_json,
     json_value_t **out_indexes_json);
 
@@ -510,7 +510,7 @@ CXX_C_API int turbo_agent_runtime_list_observability_indexes_filtered(
  * @param out_state_override Output TurboParser JSON-native state owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_prepare_checkpoint_command_override_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_prepare_checkpoint_command_override_json_value(
     turbo_agent_runtime_t *runtime, const char *checkpoint_id,
     const json_value_t *command,
     json_value_t **out_state_override);
@@ -523,7 +523,7 @@ CXX_C_API int turbo_agent_runtime_prepare_checkpoint_command_override_json_value
  * that run's latest checkpoint. This helper only prepares the resulting
  * override and does not persist it.
  */
-CXX_C_API int turbo_agent_runtime_prepare_thread_command_override_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_prepare_thread_command_override_json_value(
     turbo_agent_runtime_t *runtime, const char *thread_id,
     const json_value_t *command,
     json_value_t **out_state_override);

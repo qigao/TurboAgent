@@ -726,7 +726,7 @@ checkpoint 恢复。`test_turbo_agent_tool_claim` 强制两个独立 executor/Ru
 batch 的首个 COMMITTED 写失败，验证 UNKNOWN/COMMITTED 的整批恢复均不重复 callback，
 并组合覆盖同一嵌套作用域的跨 owner 栅栏及 parent/fork 的独立 Run 身份。
 进程测试另覆盖 admitted 写入前后共十个崩溃点。可通过
-`ctest --preset win-release-user -R 'tool_(claim|journal)' --output-on-failure` 运行本组。
+`slate test --preset tests --filter tool_claim` 和 `slate test --preset tests --filter tool_journal` 运行本组。
 JSON 分配失败路径已检查返回值，但未做 allocator 故障注入。
 
 ### 8.6 工具结果进入会话的提交边界

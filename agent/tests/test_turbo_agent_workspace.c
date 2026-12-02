@@ -1,7 +1,7 @@
 #include "tinytest.h"
 #include "turbo_agent_workspace.h"
 
-#include <cmeta_fs.h>
+#include <file/fs.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,12 +27,12 @@ static int workspace_transport(const char *request_json, char **out_response_jso
 }
 
 static int workspace_write_text(const char *path, const char *text) {
-  cmeta_fs_buf_t buffer = cmeta_fs_buf_init((void *)text, strlen(text));
-  return cmeta_fs_write_file(path, &buffer);
+  fs_buf_t buffer = fs_buf_init((void *)text, strlen(text));
+  return fs_write_file(path, &buffer);
 }
 
 static int workspace_join(char *out, size_t out_size, const char *base, const char *path) {
-  return cmeta_fs_path_join(out, out_size, base, path);
+  return fs_path_join(out, out_size, base, path);
 }
 
 spec("turbo agent workspace") {
@@ -69,9 +69,9 @@ spec("turbo agent workspace") {
     check_equal(workspace_join(src, sizeof(src), root, "src"), 0);
     check_equal(workspace_join(skills, sizeof(skills), root, "skills"), 0);
     check_equal(workspace_join(skill_dir, sizeof(skill_dir), skills, "repo-review"), 0);
-    check_equal(cmeta_fs_mkdir(src, 0700), 0);
-    check_equal(cmeta_fs_mkdir(skills, 0700), 0);
-    check_equal(cmeta_fs_mkdir(skill_dir, 0700), 0);
+    check_equal(fs_mkdir(src, 0700), 0);
+    check_equal(fs_mkdir(skills, 0700), 0);
+    check_equal(fs_mkdir(skill_dir, 0700), 0);
     check_equal(workspace_join(root_agents, sizeof(root_agents), root, "AGENTS.md"), 0);
     check_equal(workspace_join(nested_agents, sizeof(nested_agents), src, "AGENTS.md"), 0);
     check_equal(workspace_join(skill_path, sizeof(skill_path), skill_dir, "SKILL.md"), 0);
@@ -141,8 +141,8 @@ spec("turbo agent workspace") {
     check_not_null(root);
     check_equal(workspace_join(skills, sizeof(skills), root, "skills"), 0);
     check_equal(workspace_join(skill_dir, sizeof(skill_dir), skills, "build-helper"), 0);
-    check_equal(cmeta_fs_mkdir(skills, 0700), 0);
-    check_equal(cmeta_fs_mkdir(skill_dir, 0700), 0);
+    check_equal(fs_mkdir(skills, 0700), 0);
+    check_equal(fs_mkdir(skill_dir, 0700), 0);
     check_equal(workspace_join(skill_path, sizeof(skill_path), skill_dir, "SKILL.md"), 0);
     check_equal(workspace_write_text(skill_path, skill_text), 0);
     policy.allow_custom_tools = 0;
@@ -185,8 +185,8 @@ spec("turbo agent workspace") {
     check_not_null(root);
     check_equal(workspace_join(skills, sizeof(skills), root, "skills"), 0);
     check_equal(workspace_join(skill_dir, sizeof(skill_dir), skills, "network-helper"), 0);
-    check_equal(cmeta_fs_mkdir(skills, 0700), 0);
-    check_equal(cmeta_fs_mkdir(skill_dir, 0700), 0);
+    check_equal(fs_mkdir(skills, 0700), 0);
+    check_equal(fs_mkdir(skill_dir, 0700), 0);
     check_equal(workspace_join(skill_path, sizeof(skill_path), skill_dir, "SKILL.md"), 0);
     check_equal(workspace_write_text(skill_path, skill_text), 0);
     policy.allow_network = 0;

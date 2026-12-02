@@ -63,17 +63,17 @@ typedef struct turbo_mcp_tool_pack_config_s {
 } turbo_mcp_tool_pack_config_t;
 
 /** Initialize bounded defaults and MCP protocol version 2026-07-28. */
-CXX_C_API void turbo_mcp_tool_pack_config_init(turbo_mcp_tool_pack_config_t *config);
+TURBO_MCP_TOOLS_API void turbo_mcp_tool_pack_config_init(turbo_mcp_tool_pack_config_t *config);
 
 /**
  * Create an empty pack and its transport. Discovery is explicit through
  * refresh(), so network/protocol errors have a return status and diagnostic.
  */
-CXX_C_API turbo_mcp_tool_pack_t *
+TURBO_MCP_TOOLS_API turbo_mcp_tool_pack_t *
 turbo_mcp_tool_pack_create(const turbo_mcp_tool_pack_config_t *config);
 
 /** Destroy the registry before releasing transport and copied credentials. */
-CXX_C_API void turbo_mcp_tool_pack_destroy(turbo_mcp_tool_pack_t *pack);
+TURBO_MCP_TOOLS_API void turbo_mcp_tool_pack_destroy(turbo_mcp_tool_pack_t *pack);
 
 /**
  * Discover every tools/list page and atomically replace the current registry.
@@ -87,7 +87,7 @@ CXX_C_API void turbo_mcp_tool_pack_destroy(turbo_mcp_tool_pack_t *pack);
  * This is a single-owner control-plane operation. Do not refresh concurrently
  * with registry projection or execution.
  */
-CXX_C_API turbo_tool_status_t turbo_mcp_tool_pack_refresh(turbo_mcp_tool_pack_t *pack);
+TURBO_MCP_TOOLS_API turbo_tool_status_t turbo_mcp_tool_pack_refresh(turbo_mcp_tool_pack_t *pack);
 
 /**
  * Borrowed registry; valid until the next refresh or destruction.
@@ -100,13 +100,13 @@ CXX_C_API turbo_tool_status_t turbo_mcp_tool_pack_refresh(turbo_mcp_tool_pack_t 
  * TURBO_TOOL_UNKNOWN_SIDE_EFFECT through contextual callbacks, with no output.
  * Local preparation failures retain their typed status. Discovery is unchanged.
  */
-CXX_C_API turbo_tool_registry_t *turbo_mcp_tool_pack_registry(turbo_mcp_tool_pack_t *pack);
+TURBO_MCP_TOOLS_API turbo_tool_registry_t *turbo_mcp_tool_pack_registry(turbo_mcp_tool_pack_t *pack);
 
-CXX_C_API size_t turbo_mcp_tool_pack_tool_count(const turbo_mcp_tool_pack_t *pack);
-CXX_C_API size_t turbo_mcp_tool_pack_rejected_tool_count(const turbo_mcp_tool_pack_t *pack);
+TURBO_MCP_TOOLS_API size_t turbo_mcp_tool_pack_tool_count(const turbo_mcp_tool_pack_t *pack);
+TURBO_MCP_TOOLS_API size_t turbo_mcp_tool_pack_rejected_tool_count(const turbo_mcp_tool_pack_t *pack);
 
 /** Borrowed diagnostic, replaced by the next pack operation. */
-CXX_C_API const char *turbo_mcp_tool_pack_last_error(const turbo_mcp_tool_pack_t *pack);
+TURBO_MCP_TOOLS_API const char *turbo_mcp_tool_pack_last_error(const turbo_mcp_tool_pack_t *pack);
 
 #ifdef __cplusplus
 }

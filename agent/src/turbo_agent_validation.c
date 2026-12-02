@@ -8,7 +8,7 @@
 #include <json_parser.h>
 #include "turbo_prompt.h"
 
-#include <fmt.h>
+#include <core/fmt.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -193,7 +193,7 @@ static int turbo_agent_json_schema_validate(const json_value_t *value,
   return 1;
 }
 
-CXX_C_API int turbo_agent_structured_output_valid_for_state(const turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_structured_output_valid_for_state(const turbo_agent_t *agent,
                                                             const json_value_t *state,
                                                             char **out_reason) {
   json_value_t *parsed = NULL;
@@ -233,7 +233,7 @@ CXX_C_API int turbo_agent_structured_output_valid_for_state(const turbo_agent_t 
   return valid;
 }
 
-CXX_C_API json_value_t *turbo_agent_build_structured_retry_state(const json_value_t *state,
+TURBO_AGENT_API json_value_t *turbo_agent_build_structured_retry_state(const json_value_t *state,
                                                                  size_t attempt_index,
                                                                  const char *reason) {
   static const char *retry_prefix =

@@ -54,24 +54,24 @@ typedef struct turbo_runnable_wrap_config_s {
 /**
  * @brief Create one TurboParser JSON-native runnable.
  */
-CXX_C_API turbo_runnable_t *turbo_runnable_create(const turbo_runnable_config_t *config);
+TURBO_AGENT_API turbo_runnable_t *turbo_runnable_create(const turbo_runnable_config_t *config);
 
 /**
  * @brief Destroy one runnable handle.
  */
-CXX_C_API void turbo_runnable_destroy(turbo_runnable_t *runnable);
+TURBO_AGENT_API void turbo_runnable_destroy(turbo_runnable_t *runnable);
 
 /**
  * @brief Invoke one runnable against TurboParser JSON-native input.
  */
-CXX_C_API int turbo_runnable_invoke_json_value(const turbo_runnable_t *runnable,
+TURBO_AGENT_API int turbo_runnable_invoke_json_value(const turbo_runnable_t *runnable,
                                          const json_value_t *input,
                                          json_value_t **out_output);
 
 /**
  * @brief Invoke one runnable and stream canonical trace events to one sink.
  */
-CXX_C_API int turbo_runnable_invoke_json_value_stream(
+TURBO_AGENT_API int turbo_runnable_invoke_json_value_stream(
     const turbo_runnable_t *runnable, const json_value_t *input,
     turbo_event_sink_json_value_fn event_sink, void *event_sink_user_data,
     json_value_t **out_output);
@@ -79,21 +79,21 @@ CXX_C_API int turbo_runnable_invoke_json_value_stream(
 /**
  * @brief Invoke one runnable and capture canonical events into one log.
  */
-CXX_C_API int turbo_runnable_invoke_json_value_log(
+TURBO_AGENT_API int turbo_runnable_invoke_json_value_log(
     const turbo_runnable_t *runnable, const json_value_t *input,
     turbo_event_log_t *log, json_value_t **out_output);
 
 /**
  * @brief Invoke one runnable for each element in a TurboParser JSON-native input array.
  */
-CXX_C_API int turbo_runnable_batch_json_value(
+TURBO_AGENT_API int turbo_runnable_batch_json_value(
     const turbo_runnable_t *runnable, const json_value_t *inputs,
     json_value_t **out_outputs);
 
 /**
  * @brief Compose two runnables left-to-right.
  */
-CXX_C_API turbo_runnable_t *turbo_runnable_pipe(const turbo_runnable_t *first,
+TURBO_AGENT_API turbo_runnable_t *turbo_runnable_pipe(const turbo_runnable_t *first,
                                                 const turbo_runnable_t *second);
 
 /**
@@ -102,25 +102,25 @@ CXX_C_API turbo_runnable_t *turbo_runnable_pipe(const turbo_runnable_t *first,
  * The inner runnable is borrowed and must outlive the wrapper. Hook replacement
  * values transfer ownership to the wrapper; NULL means "use the original".
  */
-CXX_C_API turbo_runnable_t *turbo_runnable_wrap_json_value(
+TURBO_AGENT_API turbo_runnable_t *turbo_runnable_wrap_json_value(
     const turbo_runnable_t *inner, const turbo_runnable_wrap_config_t *config);
 
 /**
  * @brief Wrap one chain as a runnable. The chain must outlive the runnable.
  */
-CXX_C_API turbo_runnable_t *turbo_runnable_from_chain(turbo_chain_t *chain);
+TURBO_AGENT_API turbo_runnable_t *turbo_runnable_from_chain(turbo_chain_t *chain);
 
 /**
  * @brief Wrap one graph as a runnable. The graph must outlive the runnable.
  */
-CXX_C_API turbo_runnable_t *turbo_runnable_from_graph(
+TURBO_AGENT_API turbo_runnable_t *turbo_runnable_from_graph(
     turbo_graph_t *graph, const turbo_graph_run_options_t *options,
     turbo_graph_run_result_t *result_sink);
 
 /**
  * @brief Wrap one state graph as a runnable. The graph must outlive the runnable.
  */
-CXX_C_API turbo_runnable_t *turbo_runnable_from_state_graph(
+TURBO_AGENT_API turbo_runnable_t *turbo_runnable_from_state_graph(
     turbo_state_graph_t *graph, const char *thread_id,
     const turbo_state_graph_run_options_t *options,
     turbo_state_graph_run_result_t *result_sink);
@@ -132,7 +132,7 @@ CXX_C_API turbo_runnable_t *turbo_runnable_from_state_graph(
  * `input`, `text`, or `user_text`, or a canonical prompt-message array under
  * `messages`.
  */
-CXX_C_API turbo_runnable_t *turbo_runnable_from_agent_session(
+TURBO_AGENT_API turbo_runnable_t *turbo_runnable_from_agent_session(
     turbo_agent_session_t *session, const turbo_graph_run_options_t *options);
 
 /**
@@ -140,7 +140,7 @@ CXX_C_API turbo_runnable_t *turbo_runnable_from_agent_session(
  *
  * Uses the same input and output shape as `turbo_runnable_from_agent_session`.
  */
-CXX_C_API turbo_runnable_t *turbo_runnable_from_agent_app(
+TURBO_AGENT_API turbo_runnable_t *turbo_runnable_from_agent_app(
     turbo_agent_app_t *app, const turbo_graph_run_options_t *options);
 
 #ifdef __cplusplus

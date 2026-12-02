@@ -9,11 +9,11 @@
 #ifdef TURBO_CLI_CODING_TOOLS
 #include "turbo_coding_tools.h"
 #endif
-#include <cmeta_fs.h>
-#include <salts/clock.h>
-#include <tstr.h>
-#include <vstr.h>
-#include <tlog.h>
+#include <file/fs.h>
+#include <core/clock.h>
+#include <core/tstr.h>
+#include <core/vstr.h>
+#include <core/tlog.h>
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
@@ -63,9 +63,9 @@ static void cli_report_failure(FILE *diagnostics, const json_value_t *state,
   int64_t transport = turbo_runtime_json_value_as_int64(json_object_get(last, "transport_status"), 0);
   const char *hint = "Check run limits and model configuration.";
   tlog_t *logger;
-  cmeta_log_sink_t *sink;
+  log_sink_t *sink;
   const tlog_config_t config = {.min_level = SALTS_LOG_LEVEL_ERROR};
-  const cmeta_console_sink_opts_t sink_options = {
+  const console_sink_opts_t sink_options = {
       .output = diagnostics, .use_colors = 0, .pattern = "{message}"};
   if (http < 100 || http > 599) http = 0;
   if (transport < INT_MIN || transport > INT_MAX) transport = 0;
@@ -88,9 +88,9 @@ static void cli_report_failure(FILE *diagnostics, const json_value_t *state,
    * default logger. The caller's existing failure line survives logger OOM. */
   logger = tlog_create(&config);
   if (!logger) return;
-  sink = cmeta_sink_console_create(&sink_options);
+  sink = sink_console_create(&sink_options);
   if (!sink || tlog_add_sink(logger, sink) != 0) {
-    cmeta_sink_destroy(sink);
+    sink_destroy(sink);
     tlog_destroy(logger);
     return;
   }
@@ -288,14 +288,14 @@ int turbo_cli_run(const turbo_cli_options_t *cli_options, FILE *input, FILE *out
   turbo_cli_vector_t *vector = NULL;
   turbo_tool_registry_t *registry = NULL;
   turbo_agent_workspace_t *workspace_context = NULL;
-  cmeta_threadpool_t *pool = NULL;
+  threadpool_t *pool = NULL;
   turbo_agent_harness_t *harness = NULL;
   turbo_agent_session_t *session;
   json_value_t *previous = NULL;
   turbo_agent_session_config_t session_config = {0};
   turbo_agent_app_config_t app_config = {0};
   turbo_agent_harness_config_t harness_config;
-  cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+  threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
   turbo_agent_policy_t policy = turbo_agent_policy_default();
   turbo_cli_storage_t storage = {0};
   turbo_cli_approval_t approval = {0};
@@ -400,7 +400,7 @@ int turbo_cli_run(const turbo_cli_options_t *cli_options, FILE *input, FILE *out
     if (rc != TURBO_TOOL_OK) { fputs("Cannot initialize workspace tools.\n", diagnostics); goto done; }
   }
 #endif
-  pool = cmeta_threadpool_create_with_config(&pool_config);
+  pool = threadpool_create_with_config(&pool_config);
   if (!pool) goto done;
   if (model_override) session_config.agent_config = *model_override;
   else (void)turbo_agent_config_apply_env(&session_config.agent_config, NULL, 0);
@@ -496,7 +496,7 @@ int turbo_cli_run(const turbo_cli_options_t *cli_options, FILE *input, FILE *out
       fputs("Cannot prepare workflow; no model call was submitted.\n", diagnostics); goto done;
     }
     options.graph_options = &graph_options;
-    options.deadline_mono_ms = cmeta_monotonic_ms() + CLI_EXECUTION_TIMEOUT_MS;
+    options.deadline_mono_ms = monotonic_ms() + CLI_EXECUTION_TIMEOUT_MS;
     approval.reviews = 0;
     if (turbo_cli_storage_begin(&storage, session) != SALTS_OK) {
       json_free(state);
@@ -516,7 +516,7 @@ int turbo_cli_run(const turbo_cli_options_t *cli_options, FILE *input, FILE *out
       }
       /* Result publication can precede terminal callback cleanup. The next
        * Session projection requires quiescence, so drain this single-worker pool. */
-      cmeta_threadpool_wait(pool);
+      threadpool_wait(pool);
       if (approval_profile && rc == SALTS_OK) {
         int reviewed = turbo_cli_approval_resume(&approval, harness, session, &options,
             &execution, cli_options, input, diagnostics, interrupted);
@@ -542,7 +542,7 @@ int turbo_cli_run(const turbo_cli_options_t *cli_options, FILE *input, FILE *out
 done:
   json_free(previous);
   turbo_agent_harness_release(harness);
-  if (pool) { cmeta_threadpool_wait(pool); cmeta_threadpool_destroy(pool); }
+  if (pool) { threadpool_wait(pool); threadpool_destroy(pool); }
   turbo_cli_approval_clear(&approval);
   turbo_cli_storage_close(&storage);
   turbo_agent_workspace_destroy(workspace_context);

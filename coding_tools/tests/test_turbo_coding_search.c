@@ -1,31 +1,31 @@
 #include "tinytest.h"
 #include "turbo_coding_tools.h"
-#include <cmeta_fs.h>
-#include <cmeta_uuid.h>
-#include <fmt.h>
-#include <salts/clock.h>
-#include <salts/thread.h>
+#include <file/fs.h>
+#include <core/uuid.h>
+#include <core/fmt.h>
+#include <core/clock.h>
+#include <threads/threads.h>
 #include <stdlib.h>
 #include <string.h>
 
 static tstr search_workspace(void) {
   char temp[SALTS_FS_MAX_PATH], path[SALTS_FS_MAX_PATH], uuid[SALTS_UUID_STRING_SIZE];
-  cmeta_uuid_t id;
-  if (cmeta_fs_get_tmpdir(temp, sizeof(temp)) != 0 || cmeta_uuid_v4_generate(&id) != 0 ||
-      cmeta_uuid_format(&id, uuid, sizeof(uuid)) != 0 ||
-      cmeta_fs_path_join(path, sizeof(path), temp, uuid) != 0 || cmeta_fs_mkdir(path, 0700) != 0)
+  uuid_t id;
+  if (fs_get_tmpdir(temp, sizeof(temp)) != 0 || uuid_v4_generate(id) != 0 ||
+      uuid_format(id, uuid, sizeof(uuid)) != 0 ||
+      fs_path_join(path, sizeof(path), temp, uuid) != 0 || fs_mkdir(path, 0700) != 0)
     return NULL;
   return tstr_dup(path);
 }
 
-static void search_write(cmeta_fs_root_t *root, const char *path, const char *text, size_t size) {
-  cmeta_fs_root_file_t *file = NULL;
+static void search_write(fs_root_t *root, const char *path, const char *text, size_t size) {
+  fs_root_file_t *file = NULL;
   int written, closed;
-  check_equal(cmeta_fs_root_file_open(
+  check_equal(fs_root_file_open(
                   root, path, SALTS_FS_O_WRONLY | SALTS_FS_O_CREAT | SALTS_FS_O_TRUNC, 0600, &file),
               0);
-  written = cmeta_fs_root_file_write(file, text, size);
-  closed = cmeta_fs_root_file_close(file);
+  written = fs_root_file_write(file, text, size);
+  closed = fs_root_file_close(file);
   check_equal(written, (int)size);
   check_equal(closed, 0);
 }
@@ -71,7 +71,7 @@ static void search_existing_free(void *user) { ++*(int *)user; }
 
 spec("bounded workspace literal search") {
   static tstr directory, large;
-  static cmeta_fs_root_t *root;
+  static fs_root_t *root;
   static turbo_tool_registry_t *registry;
   static turbo_coding_tools_config_t config;
   static json_value_t *args, *result;
@@ -79,16 +79,16 @@ spec("bounded workspace literal search") {
   static turbo_cancel_source_t *source;
   static turbo_cancel_token_t *token;
   static size_t bulk_files;
-  static cmeta_thread_t threads[2];
+  static sync_thread_t threads[2];
   static search_worker_t workers[2];
   static int existing_freed;
 
   before_each() {
     directory = search_workspace();
     check_not_null(directory);
-    check_equal(cmeta_fs_root_open(directory, &root), 0);
-    check_equal(cmeta_fs_root_mkdir(root, "sub", 0700), 0);
-    check_equal(cmeta_fs_root_mkdir(root, "sub/deep", 0700), 0);
+    check_equal(fs_root_open(directory, &root), 0);
+    check_equal(fs_root_mkdir(root, "sub", 0700), 0);
+    check_equal(fs_root_mkdir(root, "sub/deep", 0700), 0);
     registry = turbo_tool_registry_create();
     check_not_null(registry);
     turbo_coding_tools_config_init(&config);
@@ -98,7 +98,7 @@ spec("bounded workspace literal search") {
 
   after_each() {
     for (size_t i = 0; i < 2; ++i) {
-      if (threads[i]) cmeta_thread_join(&threads[i]);
+      if (threads[i]) sync_thread_join(&threads[i]);
       threads[i] = NULL;
       json_free(workers[i].result);
       workers[i] = (search_worker_t){0};
@@ -120,19 +120,19 @@ spec("bounded workspace literal search") {
       const char *files[] = {"root.txt", "sub/a.txt", "sub/deep/b.txt", "binary.bin",
                              "invalid.bin"};
       for (size_t i = 0; i < sizeof(files) / sizeof(files[0]); ++i)
-        (void)cmeta_fs_root_unlink(root, files[i]);
+        (void)fs_root_unlink(root, files[i]);
       for (size_t i = 0; i < bulk_files; ++i) {
         tstr path = tstr_format("bulk{}.txt", i);
-        if (path) (void)cmeta_fs_root_unlink(root, path);
+        if (path) (void)fs_root_unlink(root, path);
         tstr_free(path);
       }
-      (void)cmeta_fs_root_rmdir(root, "sub/deep");
-      (void)cmeta_fs_root_rmdir(root, "sub");
-      cmeta_fs_root_close(root);
+      (void)fs_root_rmdir(root, "sub/deep");
+      (void)fs_root_rmdir(root, "sub");
+      fs_root_close(root);
       root = NULL;
     }
     bulk_files = 0;
-    if (directory) check_equal(cmeta_fs_rmdir(directory), 0);
+    if (directory) check_equal(fs_rmdir(directory), 0);
     tstr_free(directory);
     directory = NULL;
   }
@@ -184,11 +184,11 @@ spec("bounded workspace literal search") {
     for (size_t i = 0; i < 2; ++i) {
       workers[i].registry = registry;
       workers[i].pattern = i == 0 ? "alpha" : "beta";
-      check_equal(cmeta_thread_create(&threads[i], search_worker, &workers[i]), SALTS_OK);
+      check_equal(sync_thread_create(&threads[i], search_worker, &workers[i]), SALTS_OK);
     }
     for (size_t i = 0; i < 2; ++i) {
       const json_value_t *matches;
-      check_equal(cmeta_thread_join(&threads[i]), SALTS_OK);
+      check_equal(sync_thread_join(&threads[i]), SALTS_OK);
       threads[i] = NULL;
       check_equal(workers[i].status, TURBO_TOOL_OK);
       matches = json_object_get(workers[i].result, "matches");
@@ -472,7 +472,7 @@ spec("bounded workspace literal search") {
     check_equal(turbo_coding_tools_add_read_only(registry, &config), TURBO_TOOL_OK);
     context.struct_size = sizeof(context);
     context.abi_version = TURBO_TOOL_EXECUTION_CONTEXT_ABI_VERSION;
-    context.deadline_mono_ms = cmeta_monotonic_ms();
+    context.deadline_mono_ms = monotonic_ms();
     args = search_args(".", "hit");
     check_equal(turbo_tool_registry_execute_json_value_with_context(registry, "fs.search", args,
                                                                     &context, &result),

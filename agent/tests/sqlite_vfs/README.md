@@ -140,7 +140,7 @@ checks integrity, exact prior phase/admitted fence, identities and effect counts
 Normal native `BUILD_TESTS=ON` builds include all 58 CTests with label
 `sqlite-vfs`. `TURBOAGENT_SQLITE_VFS_CONFORMANCE=ON` builds only this fixture when
 the full test suite is disabled. The macOS SDK profile uses that option and runs
-`ctest --preset ci-macos-sqlite-vfs --verbose --no-tests=error`; Linux and Windows
+`slate test --preset tests --label sqlite-vfs`; Linux and Windows
 run the cases as part of their full suite. Cross-compiled Android does not run
 this host-native fixture.
 The 14 recovery-restart cases also have label `sqlite-recovery-restart`.

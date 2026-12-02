@@ -10,7 +10,7 @@
 
 #include <http_client/http.h>
 #include <uri_parser.h>
-#include <tstr.h>
+#include <core/tstr.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -146,7 +146,7 @@ static void turbo_agent_http_endpoint_destroy(turbo_agent_http_endpoint_t *endpo
   endpoint->target = NULL;
 }
 
-CXX_C_API int turbo_agent_build_http_headers_openai(const turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_build_http_headers_openai(const turbo_agent_t *agent,
                                                      chttp_header *headers,
                                                      size_t capacity,
                                                      size_t *out_count) {
@@ -161,7 +161,7 @@ CXX_C_API int turbo_agent_build_http_headers_openai(const turbo_agent_t *agent,
   return 0;
 }
 
-CXX_C_API int turbo_agent_build_http_headers_anthropic(const turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_build_http_headers_anthropic(const turbo_agent_t *agent,
                                                        chttp_header *headers,
                                                        size_t capacity,
                                                        size_t *out_count) {
@@ -312,12 +312,12 @@ static int turbo_agent_http_transport_call(const char *request_json, char **out_
   return 0;
 }
 
-CXX_C_API int turbo_agent_http_transport(const char *request_json, char **out_response_json,
+TURBO_AGENT_API int turbo_agent_http_transport(const char *request_json, char **out_response_json,
                                          void *user_data) {
   return turbo_agent_http_transport_call(request_json, out_response_json, user_data, NULL);
 }
 
-CXX_C_API int turbo_agent_http_transport_metadata(const char *request_json,
+TURBO_AGENT_API int turbo_agent_http_transport_metadata(const char *request_json,
     turbo_agent_transport_response_t *response, void *user_data) {
   if (!response) return SALTS_EINVAL;
   *response = (turbo_agent_transport_response_t){

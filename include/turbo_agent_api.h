@@ -1,38 +1,63 @@
 #ifndef TURBO_AGENT_API_H
 #define TURBO_AGENT_API_H
 
-#include <salts/error_codes.h>
+#include <core/error_codes.h>
 
-/*
- * TurboAgent owns its linkage contract. Do not reuse SALTS_API: on Windows
- * Salts consumers receive SALTS_API=dllimport, which must never leak onto
- * TurboAgent definitions.
- *
- * Windows shared libraries are exported by CMake with WINDOWS_EXPORT_ALL_SYMBOLS.
- * Consumers therefore do not need a shared producer/consumer preprocessor state.
- */
-#ifndef TURBO_AGENT_API
-  #if !defined(_WIN32) && defined(__GNUC__) && __GNUC__ >= 4
-    #define TURBO_AGENT_API __attribute__((visibility("default")))
-  #else
-    #define TURBO_AGENT_API
-  #endif
+/* A module marks only its own definitions for export. Consumers can link
+ * the same declarations against the platform import library. */
+#ifdef __cplusplus
+# define TURBO_EXTERN_C extern "C"
+#else
+# define TURBO_EXTERN_C extern
+#endif
+#ifdef _WIN32
+# define TURBO_EXPORT TURBO_EXTERN_C __declspec(dllexport)
+#else
+# define TURBO_EXPORT TURBO_EXTERN_C __attribute__((visibility("default")))
 #endif
 
-#ifndef TURBO_AGENT_C_API
-  #ifdef __cplusplus
-    #define TURBO_AGENT_C_API extern "C" TURBO_AGENT_API
-  #else
-    #define TURBO_AGENT_C_API TURBO_AGENT_API
-  #endif
+#ifndef TURBO_AGENT_API
+# define TURBO_AGENT_API TURBO_EXTERN_C
+#endif
+#ifndef TURBO_AGENT_COMPILER_API
+# define TURBO_AGENT_COMPILER_API TURBO_EXTERN_C
+#endif
+#ifndef TURBO_CODEX_BRIDGE_API
+# define TURBO_CODEX_BRIDGE_API TURBO_EXTERN_C
+#endif
+#ifndef TURBO_CODING_TOOLS_API
+# define TURBO_CODING_TOOLS_API TURBO_EXTERN_C
+#endif
+#ifndef TURBO_HARNESS_API
+# define TURBO_HARNESS_API TURBO_EXTERN_C
+#endif
+#ifndef TURBO_LLM_SANDBOX_API
+# define TURBO_LLM_SANDBOX_API TURBO_EXTERN_C
+#endif
+#ifndef TURBO_MCP_TOOLS_API
+# define TURBO_MCP_TOOLS_API TURBO_EXTERN_C
+#endif
+#ifndef TURBO_PRAKTOR_TOOLS_API
+# define TURBO_PRAKTOR_TOOLS_API TURBO_EXTERN_C
+#endif
+#ifndef TURBO_PROVIDER_API
+# define TURBO_PROVIDER_API TURBO_EXTERN_C
+#endif
+#ifndef TURBO_RUNTIME_API
+# define TURBO_RUNTIME_API TURBO_EXTERN_C
+#endif
+#ifndef TURBO_RUNTIME_CORE_API
+# define TURBO_RUNTIME_CORE_API TURBO_EXTERN_C
+#endif
+#ifndef TURBO_RUNTIME_DATA_API
+# define TURBO_RUNTIME_DATA_API TURBO_EXTERN_C
+#endif
+#ifndef TURBO_RUNTIME_TOOLS_API
+# define TURBO_RUNTIME_TOOLS_API TURBO_EXTERN_C
 #endif
 
 #ifndef CXX_C_API
-  #ifdef __cplusplus
-    #define CXX_C_API extern "C" TURBO_AGENT_API
-  #else
-    #define CXX_C_API TURBO_AGENT_API
-  #endif
+# define CXX_C_API TURBO_EXTERN_C
 #endif
 
-#endif /* TURBO_AGENT_API_H */
+#endif

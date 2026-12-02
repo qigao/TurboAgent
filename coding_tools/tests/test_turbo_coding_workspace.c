@@ -1,19 +1,19 @@
 #include "tinytest.h"
 #include "turbo_coding_tools.h"
-#include <cmeta_fs.h>
-#include <cmeta_uuid.h>
-#include <salts/clock.h>
-#include <salts/thread.h>
-#include <tstr.h>
+#include <file/fs.h>
+#include <core/uuid.h>
+#include <core/clock.h>
+#include <threads/threads.h>
+#include <core/tstr.h>
 #include <stdlib.h>
 #include <string.h>
 
 static tstr workspace_create(void) {
   char temp[SALTS_FS_MAX_PATH], path[SALTS_FS_MAX_PATH], uuid[SALTS_UUID_STRING_SIZE];
-  cmeta_uuid_t id;
-  if (cmeta_fs_get_tmpdir(temp, sizeof(temp)) != 0 || cmeta_uuid_v4_generate(&id) != 0 ||
-      cmeta_uuid_format(&id, uuid, sizeof(uuid)) != 0 ||
-      cmeta_fs_path_join(path, sizeof(path), temp, uuid) != 0 || cmeta_fs_mkdir(path, 0700) != 0) return NULL;
+  uuid_t id;
+  if (fs_get_tmpdir(temp, sizeof(temp)) != 0 || uuid_v4_generate(id) != 0 ||
+      uuid_format(id, uuid, sizeof(uuid)) != 0 ||
+      fs_path_join(path, sizeof(path), temp, uuid) != 0 || fs_mkdir(path, 0700) != 0) return NULL;
   return tstr_dup(path);
 }
 
@@ -29,8 +29,8 @@ static json_value_t *invoke(turbo_tool_registry_t *registry, const char *tool, c
 
 static void remove_file(const char *root, const char *relative) {
   char path[SALTS_FS_MAX_PATH];
-  check_equal(cmeta_fs_path_join(path, sizeof(path), root, relative), 0);
-  check_equal(cmeta_fs_unlink(path), 0);
+  check_equal(fs_path_join(path, sizeof(path), root, relative), 0);
+  check_equal(fs_unlink(path), 0);
 }
 
 static json_value_t *command_arguments(const char *mode) {
@@ -55,7 +55,7 @@ static int existing_tool(const char *arguments, char **out, void *data) {
 static void existing_tool_free(void *data) { ++*(int *)data; }
 
 static void cancel_later(void *data) {
-  cmeta_sleep_ms(150);
+  sleep_ms(150);
   turbo_cancel_source_cancel(data, TURBO_CANCEL_USER);
 }
 
@@ -108,7 +108,7 @@ spec("workspace coding tools") {
     check_false(json_get_bool(result, "ok", 1)); json_free(result);
     turbo_tool_registry_destroy(registry);
     remove_file(root, "note.txt");
-    check_equal(cmeta_fs_rmdir(root), 0);
+    check_equal(fs_rmdir(root), 0);
     tstr_free(root);
   }
 
@@ -129,7 +129,7 @@ spec("workspace coding tools") {
     result = invoke(registry, "fs.read", "{\"path\":\"note.txt\"}");
     check_equal(strcmp(json_get_string(result, "content"), "0123456789"), 0); json_free(result);
     turbo_tool_registry_destroy(registry); remove_file(root, "note.txt");
-    check_equal(cmeta_fs_rmdir(root), 0); tstr_free(root);
+    check_equal(fs_rmdir(root), 0); tstr_free(root);
   }
 
   it("should reject linked directories for read, list and file replacement") {
@@ -137,11 +137,11 @@ spec("workspace coding tools") {
     char link[SALTS_FS_MAX_PATH], secret[SALTS_FS_MAX_PATH];
     turbo_coding_workspace_config_t config;
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
-    cmeta_fs_buf_t contents = cmeta_fs_buf_init("outside", 7), verify = {0};
+    fs_buf_t contents = fs_buf_init("outside", 7), verify = {0};
     json_value_t *result;
-    check_equal(cmeta_fs_path_join(link, sizeof(link), root, "link"), 0);
-    check_equal(cmeta_fs_path_join(secret, sizeof(secret), outside, "secret.txt"), 0);
-    check_equal(cmeta_fs_write_file(secret, &contents), 0);
+    check_equal(fs_path_join(link, sizeof(link), root, "link"), 0);
+    check_equal(fs_path_join(secret, sizeof(secret), outside, "secret.txt"), 0);
+    check_equal(fs_write_file(secret, &contents), 0);
     turbo_coding_workspace_config_init(&config); config.files.workspace_root = root;
     check_equal(turbo_coding_tools_add_workspace(registry, &config), TURBO_TOOL_OK);
 #ifdef _WIN32
@@ -158,7 +158,7 @@ spec("workspace coding tools") {
       json_free(result); json_free(arguments); tstr_free(command);
     }
 #else
-    check_equal(cmeta_fs_symlink(outside, link, 1), 0);
+    check_equal(fs_symlink(outside, link, 1), 0);
 #endif
     result = invoke(registry, "fs.read", "{\"path\":\"link/secret.txt\"}");
     check_false(json_get_bool(result, "ok", 1)); json_free(result);
@@ -173,17 +173,17 @@ spec("workspace coding tools") {
     json_free(result);
     result = invoke(registry, "fs.write", "{\"path\":\"link/secret.txt\",\"content\":\"changed\"}");
     check_false(json_get_bool(result, "ok", 1)); json_free(result);
-    check_equal(cmeta_fs_read_file(secret, &verify), 0);
+    check_equal(fs_read_file(secret, &verify), 0);
     check_equal(verify.len, 7); check_equal(memcmp(verify.base, "outside", 7), 0);
-    cmeta_fs_buf_free(&verify);
+    fs_buf_free(&verify);
     turbo_tool_registry_destroy(registry);
 #ifdef _WIN32
-    check_equal(cmeta_fs_rmdir(link), 0);
+    check_equal(fs_rmdir(link), 0);
 #else
-    check_equal(cmeta_fs_unlink(link), 0);
+    check_equal(fs_unlink(link), 0);
 #endif
-    check_equal(cmeta_fs_unlink(secret), 0);
-    check_equal(cmeta_fs_rmdir(root), 0); check_equal(cmeta_fs_rmdir(outside), 0);
+    check_equal(fs_unlink(secret), 0);
+    check_equal(fs_rmdir(root), 0); check_equal(fs_rmdir(outside), 0);
     tstr_free(root); tstr_free(outside);
   }
 
@@ -209,7 +209,7 @@ spec("workspace coding tools") {
     check_null(output);
     turbo_cancel_token_release(token); turbo_cancel_source_destroy(source);
     turbo_tool_registry_destroy(registry);
-    check_equal(cmeta_fs_rmdir(root), 0);
+    check_equal(fs_rmdir(root), 0);
     tstr_free(root);
   }
 
@@ -228,7 +228,7 @@ spec("workspace coding tools") {
     check_equal(turbo_tool_registry_execute(registry, "fs.edit", "{}", &output), TURBO_TOOL_OK);
     check_equal(strcmp(output, "{}"), 0); free(output);
     turbo_tool_registry_destroy(registry); check_equal(freed, 1);
-    check_equal(cmeta_fs_rmdir(root), 0); tstr_free(root);
+    check_equal(fs_rmdir(root), 0); tstr_free(root);
   }
 
   for (int legacy = 0; legacy < 2; ++legacy) {
@@ -238,7 +238,7 @@ spec("workspace coding tools") {
       turbo_tool_registry_t *registry = turbo_tool_registry_create();
       turbo_cancel_source_t *source = NULL;
       turbo_cancel_token_t *token = NULL;
-      cmeta_thread_t thread;
+      sync_thread_t thread;
       turbo_tool_execution_context_t context = {0};
       json_value_t *arguments = command_arguments("wait"), *result = NULL, *detail = NULL;
       uint64_t started;
@@ -257,14 +257,14 @@ spec("workspace coding tools") {
       context.detail_sink = capture_cancel_detail;
       context.detail_sink_user_data = &detail;
       context.cancel_token = token;
-      check_equal(cmeta_thread_create(&thread, cancel_later, source), SALTS_OK);
-      started = cmeta_monotonic_ms();
+      check_equal(sync_thread_create(&thread, cancel_later, source), SALTS_OK);
+      started = monotonic_ms();
       check_equal(turbo_tool_registry_execute_json_value_with_context(registry, "shell.exec",
                                                                       arguments, &context, &result),
                   TURBO_TOOL_CANCELLED);
-      check_true(cmeta_monotonic_ms() - started < 5000);
+      check_true(monotonic_ms() - started < 5000);
       check_null(result);
-      check_equal(cmeta_thread_join(&thread), SALTS_OK);
+      check_equal(sync_thread_join(&thread), SALTS_OK);
       if (legacy) check_null(detail);
       else {
         check_not_null(detail);
@@ -276,7 +276,7 @@ spec("workspace coding tools") {
       turbo_cancel_source_destroy(source);
       json_free(arguments);
       turbo_tool_registry_destroy(registry);
-      check_equal(cmeta_fs_rmdir(root), 0);
+      check_equal(fs_rmdir(root), 0);
       tstr_free(root);
     }
   }
@@ -301,7 +301,7 @@ spec("workspace coding tools") {
     check_equal(json_get_int(result, "exit_code", 0), 3);
     check_equal(json_get_int(json_object_get(result, "metrics"), "output_bytes", 0), 1);
     json_free(result); json_free(arguments); turbo_tool_registry_destroy(registry);
-    check_equal(cmeta_fs_rmdir(root), 0); tstr_free(root);
+    check_equal(fs_rmdir(root), 0); tstr_free(root);
   }
 
   it("should stop processes at the output cap, configured timeout and caller deadline") {
@@ -317,11 +317,11 @@ spec("workspace coding tools") {
       config.process_timeout_ms = scenario == 1 ? 100 : 10000;
       check_equal(turbo_coding_tools_add_workspace(registry, &config), TURBO_TOOL_OK);
       context.struct_size = sizeof(context); context.abi_version = TURBO_TOOL_EXECUTION_CONTEXT_ABI_VERSION;
-      if (scenario == 2) context.deadline_mono_ms = cmeta_monotonic_ms() + 100;
-      started = cmeta_monotonic_ms();
+      if (scenario == 2) context.deadline_mono_ms = monotonic_ms() + 100;
+      started = monotonic_ms();
       check_equal(turbo_tool_registry_execute_json_value_with_context(registry, "shell.exec", arguments, &context, &result),
                   scenario == 2 ? TURBO_TOOL_DEADLINE_EXCEEDED : TURBO_TOOL_OK);
-      check_true(cmeta_monotonic_ms() - started < 5000);
+      check_true(monotonic_ms() - started < 5000);
       if (scenario == 0) {
         check_true(json_get_bool(result, "truncated", 0));
         check_true(strlen(json_get_string(result, "stdout")) + strlen(json_get_string(result, "stderr")) <= 64);
@@ -330,7 +330,7 @@ spec("workspace coding tools") {
         check_equal(strcmp(json_get_string(result, "status"), "timed_out"), 0);
       } else check_null(result);
       json_free(result); json_free(arguments); turbo_tool_registry_destroy(registry);
-      check_equal(cmeta_fs_rmdir(root), 0); tstr_free(root);
+      check_equal(fs_rmdir(root), 0); tstr_free(root);
     }
   }
 }

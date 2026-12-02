@@ -2,9 +2,9 @@
 #include "turbo_agent_session.h"
 #include "turbo_model_provider.h"
 #include "turbo_runtime_store_sqlite.h"
-#include <salts/clock.h>
-#include <fmt.h>
-#include <tstr.h>
+#include <core/clock.h>
+#include <core/fmt.h>
+#include <core/tstr.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,8 +20,8 @@ struct fixture_s {
   turbo_agent_runtime_t *host, *oracle, *runtime[3];
   turbo_agent_t *authority, *agent[3];
   turbo_agent_router_t *router;
-  cmeta_threadpool_t *pool;
-  cmeta_mutex_t oracle_mutex;
+  threadpool_t *pool;
+  sync_mutex_t oracle_mutex;
   atomic_int entered;
   worker_t worker[3];
   json_value_t **input;
@@ -48,10 +48,10 @@ static int counter_get(fixture_t *f, const char *id, int *n) {
 }
 static int counter_add(fixture_t *f, const char *id, int amount) {
   int n, rc;
-  cmeta_mutex_lock(&f->oracle_mutex);
+  sync_mutex_lock(&f->oracle_mutex);
   rc = counter_get(f, id, &n);
   if (!rc) rc = counter_put(f, id, n + amount);
-  cmeta_mutex_unlock(&f->oracle_mutex);
+  sync_mutex_unlock(&f->oracle_mutex);
   return rc;
 }
 static int host_put(void *u, const char *c, const char *id, const char *s) {
@@ -97,7 +97,7 @@ static int open_store(const char *directory, const char *name, int create,
 static int open_fixture(fixture_t *f, const char *directory, int create) {
   static const char *names[] = {"worker-0.db", "worker-1.db", "aggregator.db"};
   turbo_agent_runtime_store_t wrapped = {host_put, host_get, host_list, f, host_free, host_create};
-  cmeta_mutex_init(&f->oracle_mutex); atomic_init(&f->entered, 0);
+  sync_mutex_init(&f->oracle_mutex); atomic_init(&f->entered, 0);
   REQUIRE(!open_store(directory, "host.db", create, NULL, &f->inner));
   f->host = turbo_agent_runtime_create(&wrapped); REQUIRE(f->host);
   REQUIRE(!open_store(directory, "oracle.db", create, &f->oracle, NULL));
@@ -119,8 +119,8 @@ static int transport(const char *request, char **out, void *u) {
     int rc = key ? counter_add(f, key, 1) : SALTS_ENOMEM; tstr_free(key);
     if (rc || !strstr(request, f->healthy ? "healthy operation" : "subject operation")) return -77;
     atomic_fetch_add_explicit(&f->entered, 1, memory_order_acq_rel);
-    uint64_t end = cmeta_monotonic_ms() + 5000;
-    while (atomic_load_explicit(&f->entered, memory_order_acquire) < 2 && cmeta_monotonic_ms() < end) cmeta_thread_yield();
+    uint64_t end = monotonic_ms() + 5000;
+    while (atomic_load_explicit(&f->entered, memory_order_acquire) < 2 && monotonic_ms() < end) sync_thread_yield();
     if (atomic_load(&f->entered) != 2) return -77;
   }
   const char *response = "{\"id\":\"fixture\",\"output\":[{\"type\":\"message\",\"role\":\"assistant\","
@@ -131,7 +131,7 @@ static int transport(const char *request, char **out, void *u) {
 static int setup(fixture_t *f, int allowed) {
   turbo_agent_config_t config = {0}; turbo_agent_router_endpoint_t endpoints[3] = {0};
   turbo_agent_router_config_t router_config; turbo_agent_policy_t policy = turbo_agent_policy_default();
-  cmeta_threadpool_config_t pool_config = {.num_threads = 2, .queue_capacity = 3};
+  threadpool_config_t pool_config = {.num_threads = 2, .queue_capacity = 3};
   config.model = "host"; config.provider = turbo_model_provider_openai_responses();
   f->worker[2] = (worker_t){f, 2}; config.transport_fn = transport; config.transport_user_data = &f->worker[2];
   f->authority = turbo_agent_create(&config); REQUIRE(f->authority);
@@ -149,7 +149,7 @@ static int setup(fixture_t *f, int allowed) {
   turbo_agent_router_config_init(&router_config); router_config.authority_agent = f->authority;
   router_config.endpoints = endpoints; router_config.endpoint_count = 3;
   REQUIRE(turbo_agent_router_create(&router_config, &f->router) == SALTS_OK);
-  f->pool = cmeta_threadpool_create_with_config(&pool_config); REQUIRE(f->pool); return 0;
+  f->pool = threadpool_create_with_config(&pool_config); REQUIRE(f->pool); return 0;
 }
 static int submit(fixture_t *f, int i, const json_value_t *input, turbo_agent_router_task_t **task) {
   turbo_agent_router_request_t request; turbo_agent_runtime_parent_link_t parent = {0};
@@ -295,10 +295,10 @@ static int recover(fixture_t *f) {
   fprintf(stderr, "GROUP_RECOVER old_handoff_retried=0 healthy_delivery=1\n"); return 0;
 }
 static void cleanup(fixture_t *f) {
-  cmeta_threadpool_destroy(f->pool); turbo_agent_router_destroy(f->router);
+  threadpool_destroy(f->pool); turbo_agent_router_destroy(f->router);
   turbo_agent_destroy(f->authority);
   for (int i = 0; i < 3; ++i) { turbo_agent_destroy(f->agent[i]); turbo_agent_runtime_destroy(f->runtime[i]); }
-  turbo_agent_runtime_destroy(f->host); turbo_agent_runtime_destroy(f->oracle); cmeta_mutex_destroy(&f->oracle_mutex);
+  turbo_agent_runtime_destroy(f->host); turbo_agent_runtime_destroy(f->oracle); sync_mutex_destroy(&f->oracle_mutex);
 }
 int main(int argc, char **argv) {
   fixture_t f = {0}; int rc; REQUIRE(argc == 5);

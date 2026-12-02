@@ -69,7 +69,7 @@ typedef struct turbo_agent_subagent_tool_config_s {
  * `TURBO_AGENT_SUBAGENT_SHARED_APP` creates one owned app once and reuses its
  * remembered thread/run state across tool invocations.
  */
-CXX_C_API turbo_tool_status_t turbo_agent_subagent_add_tool_runtime(
+TURBO_AGENT_API turbo_tool_status_t turbo_agent_subagent_add_tool_runtime(
     turbo_tool_runtime_t *runtime, const turbo_agent_subagent_tool_config_t *config);
 
 /**
@@ -78,7 +78,7 @@ CXX_C_API turbo_tool_status_t turbo_agent_subagent_add_tool_runtime(
  * Ownership semantics match `turbo_tool_registry_add(...)`: on success the
  * registry owns the backing subagent entry and destroys it with the registry.
  */
-CXX_C_API turbo_tool_status_t turbo_agent_subagent_add_tool_registry(
+TURBO_AGENT_API turbo_tool_status_t turbo_agent_subagent_add_tool_registry(
     turbo_tool_registry_t *registry, const turbo_agent_subagent_tool_config_t *config);
 
 #ifdef __cplusplus

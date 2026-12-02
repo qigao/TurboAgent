@@ -4,14 +4,14 @@
 #include "turbo_agent_policy.h"
 #include "turbo_runtime_store.h"
 
-#include <salts/thread.h>
+#include <threads/threads.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 
 typedef struct tool_claim_store_s {
   turbo_agent_runtime_store_t inner;
-  cmeta_mutex_t mutex;
+  sync_mutex_t mutex;
   atomic_int callbacks;
   atomic_int gate_journal_reads;
   atomic_int journal_reads;
@@ -38,9 +38,9 @@ static int tool_claim_put(void *user, const char *collection, const char *id,
     }
     json_free(value);
   }
-  cmeta_mutex_lock(&store->mutex);
+  sync_mutex_lock(&store->mutex);
   rc = store->inner.put(store->inner.user_data, collection, id, record);
-  cmeta_mutex_unlock(&store->mutex);
+  sync_mutex_unlock(&store->mutex);
   return rc;
 }
 
@@ -49,16 +49,16 @@ static int tool_claim_get(void *user, const char *collection, const char *id,
   tool_claim_store_t *store = user;
   int read_index = -1;
   int rc;
-  cmeta_mutex_lock(&store->mutex);
+  sync_mutex_lock(&store->mutex);
   rc = store->inner.get(store->inner.user_data, collection, id, out_record);
-  cmeta_mutex_unlock(&store->mutex);
+  sync_mutex_unlock(&store->mutex);
   if ((rc == SALTS_OK || rc == SALTS_ENOENT) &&
       !strcmp(collection, TURBO_AGENT_TOOL_JOURNAL_COLLECTION) &&
       atomic_load_explicit(&store->gate_journal_reads, memory_order_acquire)) {
     read_index = atomic_fetch_add_explicit(&store->journal_reads, 1, memory_order_acq_rel);
     if (read_index < 2) {
       while (atomic_load_explicit(&store->journal_reads, memory_order_acquire) < 2)
-        cmeta_thread_yield();
+        sync_thread_yield();
     }
   }
   return rc;
@@ -68,9 +68,9 @@ static int tool_claim_list(void *user, const char *collection, const char *key,
                            const char *value, char **out_records) {
   tool_claim_store_t *store = user;
   int rc;
-  cmeta_mutex_lock(&store->mutex);
+  sync_mutex_lock(&store->mutex);
   rc = store->inner.list(store->inner.user_data, collection, key, value, out_records);
-  cmeta_mutex_unlock(&store->mutex);
+  sync_mutex_unlock(&store->mutex);
   return rc;
 }
 
@@ -78,9 +78,9 @@ static int tool_claim_create(void *user, const char *collection, const char *id,
                              const char *record) {
   tool_claim_store_t *store = user;
   int rc;
-  cmeta_mutex_lock(&store->mutex);
+  sync_mutex_lock(&store->mutex);
   rc = store->inner.create_if_absent(store->inner.user_data, collection, id, record);
-  cmeta_mutex_unlock(&store->mutex);
+  sync_mutex_unlock(&store->mutex);
   return rc;
 }
 
@@ -139,14 +139,14 @@ spec("Tool Journal atomic backend-entry admission") {
     turbo_cancel_token_t *token = NULL;
     turbo_agent_tool_execution_t seed = tool_claim_call("shared", "{}");
     tool_claim_caller_t callers[2] = {0};
-    cmeta_thread_t threads[2] = {0};
+    sync_thread_t threads[2] = {0};
     json_value_t *records = NULL;
     int joined = 0;
 
     store.inner = turbo_agent_runtime_store_memory_create();
     check_not_null(store.inner.put);
     check_not_null(store.inner.create_if_absent);
-    cmeta_mutex_init(&store.mutex);
+    sync_mutex_init(&store.mutex);
     atomic_init(&store.callbacks, 0);
     atomic_init(&store.gate_journal_reads, 0);
     atomic_init(&store.journal_reads, 0);
@@ -200,10 +200,10 @@ spec("Tool Journal atomic backend-entry admission") {
       callers[i].registry = registry;
       callers[i].policy = &policy;
       callers[i].call = tool_claim_call("shared", "{}");
-      check_equal(cmeta_thread_create(&threads[i], tool_claim_execute, &callers[i]), SALTS_OK);
+      check_equal(sync_thread_create(&threads[i], tool_claim_execute, &callers[i]), SALTS_OK);
     }
     for (size_t i = 0; i < 2; ++i) {
-      check_equal(cmeta_thread_join(&threads[i]), SALTS_OK);
+      check_equal(sync_thread_join(&threads[i]), SALTS_OK);
       ++joined;
     }
     check_equal(joined, 2);
@@ -241,9 +241,9 @@ spec("Tool Journal atomic backend-entry admission") {
     }
     atomic_store_explicit(&store.journal_reads, 0, memory_order_release);
     for (size_t i = 0; i < 2; ++i)
-      check_equal(cmeta_thread_create(&threads[i], tool_claim_execute, &callers[i]), SALTS_OK);
+      check_equal(sync_thread_create(&threads[i], tool_claim_execute, &callers[i]), SALTS_OK);
     for (size_t i = 0; i < 2; ++i)
-      check_equal(cmeta_thread_join(&threads[i]), SALTS_OK);
+      check_equal(sync_thread_join(&threads[i]), SALTS_OK);
     check_equal((callers[0].rc == SALTS_OK) + (callers[1].rc == SALTS_OK), 1);
     check_equal((callers[0].rc == SALTS_EPROTO) + (callers[1].rc == SALTS_EPROTO), 1);
     check_equal(atomic_load(&store.callbacks), 2);
@@ -324,11 +324,11 @@ spec("Tool Journal atomic backend-entry admission") {
     }
     atomic_store_explicit(&store.journal_reads, 0, memory_order_release);
     for (size_t i = 0; i < 2; ++i)
-      check_equal(cmeta_thread_create(&threads[i], tool_claim_execute,
+      check_equal(sync_thread_create(&threads[i], tool_claim_execute,
                                       &callers[i]),
                   SALTS_OK);
     for (size_t i = 0; i < 2; ++i)
-      check_equal(cmeta_thread_join(&threads[i]), SALTS_OK);
+      check_equal(sync_thread_join(&threads[i]), SALTS_OK);
     check_equal(callers[0].rc, SALTS_OK);
     check_equal(callers[1].rc, SALTS_OK);
     check_equal(atomic_load(&store.callbacks), 5);
@@ -357,11 +357,11 @@ spec("Tool Journal atomic backend-entry admission") {
     }
     atomic_store_explicit(&store.journal_reads, 0, memory_order_release);
     for (size_t i = 0; i < 2; ++i)
-      check_equal(cmeta_thread_create(&threads[i], tool_claim_execute,
+      check_equal(sync_thread_create(&threads[i], tool_claim_execute,
                                       &callers[i]),
                   SALTS_OK);
     for (size_t i = 0; i < 2; ++i)
-      check_equal(cmeta_thread_join(&threads[i]), SALTS_OK);
+      check_equal(sync_thread_join(&threads[i]), SALTS_OK);
     check_equal(callers[0].rc, SALTS_OK);
     check_equal(callers[1].rc, SALTS_OK);
     check_equal(atomic_load(&store.callbacks), 7);
@@ -420,7 +420,7 @@ spec("Tool Journal atomic backend-entry admission") {
       turbo_agent_runtime_destroy(runtimes[i]);
     }
     turbo_tool_registry_destroy(registry);
-    cmeta_mutex_destroy(&store.mutex);
+    sync_mutex_destroy(&store.mutex);
     store.inner.user_data_free(store.inner.user_data);
   }
 }

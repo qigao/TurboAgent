@@ -1,0 +1,64 @@
+{
+  "targets": {
+    "turbo_cli_driver": {
+      "kind": "static",
+      "sources": {
+        "files": [
+          "src/turbo_cli.c",
+          "src/turbo_cli_approval.c",
+          "src/turbo_cli_diagram.c",
+          "src/turbo_cli_knowledge.c",
+          "src/turbo_cli_options.c",
+          "src/turbo_cli_storage.c",
+          "src/turbo_cli_vector.c"
+        ]
+      },
+      "public": {
+        "deps": ["turbo_agent_harness"],
+        "includeDirs": ["src"]
+      },
+      "private": {
+        "deps": [
+          "cmd_parser",
+          "sqlite3",
+          "coding_tools",
+          "salts_crypto",
+          "chttp_client",
+          "json_parser",
+          "runtime_data",
+          "runtime_tools",
+          "salts",
+          "turbo_agent",
+          "turbo_provider",
+          "turbo_runtime",
+          "uri_parser"
+        ],
+        "defines": {
+          "TURBO_CLI_CODING_TOOLS": null
+        }
+      },
+      "runtimeDeps": ["data_bind"]
+    },
+    "turboagent": {
+      "kind": "executable",
+      "sources": {
+        "files": ["src/main.c"]
+      },
+      "private": {
+        "deps": ["turbo_cli_driver", "salts"]
+      },
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "private": {
+            "linkFlags": ["-municode"]
+          }
+        }
+      ],
+      "install": {}
+    }
+  },
+  "include": ["tests/module.json"]
+}

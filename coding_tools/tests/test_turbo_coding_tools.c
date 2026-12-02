@@ -1,7 +1,7 @@
 #include "tinytest.h"
 #include "turbo_coding_tools.h"
 
-#include <cmeta_fs.h>
+#include <file/fs.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,13 +23,13 @@ static char *coding_test_strdup(const char *text) {
 static char *coding_test_workspace(void) {
   char temp[SALTS_FS_MAX_PATH];
   char path[SALTS_FS_MAX_PATH];
-  if (cmeta_fs_get_tmpdir(temp, sizeof(temp)) != 0) return NULL;
+  if (fs_get_tmpdir(temp, sizeof(temp)) != 0) return NULL;
 #ifdef _WIN32
   snprintf(path, sizeof(path), "%s/turbo_coding_%llu", temp, (unsigned long long)GetTickCount64());
 #else
   snprintf(path, sizeof(path), "%s/turbo_coding_%lu", temp, (unsigned long)getpid());
 #endif
-  if (cmeta_fs_mkdir(path, 0700) != 0) return NULL;
+  if (fs_mkdir(path, 0700) != 0) return NULL;
   return coding_test_strdup(path);
 }
 
@@ -38,15 +38,15 @@ spec("turbo coding tools") {
   it("should register bounded read-only tools and reject workspace escape") {
     char *workspace = coding_test_workspace();
     char file_path[SALTS_FS_MAX_PATH];
-    cmeta_fs_buf_t write_buffer = cmeta_fs_buf_init("hello", 5);
+    fs_buf_t write_buffer = fs_buf_init("hello", 5);
     turbo_coding_tools_config_t config;
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
     turbo_tool_execution_policy_t policy = {0};
     char *output = NULL;
 
     check_not_null(workspace);
-    check_equal(cmeta_fs_path_join(file_path, sizeof(file_path), workspace, "note.txt"), 0);
-    check_equal(cmeta_fs_write_file(file_path, &write_buffer), 0);
+    check_equal(fs_path_join(file_path, sizeof(file_path), workspace, "note.txt"), 0);
+    check_equal(fs_write_file(file_path, &write_buffer), 0);
     turbo_coding_tools_config_init(&config);
     config.workspace_root = workspace;
     config.max_read_bytes = 64;
@@ -71,21 +71,21 @@ spec("turbo coding tools") {
 
     free(output);
     turbo_tool_registry_destroy(registry);
-    cmeta_fs_unlink(file_path);
-    cmeta_fs_rmdir(workspace);
+    fs_unlink(file_path);
+    fs_rmdir(workspace);
     free(workspace);
   }
 
   it("should enforce read byte limits") {
     char *workspace = coding_test_workspace();
     char file_path[SALTS_FS_MAX_PATH];
-    cmeta_fs_buf_t write_buffer = cmeta_fs_buf_init("0123456789", 10);
+    fs_buf_t write_buffer = fs_buf_init("0123456789", 10);
     turbo_coding_tools_config_t config;
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
     char *output = NULL;
 
-    check_equal(cmeta_fs_path_join(file_path, sizeof(file_path), workspace, "large.txt"), 0);
-    check_equal(cmeta_fs_write_file(file_path, &write_buffer), 0);
+    check_equal(fs_path_join(file_path, sizeof(file_path), workspace, "large.txt"), 0);
+    check_equal(fs_write_file(file_path, &write_buffer), 0);
     turbo_coding_tools_config_init(&config);
     config.workspace_root = workspace;
     config.max_read_bytes = 4;
@@ -97,8 +97,8 @@ spec("turbo coding tools") {
 
     free(output);
     turbo_tool_registry_destroy(registry);
-    cmeta_fs_unlink(file_path);
-    cmeta_fs_rmdir(workspace);
+    fs_unlink(file_path);
+    fs_rmdir(workspace);
     free(workspace);
   }
 }

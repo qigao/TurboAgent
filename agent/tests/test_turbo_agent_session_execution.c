@@ -28,7 +28,7 @@ static void session_submit_gate_init(session_submit_gate_t *gate, int open) {
 static void session_submit_block(void *user_data) {
   session_submit_gate_t *gate = user_data;
   atomic_store_explicit(&gate->entered, 1, memory_order_release);
-  while (!atomic_load_explicit(&gate->open, memory_order_acquire)) cmeta_thread_yield();
+  while (!atomic_load_explicit(&gate->open, memory_order_acquire)) sync_thread_yield();
 }
 
 static int session_submit_node(turbo_graph_exec_ctx_t *ctx, void *user_data) {
@@ -111,8 +111,8 @@ static int session_submit_store_list(void *user_data, const char *collection, co
 
 spec("Session asynchronous submission boundary") {
   it("copies input and publishes Session results before terminal notification finishes") {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_agent_session_t *session = session_submit_create(turbo_agent_runtime_store_memory_create());
     session_submit_gate_t node_gate;
     session_submit_observer_t observer;
@@ -132,11 +132,11 @@ spec("Session asynchronous submission boundary") {
     options.terminal = session_submit_terminal;
     options.terminal_user_data = &observer;
     check_equal(turbo_agent_session_submit(pool, session, graph, input, &options, &execution), SALTS_OK);
-    while (!atomic_load_explicit(&node_gate.entered, memory_order_acquire)) cmeta_thread_yield();
+    while (!atomic_load_explicit(&node_gate.entered, memory_order_acquire)) sync_thread_yield();
     json_object_set_string(input, "marker", "changed");
     json_free(input);
     atomic_store_explicit(&node_gate.open, 1, memory_order_release);
-    while (!atomic_load_explicit(&observer.gate.entered, memory_order_acquire)) cmeta_thread_yield();
+    while (!atomic_load_explicit(&observer.gate.entered, memory_order_acquire)) sync_thread_yield();
     check_equal(turbo_agent_execution_wait(execution, 0), SALTS_OK);
     check_equal(observer.query_rc, SALTS_OK);
     check_equal(observer.result_rc, SALTS_OK);
@@ -146,18 +146,18 @@ spec("Session asynchronous submission boundary") {
     check_equal(turbo_agent_session_last_run_id(session), json_get_string(summary, "run_id"));
     turbo_agent_execution_release(execution);
     atomic_store_explicit(&observer.gate.open, 1, memory_order_release);
-    cmeta_threadpool_wait(pool);
+    threadpool_wait(pool);
     check_equal(atomic_load_explicit(&observer.calls, memory_order_relaxed), 1);
     json_free(summary);
     json_free(state);
     turbo_graph_destroy(graph);
     turbo_agent_session_destroy(session);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("rejects invalid options, full queues and stopped pools without notifying") {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_agent_session_t *session = session_submit_create(turbo_agent_runtime_store_memory_create());
     turbo_graph_t *graph = session_submit_graph(NULL);
     session_submit_gate_t blocker;
@@ -176,26 +176,26 @@ spec("Session asynchronous submission boundary") {
     check_equal(turbo_agent_session_submit(pool, session, graph, input, &options, &execution), SALTS_EINVAL);
     check_null(execution);
     options.abi_version = TURBO_AGENT_SESSION_SUBMIT_ABI_VERSION;
-    check_equal(cmeta_threadpool_try_submit(pool, session_submit_block, &blocker), SALTS_OK);
-    while (!atomic_load_explicit(&blocker.entered, memory_order_acquire)) cmeta_thread_yield();
-    check_equal(cmeta_threadpool_try_submit(pool, session_submit_block, &blocker), SALTS_OK);
+    check_equal(threadpool_try_submit(pool, session_submit_block, &blocker), SALTS_OK);
+    while (!atomic_load_explicit(&blocker.entered, memory_order_acquire)) sync_thread_yield();
+    check_equal(threadpool_try_submit(pool, session_submit_block, &blocker), SALTS_OK);
     check_equal(turbo_agent_session_submit(pool, session, graph, input, &options, &execution), SALTS_ENOBUFS);
     check_null(execution);
     atomic_store_explicit(&blocker.open, 1, memory_order_release);
-    cmeta_threadpool_wait(pool);
-    cmeta_threadpool_shutdown(pool);
+    threadpool_wait(pool);
+    threadpool_shutdown(pool);
     check_equal(turbo_agent_session_submit(pool, session, graph, input, &options, &execution), SALTS_ESHUTDOWN);
     check_null(execution);
     check_equal(atomic_load_explicit(&observer.calls, memory_order_relaxed), 0);
     json_free(input);
     turbo_graph_destroy(graph);
     turbo_agent_session_destroy(session);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("publishes inbox completion failure instead of reporting a successful run") {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     session_submit_store_t failing = {0};
     turbo_agent_runtime_store_t store = {0};
     turbo_agent_inbox_config_t inbox_config = {
@@ -228,7 +228,7 @@ spec("Session asynchronous submission boundary") {
     options.terminal_user_data = &observer;
     check_equal(turbo_agent_session_submit(pool, session, graph, input, &options, &execution), SALTS_OK);
     check_equal(turbo_agent_execution_wait(execution, UINT64_MAX), SALTS_OK);
-    cmeta_threadpool_wait(pool);
+    threadpool_wait(pool);
     check_equal(atomic_load_explicit(&observer.calls, memory_order_relaxed), 1);
     check_equal(observer.query_rc, SALTS_OK);
     check_equal(observer.status, TURBO_AGENT_EXECUTION_FAILED);
@@ -243,7 +243,7 @@ spec("Session asynchronous submission boundary") {
     turbo_agent_execution_release(execution);
     turbo_graph_destroy(graph);
     turbo_agent_session_destroy(session);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
     failing.base.user_data_free(failing.base.user_data);
   }
 }

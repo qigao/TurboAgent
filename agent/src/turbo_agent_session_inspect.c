@@ -164,29 +164,29 @@ cleanup:
   return rc;
 }
 
-CXX_C_API int turbo_agent_session_get_supervisor_inbox(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_supervisor_inbox(turbo_agent_session_t *session,
                                                        json_value_t **out_inbox_json) {
   return turbo_agent_session_get_supervisor_array_json_local(
       session, turbo_agent_state_supervisor_inbox, out_inbox_json);
 }
 
-CXX_C_API int turbo_agent_session_get_supervisor_handoff_history(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_supervisor_handoff_history(turbo_agent_session_t *session,
                                                                  json_value_t **out_history_json) {
   return turbo_agent_session_get_supervisor_array_json_local(
       session, turbo_agent_state_supervisor_handoff_history, out_history_json);
 }
 
-CXX_C_API int turbo_agent_session_get_supervisor_inspect(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_supervisor_inspect(turbo_agent_session_t *session,
                                                          json_value_t **out_inspect_json) {
   return turbo_agent_session_build_supervisor_inspect_local(session, out_inspect_json);
 }
 
-CXX_C_API int turbo_agent_session_get_orchestration_inspect(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_orchestration_inspect(turbo_agent_session_t *session,
                                                             json_value_t **out_inspect_json) {
   return turbo_agent_session_build_orchestration_inspect_local(session, out_inspect_json);
 }
 
-CXX_C_API int turbo_agent_session_append_supervisor_inbox_message_json_value(
+TURBO_AGENT_API int turbo_agent_session_append_supervisor_inbox_message_json_value(
     turbo_agent_session_t *session, const char *source_agent, const char *text,
     json_value_t **out_state_override) {
   return turbo_agent_session_build_supervisor_inbox_override_local(session, source_agent, text,

@@ -1,9 +1,9 @@
 #include "tinytest.h"
 #include "turbo_cli.h"
 #include "turbo_runtime_json.h"
-#include <cmeta_fs.h>
-#include <tstr.h>
-#include <fmt.h>
+#include <file/fs.h>
+#include <core/tstr.h>
+#include <core/fmt.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -27,7 +27,7 @@ typedef struct workspace_model_s {
 
 static int workspace_write(const char *root, const char *relative, const char *text, size_t size) {
   char path[SALTS_FS_MAX_PATH];
-  if (cmeta_fs_path_join(path, sizeof(path), root, relative) != 0) return -1;
+  if (fs_path_join(path, sizeof(path), root, relative) != 0) return -1;
   return tt_write_file(path, text, size);
 }
 
@@ -79,7 +79,7 @@ spec("CLI workflow selection and skills with retrieval") {
     database = tstr_format("{}/session.db", root); knowledge = tstr_format("{}/knowledge.db", root);
     skills = tstr_format("{}/skills", root);
     check_not_null(database); check_not_null(knowledge); check_not_null(skills);
-    check_equal(cmeta_fs_mkdir(skills, 0700), 0);
+    check_equal(fs_mkdir(skills, 0700), 0);
     check_equal(workspace_write(root, "AGENTS.md", "WORKFLOW_ROOT", 13), 0);
     check_equal(workspace_write(root, "skills/summary.md", skill, sizeof(skill) - 1), 0);
     check_equal(workspace_write(root, "notes.txt", "alpha alpha_evidence", 20), 0);
@@ -151,11 +151,11 @@ spec("CLI workflow selection and skills with retrieval") {
   it("rejects unknown or unavailable workflow names before creating storage or calling a model") {
     const char *invalid[] = {"", "unknown", "knowledge-engineering", "retriever-engineering"};
     for (size_t i = 0; i < 4; ++i) {
-      cmeta_fs_stat_t metadata;
+      fs_stat_t metadata;
       options.workflow = invalid[i];
       check_equal(turbo_cli_run(&options, input, output, diagnostics, &config, NULL), 2);
       check_equal(model.plans, 0u); check_equal(model.executions, 0u);
-      check_not_equal(cmeta_fs_stat(database, &metadata), 0);
+      check_not_equal(fs_stat(database, &metadata), 0);
     }
   }
 }
@@ -204,8 +204,8 @@ spec("CLI workspace instructions") {
     root = tt_make_temp_dir("turbo_cli_workspace");
     input = tmpfile(); output = tmpfile(); diagnostics = tmpfile();
     check_not_null(root); check_not_null(input); check_not_null(output); check_not_null(diagnostics);
-    check_equal(cmeta_fs_path_join(path, sizeof(path), root, "skills"), 0);
-    check_equal(cmeta_fs_mkdir(path, 0700), 0);
+    check_equal(fs_path_join(path, sizeof(path), root, "skills"), 0);
+    check_equal(fs_mkdir(path, 0700), 0);
     options = (turbo_cli_options_t){.workspace = root, .prompt = "review",
                                     .trust_profile = "trusted-local"};
     model = (workspace_model_t){.root = root, .valid = 1};
@@ -225,8 +225,8 @@ spec("CLI workspace instructions") {
     check_equal(workspace_write(root, "AGENTS.md", "ROOT_OLD", 8), 0);
     check_equal(workspace_write(root, "skills/review.md", review_skill, sizeof(review_skill) - 1), 0);
     check_equal(workspace_write(root, "skills/build.md", build_skill, sizeof(build_skill) - 1), 0);
-    check_equal(cmeta_fs_path_join(nested, sizeof(nested), root, "nested"), 0);
-    check_equal(cmeta_fs_mkdir(nested, 0700), 0);
+    check_equal(fs_path_join(nested, sizeof(nested), root, "nested"), 0);
+    check_equal(fs_mkdir(nested, 0700), 0);
     check_equal(workspace_write(root, "nested/AGENTS.md", "NESTED_MARKER", 13), 0);
     model.inspect_context = 1;
     model.change_path = "AGENTS.md"; model.change_text = "ROOT_NEW";

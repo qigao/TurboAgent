@@ -2,10 +2,10 @@
 #include "workspace_native.h"
 #include "workspace_tool_schemas.h"
 
-#include <cmeta_fs.h>
+#include <file/fs.h>
 #include <stdlib.h>
 #include <string.h>
-#include <vstr.h>
+#include <core/vstr.h>
 
 enum {
   SEARCH_CHUNK_BYTES = 4096,
@@ -19,7 +19,7 @@ enum {
 #define SEARCH_WIRE_BYTES (6u * (SEARCH_PATH_BYTES + SEARCH_PATTERN_BYTES) + 512u)
 
 typedef struct search_binding_s {
-  cmeta_fs_root_t *root;
+  fs_root_t *root;
   size_t file_limit, entry_limit, match_limit, output_limit;
 } search_binding_t;
 
@@ -36,7 +36,7 @@ typedef struct search_call_s {
 static void search_binding_free(void *user) {
   search_binding_t *binding = user;
   if (!binding) return;
-  cmeta_fs_root_close(binding->root);
+  fs_root_close(binding->root);
   free(binding);
 }
 
@@ -82,15 +82,15 @@ static turbo_tool_status_t search_lines(search_call_t *call, const char *path, t
 }
 
 static turbo_tool_status_t search_file(search_call_t *call, const char *path) {
-  cmeta_fs_root_file_t *file = NULL;
-  cmeta_fs_stat_t metadata;
+  fs_root_file_t *file = NULL;
+  fs_stat_t metadata;
   tstr content = NULL;
   char chunk[SEARCH_CHUNK_BYTES];
   turbo_tool_status_t status = turbo_coding_check_control(call->context);
   if (status != TURBO_TOOL_OK) return status;
   status = TURBO_TOOL_ERROR;
-  if (cmeta_fs_root_file_open(call->binding->root, path, SALTS_FS_O_RDONLY, 0, &file) != 0 ||
-      cmeta_fs_root_file_stat(file, &metadata) != 0)
+  if (fs_root_file_open(call->binding->root, path, SALTS_FS_O_RDONLY, 0, &file) != 0 ||
+      fs_root_file_stat(file, &metadata) != 0)
     goto done;
   status = TURBO_TOOL_OK;
   if (metadata.size > call->binding->file_limit) {
@@ -118,7 +118,7 @@ static turbo_tool_status_t search_file(search_call_t *call, const char *path) {
       /* Do not spend an extra byte probing EOF after the total read budget.
        * The retained handle lets a complete file reach validation/matching;
        * concurrent writers still have the ordinary non-snapshot semantics. */
-      if (cmeta_fs_root_file_stat(file, &metadata) != 0) {
+      if (fs_root_file_stat(file, &metadata) != 0) {
         status = TURBO_TOOL_ERROR;
         goto done;
       }
@@ -130,7 +130,7 @@ static turbo_tool_status_t search_file(search_call_t *call, const char *path) {
     /* One extra byte detects growth past the per-file limit; that probe also
      * counts against the global read budget. file_limit is capped at 16 MiB. */
     if (amount > file_remaining + 1) amount = file_remaining + 1;
-    count = cmeta_fs_root_file_read(file, chunk, amount);
+    count = fs_root_file_read(file, chunk, amount);
     if (count < 0) {
       status = TURBO_TOOL_ERROR;
       goto done;
@@ -156,28 +156,28 @@ static turbo_tool_status_t search_file(search_call_t *call, const char *path) {
   ++call->files;
   status = search_lines(call, path, content);
 done:
-  if (file && cmeta_fs_root_file_close(file) != 0 && status == TURBO_TOOL_OK)
+  if (file && fs_root_file_close(file) != 0 && status == TURBO_TOOL_OK)
     status = TURBO_TOOL_ERROR;
   tstr_free(content);
   return status;
 }
 
 static turbo_tool_status_t search_directory(search_call_t *call, const char *path, size_t depth) {
-  cmeta_fs_root_dir_t *directory = NULL;
-  cmeta_fs_root_dirent_t entry;
+  fs_root_dir_t *directory = NULL;
+  fs_root_dirent_t entry;
   char name[SALTS_FS_ROOT_DIRENT_NAME_MAX + 1];
   uint64_t cookie = 0;
   turbo_tool_status_t status = turbo_coding_check_control(call->context);
   if (status != TURBO_TOOL_OK) return status;
-  if ((depth == 0 ? cmeta_fs_root_opendir_self(call->binding->root, &directory)
-                  : cmeta_fs_root_opendir(call->binding->root, path, &directory)) != 0)
+  if ((depth == 0 ? fs_root_opendir_self(call->binding->root, &directory)
+                  : fs_root_opendir(call->binding->root, path, &directory)) != 0)
     return TURBO_TOOL_ERROR;
   while (!call->stopped) {
     int rc;
     tstr child, next;
     status = turbo_coding_check_control(call->context);
     if (status != TURBO_TOOL_OK) break;
-    rc = cmeta_fs_root_readdir(directory, cookie, name, sizeof(name), &entry);
+    rc = fs_root_readdir(directory, cookie, name, sizeof(name), &entry);
     if (rc < 0) {
       status = TURBO_TOOL_ERROR;
       break;
@@ -229,7 +229,7 @@ static turbo_tool_status_t search_directory(search_call_t *call, const char *pat
     tstr_free(child);
     if (status != TURBO_TOOL_OK) break;
   }
-  if (cmeta_fs_root_closedir(directory) != 0 && status == TURBO_TOOL_OK) status = TURBO_TOOL_ERROR;
+  if (fs_root_closedir(directory) != 0 && status == TURBO_TOOL_OK) status = TURBO_TOOL_ERROR;
   return status;
 }
 
@@ -272,7 +272,7 @@ static turbo_tool_status_t search_invoke(const json_value_t *arguments,
   DataBind *codec = NULL;
   DataBindError error = DATA_BIND_ERROR_INIT;
   DataBindStatus parsed;
-  cmeta_fs_stat_t metadata = {0};
+  fs_stat_t metadata = {0};
   char *wire = NULL;
   size_t wire_length = 0, depth = 0;
   search_call_t call = {.binding = user, .context = context};
@@ -299,7 +299,7 @@ static turbo_tool_status_t search_invoke(const json_value_t *arguments,
   if (status != TURBO_TOOL_OK) goto done;
   call.pattern = tstr_to_v(request.pattern);
   if (strcmp(request.path, ".") != 0) {
-    if (cmeta_fs_root_stat(call.binding->root, request.path, &metadata) != 0 ||
+    if (fs_root_stat(call.binding->root, request.path, &metadata) != 0 ||
         (!metadata.is_file && !metadata.is_directory))
       goto rejected;
     depth = 1;
@@ -373,7 +373,7 @@ turbo_tool_status_t turbo_coding_search_add(turbo_tool_registry_t *registry,
       config->max_list_entries < SEARCH_MATCH_LIMIT ? config->max_list_entries : SEARCH_MATCH_LIMIT;
   binding->output_limit = config->max_result_bytes < SEARCH_RESULT_BYTES ? config->max_result_bytes
                                                                          : SEARCH_RESULT_BYTES;
-  if (cmeta_fs_root_open(config->workspace_root, &binding->root) != 0) {
+  if (fs_root_open(config->workspace_root, &binding->root) != 0) {
     status = TURBO_TOOL_INVALID_ARGUMENT;
     goto fail;
   }

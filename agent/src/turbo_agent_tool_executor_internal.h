@@ -1,6 +1,8 @@
 #ifndef TURBO_AGENT_TOOL_EXECUTOR_INTERNAL_H
 #define TURBO_AGENT_TOOL_EXECUTOR_INTERNAL_H
 
+#include <turbo_agent_api.h>
+
 #include <stddef.h>
 
 #include "turbo_agent_policy.h"
@@ -31,9 +33,9 @@ typedef struct turbo_agent_tool_execution_s {
   const char *legacy_turn_key;
 } turbo_agent_tool_execution_t;
 
-CXX_C_API int turbo_agent_tool_executor_create(const turbo_agent_tool_executor_config_t *config,
+TURBO_AGENT_API int turbo_agent_tool_executor_create(const turbo_agent_tool_executor_config_t *config,
                                                turbo_agent_tool_executor_t **out_executor);
-CXX_C_API void turbo_agent_tool_executor_destroy(turbo_agent_tool_executor_t *executor);
+TURBO_AGENT_API void turbo_agent_tool_executor_destroy(turbo_agent_tool_executor_t *executor);
 /* All turn_key/call_id pairs must be unique within the batch's shared Run.
  * A collision returns SALTS_EPROTO before any callback or Journal write, also
  * without a Runtime and when an entry was already denied or marked replayed.
@@ -48,7 +50,7 @@ CXX_C_API void turbo_agent_tool_executor_destroy(turbo_agent_tool_executor_t *ex
  * Queue time behind another batch is part of the supplied cancel/deadline
  * context: a queued caller can finish CANCELLED/DEADLINE_EXCEEDED before Journal
  * admission. An in-flight callback remains cooperatively cancellable only. */
-CXX_C_API int turbo_agent_tool_executor_execute(
+TURBO_AGENT_API int turbo_agent_tool_executor_execute(
     turbo_agent_tool_executor_t *executor, turbo_agent_runtime_t *runtime,
     const turbo_cancel_token_t *cancel_token, const char *thread_id, const char *run_id,
     turbo_event_sink_json_value_fn event_sink, void *event_sink_user_data,

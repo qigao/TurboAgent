@@ -1,0 +1,22 @@
+{
+  "kind": "static",
+  "sources": {
+    "files": ["src/turbo_agent_speech_output.c"]
+  },
+  "name": "turbo_agent_speech_output",
+  "when": {
+    "config": ["speech", "capture"]
+  },
+  "public": {
+    "includeDirs": ["include"]
+  },
+  "install": {
+    "headers": [
+      {
+        "from": "include",
+        "to": "include"
+      }
+    ]
+  },
+  "include": ["tests/module.json"]
+}

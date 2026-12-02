@@ -11,7 +11,7 @@
 
 #include "turbo_tool_registry.h"
 #include "turbo_tool_schema.h"
-#include <fmt.h>
+#include <core/fmt.h>
 
 #include <stdio.h>
 #include <stdlib.h>

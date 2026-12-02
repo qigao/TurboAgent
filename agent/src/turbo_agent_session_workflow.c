@@ -11,7 +11,7 @@ static turbo_graph_t *turbo_agent_session_create_graph_base(const turbo_agent_se
   return graph;
 }
 
-CXX_C_API turbo_graph_t *
+TURBO_AGENT_API turbo_graph_t *
 turbo_agent_session_create_loop_graph(const turbo_agent_session_t *session) {
   turbo_graph_t *graph;
 
@@ -27,7 +27,7 @@ turbo_agent_session_create_loop_graph(const turbo_agent_session_t *session) {
   return graph;
 }
 
-CXX_C_API turbo_graph_t *
+TURBO_AGENT_API turbo_graph_t *
 turbo_agent_session_create_review_graph(const turbo_agent_session_t *session) {
   turbo_graph_t *graph;
 
@@ -45,7 +45,7 @@ turbo_agent_session_create_review_graph(const turbo_agent_session_t *session) {
   return graph;
 }
 
-CXX_C_API turbo_graph_t *
+TURBO_AGENT_API turbo_graph_t *
 turbo_agent_session_create_engineering_graph(const turbo_agent_session_t *session) {
   turbo_graph_t *graph;
 
@@ -63,7 +63,7 @@ turbo_agent_session_create_engineering_graph(const turbo_agent_session_t *sessio
   return graph;
 }
 
-CXX_C_API turbo_graph_t *
+TURBO_AGENT_API turbo_graph_t *
 turbo_agent_session_create_knowledge_engineering_graph(const turbo_agent_session_t *session) {
   const turbo_agent_knowledge_context_config_t *config =
       turbo_agent_session_knowledge_context_internal(session);
@@ -85,7 +85,7 @@ turbo_agent_session_create_knowledge_engineering_graph(const turbo_agent_session
   return graph;
 }
 
-CXX_C_API turbo_graph_t *
+TURBO_AGENT_API turbo_graph_t *
 turbo_agent_session_create_retriever_engineering_graph(const turbo_agent_session_t *session) {
   const turbo_retriever_context_config_t *config =
       turbo_agent_session_retriever_context_internal(session);
@@ -107,7 +107,7 @@ turbo_agent_session_create_retriever_engineering_graph(const turbo_agent_session
   return graph;
 }
 
-CXX_C_API turbo_graph_t *
+TURBO_AGENT_API turbo_graph_t *
 turbo_agent_session_create_preset_graph(const turbo_agent_session_t *session,
                                         turbo_agent_session_workflow_kind_t kind) {
   switch (kind) {

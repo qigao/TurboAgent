@@ -1,6 +1,6 @@
 #include "turbo_mcp_protocol_internal.h"
 
-#include "base64_utils.h"
+#include <core/base64.h>
 #include "turbo_runtime_json.h"
 
 #include <limits.h>

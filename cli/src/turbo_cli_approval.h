@@ -3,7 +3,7 @@
 
 #include "turbo_cli.h"
 #include "turbo_agent_policy.h"
-#include <tstr.h>
+#include <core/tstr.h>
 
 /* Private Host decision, never a second Runtime result/checkpoint store.
  * CLI owns this through worker drain; worker hooks and input-thread review never

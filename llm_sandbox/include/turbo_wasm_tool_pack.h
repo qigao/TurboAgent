@@ -34,13 +34,13 @@ typedef struct turbo_wasm_tool_pack_module_config_s {
  * Initialize a versioned pack configuration with bounded defaults.
  * @param config Configuration to initialize; ignored when NULL.
  */
-CXX_C_API void turbo_wasm_tool_pack_config_init(turbo_wasm_tool_pack_config_t *config);
+TURBO_LLM_SANDBOX_API void turbo_wasm_tool_pack_config_init(turbo_wasm_tool_pack_config_t *config);
 
 /**
  * Initialize one module configuration with sequential, non-idempotent execution.
  * @param config Module configuration to initialize; ignored when NULL.
  */
-CXX_C_API void
+TURBO_LLM_SANDBOX_API void
 turbo_wasm_tool_pack_module_config_init(turbo_wasm_tool_pack_module_config_t *config);
 
 /**
@@ -48,14 +48,14 @@ turbo_wasm_tool_pack_module_config_init(turbo_wasm_tool_pack_module_config_t *co
  * @param config Initialized, versioned pack configuration.
  * @return Owned pack, or NULL for invalid configuration or allocation failure.
  */
-CXX_C_API turbo_wasm_tool_pack_t *
+TURBO_LLM_SANDBOX_API turbo_wasm_tool_pack_t *
 turbo_wasm_tool_pack_create(const turbo_wasm_tool_pack_config_t *config);
 
 /**
  * Destroy the registry, all bindings, and their retained TurboWasm runtimes.
  * @param pack Owned pack; may be NULL.
  */
-CXX_C_API void turbo_wasm_tool_pack_destroy(turbo_wasm_tool_pack_t *pack);
+TURBO_LLM_SANDBOX_API void turbo_wasm_tool_pack_destroy(turbo_wasm_tool_pack_t *pack);
 
 /**
  * Load and atomically register one TurboWasm module.
@@ -78,7 +78,7 @@ CXX_C_API void turbo_wasm_tool_pack_destroy(turbo_wasm_tool_pack_t *pack);
  * OUT_OF_MEMORY for bridge allocation failure, or ERROR for module/guest ABI,
  * schema, policy, or empty-catalog rejection.
  */
-CXX_C_API turbo_tool_status_t turbo_wasm_tool_pack_add_module(
+TURBO_LLM_SANDBOX_API turbo_tool_status_t turbo_wasm_tool_pack_add_module(
     turbo_wasm_tool_pack_t *pack, const turbo_wasm_tool_pack_module_config_t *config);
 
 /**
@@ -93,12 +93,12 @@ CXX_C_API turbo_tool_status_t turbo_wasm_tool_pack_add_module(
  * @param pack Pack handle.
  * @return Borrowed registry, or NULL when pack is NULL.
  */
-CXX_C_API turbo_tool_registry_t *turbo_wasm_tool_pack_registry(turbo_wasm_tool_pack_t *pack);
+TURBO_LLM_SANDBOX_API turbo_tool_registry_t *turbo_wasm_tool_pack_registry(turbo_wasm_tool_pack_t *pack);
 
 /** @return Number of successfully committed modules, or zero for NULL. */
-CXX_C_API size_t turbo_wasm_tool_pack_module_count(const turbo_wasm_tool_pack_t *pack);
+TURBO_LLM_SANDBOX_API size_t turbo_wasm_tool_pack_module_count(const turbo_wasm_tool_pack_t *pack);
 /** @return Number of registered tools, or zero for NULL. */
-CXX_C_API size_t turbo_wasm_tool_pack_tool_count(const turbo_wasm_tool_pack_t *pack);
+TURBO_LLM_SANDBOX_API size_t turbo_wasm_tool_pack_tool_count(const turbo_wasm_tool_pack_t *pack);
 
 #ifdef __cplusplus
 }

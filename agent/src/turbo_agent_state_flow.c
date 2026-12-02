@@ -459,7 +459,7 @@ size_t turbo_agent_state_pending_tool_calls_impl(const json_value_t *state) {
   return json_array_size(tool_calls);
 }
 
-CXX_C_API int turbo_agent_append_completed_step(json_value_t *state, size_t step_index,
+TURBO_AGENT_API int turbo_agent_append_completed_step(json_value_t *state, size_t step_index,
                                                 const char *step_text,
                                                 const char *output_text) {
   json_value_t *completed_steps;
@@ -486,7 +486,7 @@ CXX_C_API int turbo_agent_append_completed_step(json_value_t *state, size_t step
   return 0;
 }
 
-CXX_C_API char *turbo_agent_build_completed_steps_message(const json_value_t *state) {
+TURBO_AGENT_API char *turbo_agent_build_completed_steps_message(const json_value_t *state) {
   const json_value_t *completed_steps;
   char *buffer = NULL;
   size_t length = 0;

@@ -2,8 +2,8 @@
 #include "../../src/turbo_agent_tool_journal_internal.h"
 #include "production_sqlite_store.h"
 #include "sqlite_fault_vfs.h"
-#include <fmt.h>
-#include <tstr.h>
+#include <core/fmt.h>
+#include <core/tstr.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

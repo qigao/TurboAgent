@@ -6,7 +6,7 @@
 #include "turbo_agent_state.h"
 #include "turbo_runtime_store.h"
 #include "../../agent/src/turbo_agent_runtime_internal.h"
-#include <salts/clock.h>
+#include <core/clock.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -229,7 +229,7 @@ spec("MCP Agent and context admission") {
         .abi_version = TURBO_RUNTIME_CONTROL_ABI_VERSION, .monotonic_ms = mcp_control_clock,
         .clock_user_data = &probe};
     probe = (mcp_control_probe_t){0};
-    atomic_init(&probe.now, cmeta_monotonic_ms());
+    atomic_init(&probe.now, monotonic_ms());
     probe.deadline = atomic_load(&probe.now) + 60000;
     cancellation.deadline_mono_ms = probe.deadline;
     check_equal(turbo_cancel_source_create(&cancellation, &probe.source), SALTS_OK);

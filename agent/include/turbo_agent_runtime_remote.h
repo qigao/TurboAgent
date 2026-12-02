@@ -28,13 +28,13 @@ typedef struct turbo_agent_runtime_remote_config_s {
  * This is a pure local bridge for future remote/server adapters. It does not
  * start an HTTP endpoint or own the runtime/store.
  */
-CXX_C_API turbo_agent_runtime_remote_t *turbo_agent_runtime_remote_create(
+TURBO_AGENT_API turbo_agent_runtime_remote_t *turbo_agent_runtime_remote_create(
     const turbo_agent_runtime_remote_config_t *config);
 
 /**
  * @brief Destroy one local runtime remote dispatcher.
  */
-CXX_C_API void turbo_agent_runtime_remote_destroy(turbo_agent_runtime_remote_t *remote);
+TURBO_AGENT_API void turbo_agent_runtime_remote_destroy(turbo_agent_runtime_remote_t *remote);
 
 /**
  * @brief Dispatch one JSON-RPC 2.0 request against the runtime surface.
@@ -67,7 +67,7 @@ CXX_C_API void turbo_agent_runtime_remote_destroy(turbo_agent_runtime_remote_t *
  * Requests and responses use plain JSON-RPC 2.0 objects. This dispatcher is a
  * contract bridge, not a second persisted runtime state source.
  */
-CXX_C_API int turbo_agent_runtime_remote_dispatch_jsonrpc(
+TURBO_AGENT_API int turbo_agent_runtime_remote_dispatch_jsonrpc(
     turbo_agent_runtime_remote_t *remote, const json_value_t *request_json,
     json_value_t **out_response_json);
 
@@ -78,7 +78,7 @@ CXX_C_API int turbo_agent_runtime_remote_dispatch_jsonrpc(
  * `turbo_agent_runtime_remote_dispatch_jsonrpc(...)`. The returned string must
  * be freed with `turbo_json_serialize_free(...)`.
  */
-CXX_C_API int turbo_agent_runtime_remote_dispatch_jsonrpc_text(
+TURBO_AGENT_API int turbo_agent_runtime_remote_dispatch_jsonrpc_text(
     turbo_agent_runtime_remote_t *remote, const char *request_json_text,
     char **out_response_json_text);
 

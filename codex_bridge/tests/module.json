@@ -1,0 +1,17 @@
+{
+  "forEach": [
+    {
+      "files": ["test_*.c"],
+      "target": {
+        "kind": "executable",
+        "private": {
+          "deps": ["codex_bridge", "tinytest", "json_parser", "runtime_tools"]
+        },
+        "test": {},
+        "when": {
+          "native": true
+        }
+      }
+    }
+  ]
+}

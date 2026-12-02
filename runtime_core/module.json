@@ -1,0 +1,47 @@
+{
+  "kind": "shared",
+  "sources": {
+    "files": ["src/turbo_runtime_control.c"]
+  },
+  "public": {
+    "deps": ["salts"],
+    "includeDirs": ["include", "$root/include"]
+  },
+  "name": "runtime_core",
+  "private": {
+    "defines": {
+      "TURBO_RUNTIME_CORE_API": "TURBO_EXPORT"
+    }
+  },
+  "install": {
+    "headers": [
+      {
+        "from": "include",
+        "to": "include"
+      },
+      {
+        "from": "../include",
+        "to": "include"
+      }
+    ],
+    "assets": [
+      {
+        "from": "$root/LICENSE",
+        "to": "share/licenses/turboagent"
+      },
+      {
+        "from": "$root/NOTICE",
+        "to": "share/licenses/turboagent"
+      },
+      {
+        "from": "$root/THIRD_PARTY_NOTICES.md",
+        "to": "share/licenses/turboagent"
+      },
+      {
+        "from": "$root/slates/sdk-lock.json",
+        "to": "."
+      }
+    ]
+  },
+  "include": ["tests/module.json"]
+}

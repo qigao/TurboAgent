@@ -1,8 +1,8 @@
 #include "single_agent_report.h"
 #include "turbo_agent_knowledge_store.h"
 #include "turbo_runtime_store_sqlite.h"
-#include <fmt.h>
-#include <tstr.h>
+#include <core/fmt.h>
+#include <core/tstr.h>
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -90,7 +90,7 @@ int main(int argc, char **argv) {
   turbo_agent_router_t *router = NULL;
   turbo_agent_router_t *tool_router = NULL;
   turbo_tool_registry_t *tools = NULL;
-  cmeta_threadpool_t *pool = NULL;
+  threadpool_t *pool = NULL;
   turbo_agent_policy_t policy = turbo_agent_policy_default();
   turbo_agent_guardrail_t guard = {0};
   turbo_agent_retry_policy_t retry;
@@ -180,8 +180,8 @@ int main(int argc, char **argv) {
   router_config.endpoints = &endpoints[3]; router_config.endpoint_count = 1;
   rc = turbo_agent_router_create(&router_config, &tool_router);
   if (rc) goto done;
-  cmeta_threadpool_config_t pool_config = {.num_threads = 2, .queue_capacity = 2};
-  pool = cmeta_threadpool_create_with_config(&pool_config);
+  threadpool_config_t pool_config = {.num_threads = 2, .queue_capacity = 2};
+  pool = threadpool_create_with_config(&pool_config);
   if (!pool) { rc = SALTS_ENOMEM; goto done; }
   config.router = router; config.tool_router = tool_router;
   config.pool = pool; config.authority = agents[4]; config.tools = tools;
@@ -198,7 +198,7 @@ int main(int argc, char **argv) {
   if (!rc) puts(json_get_string(delivery, "markdown"));
 done:
   json_free(delivery);
-  if (pool) cmeta_threadpool_destroy(pool);
+  if (pool) threadpool_destroy(pool);
   (void)turbo_agent_router_destroy(router);
   (void)turbo_agent_router_destroy(tool_router);
   for (size_t i = 0; i < 4; ++i) if (runtimes[i]) turbo_agent_runtime_destroy(runtimes[i]);

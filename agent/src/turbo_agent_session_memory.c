@@ -41,7 +41,7 @@ static int turbo_agent_session_load_memory_context_record(json_value_t *state,
   return turbo_agent_state_add_memory_context_layer(state, scope, path, text);
 }
 
-CXX_C_API int turbo_agent_session_memory_get(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_memory_get(const turbo_agent_session_t *session,
                                              const char *memory_namespace, const char *key,
                                              char **out_value_json) {
   const turbo_agent_memory_store_t *store = turbo_agent_session_memory_store(session);
@@ -52,7 +52,7 @@ CXX_C_API int turbo_agent_session_memory_get(const turbo_agent_session_t *sessio
   return turbo_agent_memory_get(store, memory_namespace, key, out_value_json);
 }
 
-CXX_C_API int turbo_agent_session_memory_put(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_memory_put(const turbo_agent_session_t *session,
                                              const char *memory_namespace, const char *key,
                                              const char *value_json) {
   const turbo_agent_memory_store_t *store = turbo_agent_session_memory_store(session);
@@ -63,7 +63,7 @@ CXX_C_API int turbo_agent_session_memory_put(const turbo_agent_session_t *sessio
   return turbo_agent_memory_put(store, memory_namespace, key, value_json);
 }
 
-CXX_C_API int turbo_agent_session_memory_put_context(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_memory_put_context(const turbo_agent_session_t *session,
                                                      const char *memory_namespace, const char *key,
                                                      const char *scope, const char *path,
                                                      const char *text) {
@@ -96,7 +96,7 @@ CXX_C_API int turbo_agent_session_memory_put_context(const turbo_agent_session_t
   return rc;
 }
 
-CXX_C_API int turbo_agent_session_memory_delete(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_memory_delete(const turbo_agent_session_t *session,
                                                 const char *memory_namespace, const char *key) {
   const turbo_agent_memory_store_t *store = turbo_agent_session_memory_store(session);
 
@@ -106,7 +106,7 @@ CXX_C_API int turbo_agent_session_memory_delete(const turbo_agent_session_t *ses
   return turbo_agent_memory_delete(store, memory_namespace, key);
 }
 
-CXX_C_API int turbo_agent_session_memory_list(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_memory_list(const turbo_agent_session_t *session,
                                               const char *namespace_prefix,
                                               json_value_t **out_records_json) {
   const turbo_agent_memory_store_t *store = turbo_agent_session_memory_store(session);
@@ -117,7 +117,7 @@ CXX_C_API int turbo_agent_session_memory_list(const turbo_agent_session_t *sessi
   return turbo_agent_memory_list(store, namespace_prefix, out_records_json);
 }
 
-CXX_C_API int turbo_agent_session_memory_list_records(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_memory_list_records(const turbo_agent_session_t *session,
                                                       const char *namespace_prefix,
                                                       json_value_t **out_records_json) {
   const turbo_agent_memory_store_t *store = turbo_agent_session_memory_store(session);
@@ -128,7 +128,7 @@ CXX_C_API int turbo_agent_session_memory_list_records(const turbo_agent_session_
   return turbo_agent_memory_list_records(store, namespace_prefix, out_records_json);
 }
 
-CXX_C_API int turbo_agent_session_memory_get_record(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_memory_get_record(const turbo_agent_session_t *session,
                                                     const char *memory_namespace, const char *key,
                                                     json_value_t **out_record_json) {
   const turbo_agent_memory_store_t *store = turbo_agent_session_memory_store(session);
@@ -139,7 +139,7 @@ CXX_C_API int turbo_agent_session_memory_get_record(const turbo_agent_session_t 
   return turbo_agent_memory_get_record(store, memory_namespace, key, out_record_json);
 }
 
-CXX_C_API int turbo_agent_session_memory_put_record(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_memory_put_record(const turbo_agent_session_t *session,
                                                     const json_value_t *record_json) {
   const turbo_agent_memory_store_t *store = turbo_agent_session_memory_store(session);
 
@@ -149,11 +149,11 @@ CXX_C_API int turbo_agent_session_memory_put_record(const turbo_agent_session_t 
   return turbo_agent_memory_put_record(store, record_json);
 }
 
-CXX_C_API int turbo_agent_session_memory_validate_record(const json_value_t *record_json) {
+TURBO_AGENT_API int turbo_agent_session_memory_validate_record(const json_value_t *record_json) {
   return turbo_agent_memory_validate_record(record_json);
 }
 
-CXX_C_API int turbo_agent_session_memory_query_records(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_memory_query_records(const turbo_agent_session_t *session,
                                                        const char *namespace_prefix,
                                                        const char *kind, const char *key_prefix,
                                                        const char *text_substring,
@@ -167,7 +167,7 @@ CXX_C_API int turbo_agent_session_memory_query_records(const turbo_agent_session
                                           out_records_json);
 }
 
-CXX_C_API int
+TURBO_AGENT_API int
 turbo_agent_session_memory_query_records_ex(const turbo_agent_session_t *session,
                                             const turbo_agent_memory_query_options_t *options,
                                             json_value_t **out_records_json) {
@@ -179,7 +179,7 @@ turbo_agent_session_memory_query_records_ex(const turbo_agent_session_t *session
   return turbo_agent_memory_query_records_ex(store, options, out_records_json);
 }
 
-CXX_C_API int turbo_agent_session_load_memory_context(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_load_memory_context(const turbo_agent_session_t *session,
                                                       json_value_t *state,
                                                       const char *namespace_prefix) {
   json_value_t *records = NULL;

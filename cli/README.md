@@ -651,7 +651,7 @@ $env:OPENAI_PROVIDER = "openai_compatible_chat_completions"
 $env:OPENAI_ENDPOINT_PATH = "chat/completions"
 # Select a tool-capable model listed by this proxy.
 $env:OPENAI_MODEL = "gpt-6.1-sol"
-ctest --preset win-release-user -R '^test_turbo_cli_live$' --output-on-failure
+slate test --preset tests --filter test_turbo_cli_live
 Remove-Item Env:TURBOAGENT_LIVE_TESTS
 ```
 

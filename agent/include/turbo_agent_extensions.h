@@ -144,7 +144,7 @@ typedef struct turbo_agent_guardrail_s {
  * @param middleware Hook set copied by value into the agent.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_add_middleware(
+TURBO_AGENT_API int turbo_agent_add_middleware(
     turbo_agent_t *agent, const turbo_agent_middleware_t *middleware);
 
 /**
@@ -158,13 +158,13 @@ CXX_C_API int turbo_agent_add_middleware(
  * @param sink Trace sink copied by value into the agent.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_add_trace_sink(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_add_trace_sink(turbo_agent_t *agent,
                                                 const turbo_agent_trace_sink_t *sink);
 
 /**
  * @brief Register one TurboParser JSON-native trace sink on an agent.
  */
-CXX_C_API int turbo_agent_add_trace_json_value_sink(
+TURBO_AGENT_API int turbo_agent_add_trace_json_value_sink(
     turbo_agent_t *agent, const turbo_agent_trace_json_value_sink_t *sink);
 
 /**
@@ -178,7 +178,7 @@ CXX_C_API int turbo_agent_add_trace_json_value_sink(
  * @param enabled Non-zero to enable, zero to disable.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_set_trace_history_enabled(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_set_trace_history_enabled(turbo_agent_t *agent,
                                                            int enabled);
 
 /**
@@ -191,14 +191,14 @@ CXX_C_API int turbo_agent_set_trace_history_enabled(turbo_agent_t *agent,
  * @param store Store callbacks copied by value into the agent. Pass NULL to clear.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_set_store(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_set_store(turbo_agent_t *agent,
                                            const turbo_agent_store_t *store);
 
 /**
  * @brief Create a simple heap-backed in-memory store implementation.
  * @return Store callbacks with owned user_data, or a zeroed store on failure.
  */
-CXX_C_API turbo_agent_store_t turbo_agent_store_memory_create(void);
+TURBO_AGENT_API turbo_agent_store_t turbo_agent_store_memory_create(void);
 
 /**
  * @brief Register a guardrail hook set on an agent.
@@ -210,7 +210,7 @@ CXX_C_API turbo_agent_store_t turbo_agent_store_memory_create(void);
  * @param guardrail Guardrail set copied by value into the agent.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_add_guardrail(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_add_guardrail(turbo_agent_t *agent,
                                                const turbo_agent_guardrail_t *guardrail);
 
 /**
@@ -225,7 +225,7 @@ CXX_C_API int turbo_agent_add_guardrail(turbo_agent_t *agent,
  * @param policy Optional policy copied by value. Pass NULL for defaults.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_add_action_policy_guardrail(
+TURBO_AGENT_API int turbo_agent_add_action_policy_guardrail(
     turbo_agent_t *agent, const turbo_action_tool_registry_t *action_tool_registry,
     const turbo_agent_policy_t *policy);
 
@@ -247,7 +247,7 @@ CXX_C_API int turbo_agent_add_action_policy_guardrail(
  * @param arguments_json Canonical arguments JSON used for dispatch.
  * @return 1 when the approved review matches exactly, else 0.
  */
-CXX_C_API int turbo_agent_tool_approval_review_matches(
+TURBO_AGENT_API int turbo_agent_tool_approval_review_matches(
     const json_value_t *state, const char *call_id, const char *tool_name,
     const char *arguments_json);
 
@@ -256,14 +256,14 @@ CXX_C_API int turbo_agent_tool_approval_review_matches(
  * @param config Runnable configuration copied by value.
  * @return Runnable handle or NULL on failure.
  */
-CXX_C_API turbo_agent_runnable_t *
+TURBO_AGENT_API turbo_agent_runnable_t *
 turbo_agent_runnable_create(const turbo_agent_runnable_config_t *config);
 
 /**
  * @brief Destroy a runnable handle.
  * @param runnable Runnable handle, may be NULL.
  */
-CXX_C_API void turbo_agent_runnable_destroy(turbo_agent_runnable_t *runnable);
+TURBO_AGENT_API void turbo_agent_runnable_destroy(turbo_agent_runnable_t *runnable);
 
 /**
  * @brief Invoke a runnable against JSON input.
@@ -272,7 +272,7 @@ CXX_C_API void turbo_agent_runnable_destroy(turbo_agent_runnable_t *runnable);
  * @param out_output Output JSON owned by caller on success.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runnable_invoke(const turbo_agent_runnable_t *runnable,
+TURBO_AGENT_API int turbo_agent_runnable_invoke(const turbo_agent_runnable_t *runnable,
                                            const json_value_t *input, json_value_t **out_output);
 
 /**
@@ -281,7 +281,7 @@ CXX_C_API int turbo_agent_runnable_invoke(const turbo_agent_runnable_t *runnable
  * @param second Second runnable. Must outlive the composed runnable.
  * @return Runnable handle or NULL on failure.
  */
-CXX_C_API turbo_agent_runnable_t *
+TURBO_AGENT_API turbo_agent_runnable_t *
 turbo_agent_runnable_pipe(const turbo_agent_runnable_t *first,
                            const turbo_agent_runnable_t *second);
 

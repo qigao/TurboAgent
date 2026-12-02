@@ -1,6 +1,8 @@
 #ifndef TURBO_RUNTIME_SEGMENT_H
 #define TURBO_RUNTIME_SEGMENT_H
 
+#include <turbo_agent_api.h>
+
 #include "turbo_runtime_store.h"
 #include "turbo_graph.h"
 
@@ -64,7 +66,7 @@ struct turbo_runtime_segment_s {
 };
 
 /** Initialize a request: ABI, size, sequence 1; all borrowed inputs are NULL. */
-CXX_C_API void turbo_runtime_segment_init(turbo_runtime_segment_t *segment);
+TURBO_RUNTIME_API void turbo_runtime_segment_init(turbo_runtime_segment_t *segment);
 
 /**
  * Execute and persist one synchronous graph segment. All inputs/callback code
@@ -98,24 +100,24 @@ CXX_C_API void turbo_runtime_segment_init(turbo_runtime_segment_t *segment);
  * run_id/start_state, then
  * turbo_runtime_segment_execute(&request, &summary, &state).
  */
-CXX_C_API int turbo_runtime_segment_execute(
+TURBO_RUNTIME_API int turbo_runtime_segment_execute(
     const turbo_runtime_segment_t *segment, json_value_t **out_summary,
     json_value_t **out_state);
 
 /** UTC record timestamp, 0/-1; buffer must have at least 21 bytes. */
-CXX_C_API int turbo_runtime_record_timestamp(char *buffer, size_t buffer_size);
+TURBO_RUNTIME_API int turbo_runtime_record_timestamp(char *buffer, size_t buffer_size);
 /** Create an owned malloc/free record ID, or NULL; prefix is borrowed.
  * IDs retain the legacy prefix/monotonic-tick/process-counter format. This is
  * not a globally coordinated ID allocator across processes or restarts. */
-CXX_C_API char *turbo_runtime_record_id(const char *prefix);
+TURBO_RUNTIME_API char *turbo_runtime_record_id(const char *prefix);
 /** Create a prefix_UUID-v4 ID for persistent records across process restarts.
  * Returns a malloc/free string or NULL on invalid prefix, entropy/allocation
  * failure. Prefix is borrowed. Existing IDs remain valid lookup keys. */
-CXX_C_API char *turbo_runtime_record_uuid(const char *prefix);
+TURBO_RUNTIME_API char *turbo_runtime_record_uuid(const char *prefix);
 /** Borrowed stable text corresponding to the persisted execution status. */
-CXX_C_API const char *turbo_runtime_execution_status_text(turbo_graph_exec_status_t status);
+TURBO_RUNTIME_API const char *turbo_runtime_execution_status_text(turbo_graph_exec_status_t status);
 /** Serialize a graph result to an owned JSON tree; 0/-1. */
-CXX_C_API int turbo_runtime_execution_result_json(
+TURBO_RUNTIME_API int turbo_runtime_execution_result_json(
     const turbo_graph_run_result_t *result, json_value_t **out_result);
 
 #ifdef __cplusplus

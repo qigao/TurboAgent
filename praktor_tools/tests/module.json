@@ -1,0 +1,25 @@
+{
+  "targets": {
+    "test_turbo_praktor_tool_pack": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_praktor_tool_pack.c"]
+      },
+      "private": {
+        "deps": [
+          "praktor_tools",
+          "tinytest",
+          "json_parser",
+          "runtime_core",
+          "runtime_data",
+          "runtime_tools",
+          "salts"
+        ]
+      },
+      "test": {},
+      "when": {
+        "config": "praktor"
+      }
+    }
+  }
+}

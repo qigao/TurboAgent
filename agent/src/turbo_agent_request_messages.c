@@ -5,7 +5,7 @@
 
 #include "turbo_model_provider.h"
 
-CXX_C_API const json_value_t *turbo_agent_request_responses_input_source(
+TURBO_AGENT_API const json_value_t *turbo_agent_request_responses_input_source(
     const json_value_t *state, const char **out_previous_response_id) {
   const json_value_t *last_event;
   const json_value_t *last_model_event;
@@ -40,7 +40,7 @@ CXX_C_API const json_value_t *turbo_agent_request_responses_input_source(
   return input_source;
 }
 
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_request_build_responses_input_messages(const json_value_t *input_source) {
   json_value_t *messages_json_value;
   json_value_t *wire_messages;
@@ -60,7 +60,7 @@ turbo_agent_request_build_responses_input_messages(const json_value_t *input_sou
   return wire_messages;
 }
 
-CXX_C_API json_value_t *turbo_agent_request_build_chat_messages(const turbo_agent_t *agent,
+TURBO_AGENT_API json_value_t *turbo_agent_request_build_chat_messages(const turbo_agent_t *agent,
                                                                 const json_value_t *state) {
   json_value_t *canonical_messages;
   json_value_t *messages_json_value;
@@ -83,7 +83,7 @@ CXX_C_API json_value_t *turbo_agent_request_build_chat_messages(const turbo_agen
   return wire_messages;
 }
 
-CXX_C_API int turbo_agent_request_build_anthropic_wire_messages(const turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_request_build_anthropic_wire_messages(const turbo_agent_t *agent,
                                                                 const json_value_t *state,
                                                                 json_value_t **out_messages,
                                                                 char **out_system) {

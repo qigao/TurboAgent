@@ -10,7 +10,7 @@
 #include "turbo_agent_util_internal.h"
 
 #include "turbo_prompt.h"
-#include <fmt.h>
+#include <core/fmt.h>
 
 #include <stdio.h>
 #include <stdlib.h>

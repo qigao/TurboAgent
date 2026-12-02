@@ -22,7 +22,7 @@ failed:
   return NULL;
 }
 
-CXX_C_API json_value_t *turbo_agent_session_create_input_state_json_value(const char *user_text) {
+TURBO_AGENT_API json_value_t *turbo_agent_session_create_input_state_json_value(const char *user_text) {
   json_value_t *state = turbo_agent_state_create();
   if (state && user_text && user_text[0] && turbo_agent_state_add_user_message(state, user_text) != 0) {
     json_free(state);
@@ -31,13 +31,13 @@ CXX_C_API json_value_t *turbo_agent_session_create_input_state_json_value(const 
   return state;
 }
 
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_session_create_input_messages_state_json_value(const json_value_t *messages) {
   if (!messages || json_type(messages) != JSON_ARRAY) return NULL;
   return turbo_agent_session_take_input_messages(json_clone(messages));
 }
 
-CXX_C_API json_value_t *turbo_agent_session_create_follow_up_state_json_value(
+TURBO_AGENT_API json_value_t *turbo_agent_session_create_follow_up_state_json_value(
     const turbo_agent_session_t *session, const json_value_t *completed_state,
     const char *user_text) {
   json_value_t *messages;
@@ -62,13 +62,13 @@ static json_value_t *turbo_agent_session_bind_input_memory(
   return state;
 }
 
-CXX_C_API json_value_t *turbo_agent_session_create_input_state_with_memory_json_value(
+TURBO_AGENT_API json_value_t *turbo_agent_session_create_input_state_with_memory_json_value(
     const turbo_agent_session_t *session, const char *user_text, const char *namespace_prefix) {
   return turbo_agent_session_bind_input_memory(
       session, turbo_agent_session_create_input_state_json_value(user_text), namespace_prefix);
 }
 
-CXX_C_API json_value_t *turbo_agent_session_create_input_messages_state_with_memory_json_value(
+TURBO_AGENT_API json_value_t *turbo_agent_session_create_input_messages_state_with_memory_json_value(
     const turbo_agent_session_t *session, const json_value_t *messages,
     const char *namespace_prefix) {
   return turbo_agent_session_bind_input_memory(

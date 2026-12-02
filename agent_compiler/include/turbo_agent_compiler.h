@@ -43,7 +43,7 @@ typedef struct turbo_agent_template_descriptor_s {
 } turbo_agent_template_descriptor_t;
 
 /** Return the immutable built-in descriptor for one supported template. */
-CXX_C_API const turbo_agent_template_descriptor_t *
+TURBO_AGENT_COMPILER_API const turbo_agent_template_descriptor_t *
 turbo_agent_template_descriptor(turbo_agent_template_kind_t kind);
 
 typedef enum turbo_agent_compile_status_e {
@@ -112,8 +112,8 @@ typedef struct turbo_agent_compiler_config_s {
 
 typedef struct turbo_agent_executable_plan_s turbo_agent_executable_plan_t;
 
-CXX_C_API void turbo_agent_typed_plan_init(turbo_agent_typed_plan_t *plan);
-CXX_C_API void turbo_agent_compiler_config_init(turbo_agent_compiler_config_t *config);
+TURBO_AGENT_COMPILER_API void turbo_agent_typed_plan_init(turbo_agent_typed_plan_t *plan);
+TURBO_AGENT_COMPILER_API void turbo_agent_compiler_config_init(turbo_agent_compiler_config_t *config);
 
 /**
  * Compile one Phase-1 plan.
@@ -126,7 +126,7 @@ CXX_C_API void turbo_agent_compiler_config_init(turbo_agent_compiler_config_t *c
  * On success, out_plan owns an opaque frozen execution authority. No tool
  * callback is invoked by compilation.
  */
-CXX_C_API turbo_agent_compile_status_t turbo_agent_compile_plan(
+TURBO_AGENT_COMPILER_API turbo_agent_compile_status_t turbo_agent_compile_plan(
     const turbo_agent_compiler_config_t *config,
     const turbo_tool_registry_t *source_registry,
     const turbo_agent_typed_plan_t *source,
@@ -148,7 +148,7 @@ CXX_C_API turbo_agent_compile_status_t turbo_agent_compile_plan(
  * DataBind owns structural/type validation only. Template/tool/capability
  * semantics remain owned by this compiler.
  */
-CXX_C_API turbo_agent_compile_status_t turbo_agent_compile_plan_json(
+TURBO_AGENT_COMPILER_API turbo_agent_compile_status_t turbo_agent_compile_plan_json(
     const turbo_agent_compiler_config_t *config,
     const turbo_tool_registry_t *source_registry,
     const char *source_json,
@@ -156,7 +156,7 @@ CXX_C_API turbo_agent_compile_status_t turbo_agent_compile_plan_json(
     turbo_agent_executable_plan_t **out_plan,
     turbo_agent_compile_diagnostic_t *diagnostic);
 
-CXX_C_API void turbo_agent_executable_plan_destroy(
+TURBO_AGENT_COMPILER_API void turbo_agent_executable_plan_destroy(
     turbo_agent_executable_plan_t *plan);
 
 /**
@@ -165,18 +165,18 @@ CXX_C_API void turbo_agent_executable_plan_destroy(
  * This API deliberately accepts no tool name, source JSON, TypedAgentPlan or
  * source registry. Execution consumes the frozen plan-owned projection.
  */
-CXX_C_API turbo_tool_status_t turbo_agent_execute_compiled_plan(
+TURBO_AGENT_COMPILER_API turbo_tool_status_t turbo_agent_execute_compiled_plan(
     const turbo_agent_executable_plan_t *plan,
     const turbo_tool_execution_context_t *context,
     json_value_t **out_result);
 
-CXX_C_API uint64_t turbo_agent_executable_plan_hash(
+TURBO_AGENT_COMPILER_API uint64_t turbo_agent_executable_plan_hash(
     const turbo_agent_executable_plan_t *plan);
-CXX_C_API const char *turbo_agent_executable_plan_tool_name(
+TURBO_AGENT_COMPILER_API const char *turbo_agent_executable_plan_tool_name(
     const turbo_agent_executable_plan_t *plan);
-CXX_C_API const char *turbo_agent_executable_plan_step_id(
+TURBO_AGENT_COMPILER_API const char *turbo_agent_executable_plan_step_id(
     const turbo_agent_executable_plan_t *plan);
-CXX_C_API turbo_agent_template_kind_t turbo_agent_executable_plan_template_kind(
+TURBO_AGENT_COMPILER_API turbo_agent_template_kind_t turbo_agent_executable_plan_template_kind(
     const turbo_agent_executable_plan_t *plan);
 
 /**
@@ -186,20 +186,20 @@ CXX_C_API turbo_agent_template_kind_t turbo_agent_executable_plan_template_kind(
  * mutate/destroy the registry; it is valid only until plan destruction.
  * No caller may substitute a different registry when executing this plan.
  */
-CXX_C_API const turbo_tool_registry_t *turbo_agent_executable_plan_approved_tools(
+TURBO_AGENT_COMPILER_API const turbo_tool_registry_t *turbo_agent_executable_plan_approved_tools(
     const turbo_agent_executable_plan_t *plan);
 
-CXX_C_API turbo_tool_execution_policy_t turbo_agent_executable_plan_execution_policy(
+TURBO_AGENT_COMPILER_API turbo_tool_execution_policy_t turbo_agent_executable_plan_execution_policy(
     const turbo_agent_executable_plan_t *plan);
 
-CXX_C_API turbo_agent_compile_status_t
+TURBO_AGENT_COMPILER_API turbo_agent_compile_status_t
 turbo_agent_executable_plan_required_capabilities(
     const turbo_agent_executable_plan_t *plan,
     const char *const **out_capabilities,
     size_t *out_count);
 
 /** Return one deterministic, caller-owned JSON certificate for the frozen plan. */
-CXX_C_API json_value_t *turbo_agent_executable_plan_certificate_json_value(
+TURBO_AGENT_COMPILER_API json_value_t *turbo_agent_executable_plan_certificate_json_value(
     const turbo_agent_executable_plan_t *plan);
 
 #ifdef __cplusplus

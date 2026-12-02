@@ -15,15 +15,15 @@
 #include <windows.h>
 #endif
 
-CXX_C_API int turbo_agent_build_responses_turn_request(const turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_build_responses_turn_request(const turbo_agent_t *agent,
                                                        json_value_t *state,
                                                        char **out_request_json);
-CXX_C_API int turbo_agent_build_chat_turn_request(const turbo_agent_t *agent, json_value_t *state,
+TURBO_AGENT_API int turbo_agent_build_chat_turn_request(const turbo_agent_t *agent, json_value_t *state,
                                                   char **out_request_json);
-CXX_C_API int turbo_agent_build_compatible_chat_turn_request(const turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_build_compatible_chat_turn_request(const turbo_agent_t *agent,
                                                              json_value_t *state,
                                                              char **out_request_json);
-CXX_C_API int turbo_agent_build_anthropic_messages_turn_request(const turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_build_anthropic_messages_turn_request(const turbo_agent_t *agent,
                                                                 json_value_t *state,
                                                                 char **out_request_json);
 
@@ -134,20 +134,20 @@ turbo_agent_provider_legacy_api_mode(const turbo_model_provider_t *provider) {
                                                        : TURBO_AGENT_API_RESPONSES;
 }
 
-CXX_C_API const turbo_model_provider_t *turbo_model_provider_openai_responses(void) {
+TURBO_AGENT_API const turbo_model_provider_t *turbo_model_provider_openai_responses(void) {
   return &turbo_agent_responses_provider;
 }
 
-CXX_C_API const turbo_model_provider_t *turbo_model_provider_openai_chat_completions(void) {
+TURBO_AGENT_API const turbo_model_provider_t *turbo_model_provider_openai_chat_completions(void) {
   return &turbo_agent_chat_completions_provider;
 }
 
-CXX_C_API const turbo_model_provider_t *
+TURBO_AGENT_API const turbo_model_provider_t *
 turbo_model_provider_openai_compatible_chat_completions(void) {
   return &turbo_agent_compatible_chat_completions_provider;
 }
 
-CXX_C_API const turbo_model_provider_t *turbo_model_provider_anthropic_messages(void) {
+TURBO_AGENT_API const turbo_model_provider_t *turbo_model_provider_anthropic_messages(void) {
   return &turbo_anthropic_messages_provider;
 }
 
@@ -270,7 +270,7 @@ turbo_agent_config_apply_auth_defaults(turbo_agent_config_t *config,
   }
 }
 
-CXX_C_API const turbo_model_provider_t *
+TURBO_AGENT_API const turbo_model_provider_t *
 turbo_agent_resolve_provider(const turbo_model_provider_t *provider,
                              turbo_agent_api_mode_t api_mode,
                              turbo_agent_api_mode_t *out_api_mode) {
@@ -302,7 +302,7 @@ turbo_agent_config_finalize_provider(turbo_agent_config_t *config, const char *a
   return provider;
 }
 
-CXX_C_API int turbo_agent_apply_core_config(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_apply_core_config(turbo_agent_t *agent,
                                             const turbo_agent_config_t *config,
                                             const turbo_model_provider_t *provider) {
   if (!agent || !config || !provider) {
@@ -405,7 +405,7 @@ static int turbo_agent_create_owned_http_client(turbo_agent_t *agent) {
   return turbo_agent_http_owner_create(&config, &agent->http_owner) == SALTS_OK ? 0 : -1;
 }
 
-CXX_C_API int turbo_agent_attach_http_client(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_attach_http_client(turbo_agent_t *agent,
                                              const turbo_agent_config_t *config,
                                              const turbo_model_provider_t *provider) {
   if (!agent || !config || !provider) {
@@ -423,7 +423,7 @@ CXX_C_API int turbo_agent_attach_http_client(turbo_agent_t *agent,
   return 0;
 }
 
-CXX_C_API int turbo_agent_config_apply_env(turbo_agent_config_t *config, const char *env_path,
+TURBO_AGENT_API int turbo_agent_config_apply_env(turbo_agent_config_t *config, const char *env_path,
                                            int overwrite_env) {
   const char *api_key;
   const char *base_url;

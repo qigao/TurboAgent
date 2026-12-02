@@ -1,0 +1,99 @@
+{
+  "targets": {
+    "turboagent_rpc_provider_dso": {
+      "kind": "shared",
+      "sources": {
+        "files": ["turboagent_rpc_provider_dso.c"]
+      },
+      "private": {
+        "deps": ["cmeta_plugin_abi", "data_bind", "salts"]
+      },
+      "testOnly": true,
+      "when": {
+        "native": true
+      }
+    },
+    "test_turboagent_typed_rpc": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turboagent_typed_rpc.c"]
+      },
+      "private": {
+        "deps": [
+          "chttp_client",
+          "chttp_app",
+          "chttp_server",
+          "data_bind",
+          "cmeta_cmeta",
+          "cmeta_cstl",
+          "cmeta_plugin",
+          "salts",
+          "json_parser",
+          "cserde",
+          "tinytest"
+        ],
+        "includeDirs": ["..", "$builddir/generated"]
+      },
+      "test": {
+        "timeout": 60
+      },
+      "runtimeDeps": ["turboagent_rpc_provider_dso"],
+      "when": {
+        "native": true
+      },
+      "preTasks": [
+        {
+          "name": "rpc_projection",
+          "tool": "idlc",
+          "inputs": ["turboagent_typed_rpc.schema", "turboagent_typed_rpc.projection.json"],
+          "outputs": ["$builddir/generated/turboagent_typed_rpc.h", "$builddir/generated/turboagent_typed_rpc.rpc.h"],
+          "args": [
+            "$root/agent/tests/rpc_generated/turboagent_typed_rpc.schema",
+            "--lang",
+            "c",
+            "--output",
+            "$builddir/generated/turboagent_typed_rpc.h",
+            "--artifact-name",
+            "turboagent_typed_rpc",
+            "--transports",
+            "rpc",
+            "--projection-config",
+            "$root/agent/tests/rpc_generated/turboagent_typed_rpc.projection.json"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "private": {
+            "defines": {
+              "TURBOAGENT_RPC_PROVIDER_DSO_PATH": "\"$builddir/bin/turboagent_rpc_provider_dso.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "private": {
+            "defines": {
+              "TURBOAGENT_RPC_PROVIDER_DSO_PATH": "\"$builddir/lib/libturboagent_rpc_provider_dso.so\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "defines": {
+              "TURBOAGENT_RPC_PROVIDER_DSO_PATH": "\"$builddir/lib/libturboagent_rpc_provider_dso.dylib\""
+            }
+          }
+        }
+      ]
+    }
+  }
+}

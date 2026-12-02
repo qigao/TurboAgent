@@ -1,4 +1,4 @@
-#include <salts/thread.h>
+#include <threads/threads.h>
 #include <stdio.h>
 #include <string.h>
 #ifdef _WIN32
@@ -14,7 +14,7 @@ int main(int argc, char **argv) {
     fputc(0, stdout);
     return 3;
   } else if (argc > 1 && strcmp(argv[1], "wait") == 0) {
-    cmeta_sleep_ms(10000);
+    sleep_ms(10000);
   } else if (argc > 1 &&
              (strcmp(argv[1], "partial") == 0 || strcmp(argv[1], "partial_binary") == 0)) {
     FILE *marker;
@@ -28,7 +28,7 @@ int main(int argc, char **argv) {
     if (!marker) return 4;
     fprintf(marker, "%d\n", (int)fixture_pid());
     if (fclose(marker) != 0) return 5;
-    cmeta_sleep_ms(10000);
+    sleep_ms(10000);
     return 6;
   } else if (argc > 1 && strcmp(argv[1], "flood") == 0) {
     for (int i = 0; i < 65536; ++i)

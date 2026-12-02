@@ -1,8 +1,9 @@
 {
   "name": "turbo-agent",
-  "version-semver": "1.2.0",
+  "version-semver": "2.0.0",
   "dependencies": [
     "gmssl",
+    "pcre2",
     {
       "name": "sqlite3",
       "version>=": "3.49.0",

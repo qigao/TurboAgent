@@ -1,10 +1,10 @@
 #include "tinytest.h"
 #include "turbo_agent_session.h"
 #include "turbo_agent_knowledge_store.h"
-#include <salts/error_codes.h>
+#include <core/error_codes.h>
 #include <stdlib.h>
 #include <string.h>
-#include <tstr.h>
+#include <core/tstr.h>
 
 typedef struct task_store_s {
   turbo_agent_memory_store_t base;

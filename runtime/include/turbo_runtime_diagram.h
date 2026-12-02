@@ -1,5 +1,7 @@
 #ifndef TURBO_RUNTIME_DIAGRAM_H
 #define TURBO_RUNTIME_DIAGRAM_H
+
+#include <turbo_agent_api.h>
 #include "turbo_runtime_history.h"
 #include "turbo_diagram.h"
 #ifdef __cplusplus
@@ -19,7 +21,7 @@ extern "C" {
  * Example: turbo_agent_runtime_thread_diagram(runtime, "thread", &view);
  * then turbo_diagram_mermaid(view, &text), checking each return value.
  */
-CXX_C_API int turbo_agent_runtime_thread_diagram(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_thread_diagram(turbo_agent_runtime_t *runtime,
                                                 const char *thread_id, json_value_t **out_view);
 #ifdef __cplusplus
 }

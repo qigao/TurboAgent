@@ -48,7 +48,7 @@ typedef struct turbo_codex_transport_s {
 } turbo_codex_transport_t;
 
 /** Close, release and clear a transport that has no client owner. */
-CXX_C_API void turbo_codex_transport_release(turbo_codex_transport_t *transport);
+TURBO_CODEX_BRIDGE_API void turbo_codex_transport_release(turbo_codex_transport_t *transport);
 
 /** Observe one borrowed Codex notification on the caller's pump thread. */
 typedef void (*turbo_codex_event_fn)(const char *method, const json_value_t *params,
@@ -86,33 +86,33 @@ typedef struct turbo_codex_client_config_s {
   turbo_codex_user_data_free_fn server_request_user_data_free;
 } turbo_codex_client_config_t;
 
-CXX_C_API void turbo_codex_client_config_init(turbo_codex_client_config_t *config);
+TURBO_CODEX_BRIDGE_API void turbo_codex_client_config_init(turbo_codex_client_config_t *config);
 
 /**
  * Create a single-owner client and take ownership of the configured transport.
  * Ownership transfers only on success. On failure, release the transport with
  * turbo_codex_transport_release(). Public calls must not overlap.
  */
-CXX_C_API turbo_codex_client_t *
+TURBO_CODEX_BRIDGE_API turbo_codex_client_t *
 turbo_codex_client_create(const turbo_codex_client_config_t *config);
-CXX_C_API void turbo_codex_client_destroy(turbo_codex_client_t *client);
+TURBO_CODEX_BRIDGE_API void turbo_codex_client_destroy(turbo_codex_client_t *client);
 
 /** Perform initialize/initialized exactly once. */
-CXX_C_API int turbo_codex_client_initialize(turbo_codex_client_t *client,
+TURBO_CODEX_BRIDGE_API int turbo_codex_client_initialize(turbo_codex_client_t *client,
                                              json_value_t **out_server_info);
 
 /**
  * Send one protocol request and wait for its matching response.
  * Interleaved notifications and server requests are dispatched while waiting.
  */
-CXX_C_API int turbo_codex_client_request(turbo_codex_client_t *client,
+TURBO_CODEX_BRIDGE_API int turbo_codex_client_request(turbo_codex_client_t *client,
                                           const char *method,
                                           const json_value_t *params,
                                           uint64_t timeout_ms,
                                           json_value_t **out_result);
 
 /** Read and dispatch one notification or server request. */
-CXX_C_API int turbo_codex_client_pump(turbo_codex_client_t *client,
+TURBO_CODEX_BRIDGE_API int turbo_codex_client_pump(turbo_codex_client_t *client,
                                        uint64_t timeout_ms);
 
 typedef struct turbo_codex_run_options_s {
@@ -127,13 +127,13 @@ typedef struct turbo_codex_run_options_s {
   uint64_t timeout_ms;
 } turbo_codex_run_options_t;
 
-CXX_C_API void turbo_codex_run_options_init(turbo_codex_run_options_t *options);
+TURBO_CODEX_BRIDGE_API void turbo_codex_run_options_init(turbo_codex_run_options_t *options);
 
 /**
  * Execute one complete Codex turn, creating a thread when `thread_id` is NULL.
  * Returned thread id, turn id and text are malloc-owned by the caller.
  */
-CXX_C_API int turbo_codex_client_run_text(turbo_codex_client_t *client,
+TURBO_CODEX_BRIDGE_API int turbo_codex_client_run_text(turbo_codex_client_t *client,
                                            const char *prompt,
                                            const turbo_codex_run_options_t *options,
                                            char **out_thread_id,
@@ -142,7 +142,7 @@ CXX_C_API int turbo_codex_client_run_text(turbo_codex_client_t *client,
                                            json_value_t **out_turn);
 
 /** Borrowed diagnostic replaced by the next client operation. */
-CXX_C_API const char *turbo_codex_client_last_error(const turbo_codex_client_t *client);
+TURBO_CODEX_BRIDGE_API const char *turbo_codex_client_last_error(const turbo_codex_client_t *client);
 
 typedef struct turbo_codex_stdio_transport_config_s {
   size_t struct_size;
@@ -152,7 +152,7 @@ typedef struct turbo_codex_stdio_transport_config_s {
   size_t max_line_bytes;
 } turbo_codex_stdio_transport_config_t;
 
-CXX_C_API void
+TURBO_CODEX_BRIDGE_API void
 turbo_codex_stdio_transport_config_init(turbo_codex_stdio_transport_config_t *config);
 
 /**
@@ -160,7 +160,7 @@ turbo_codex_stdio_transport_config_init(turbo_codex_stdio_transport_config_t *co
  * Android and other platforms without a child-process implementation return
  * SALTS_ENOTSUP.
  */
-CXX_C_API int turbo_codex_stdio_transport_create(
+TURBO_CODEX_BRIDGE_API int turbo_codex_stdio_transport_create(
     const turbo_codex_stdio_transport_config_t *config,
     turbo_codex_transport_t *out_transport);
 
@@ -176,14 +176,14 @@ typedef struct turbo_codex_delegate_tool_config_s {
   uint64_t timeout_ms;
 } turbo_codex_delegate_tool_config_t;
 
-CXX_C_API void
+TURBO_CODEX_BRIDGE_API void
 turbo_codex_delegate_tool_config_init(turbo_codex_delegate_tool_config_t *config);
 
 /**
  * Register one exclusive `codex.delegate`-style tool requiring `delegate`.
  * The registry borrows the client; it must outlive the definition.
  */
-CXX_C_API turbo_tool_status_t turbo_codex_delegate_tool_register(
+TURBO_CODEX_BRIDGE_API turbo_tool_status_t turbo_codex_delegate_tool_register(
     turbo_tool_registry_t *registry,
     const turbo_codex_delegate_tool_config_t *config);
 

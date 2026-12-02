@@ -4,10 +4,10 @@
 #include "turbo_runtime_store.h"
 #include "turbo_runtime_store_sqlite.h"
 #include "turbo_agent_evidence_diagram.h"
-#include <fmt.h>
+#include <core/fmt.h>
 #include <stdlib.h>
 #include <string.h>
-#include <tstr.h>
+#include <core/tstr.h>
 
 static const char journal_output[] = "saved result";
 static const char journal_collection[] = "agent_tool_journal";

@@ -1,0 +1,33 @@
+{
+  "kind": "shared",
+  "sources": {
+    "files": ["src/turbo_codex_bridge.c", "src/turbo_codex_delegate_tool.c", "src/turbo_codex_stdio_transport.c"]
+  },
+  "public": {
+    "deps": ["runtime_tools", "json_parser", "salts"],
+    "includeDirs": ["include", "$root/include"]
+  },
+  "name": "codex_bridge",
+  "private": {
+    "defines": {
+      "TURBO_CODEX_BRIDGE_API": "TURBO_EXPORT"
+    },
+    "deps": ["runtime_data"]
+  },
+  "install": {
+    "headers": [
+      {
+        "from": "include",
+        "to": "include"
+      },
+      {
+        "from": "../include",
+        "to": "include"
+      }
+    ]
+  },
+  "when": {
+    "native": true
+  },
+  "include": ["tests/module.json"]
+}

@@ -1,0 +1,102 @@
+{
+  "version": "2.0.0",
+  "defaultPreset": "speech",
+  "env": ["LLVM_MINGW_ROOT"],
+  "presets": {
+    "speech": {
+      "config": "speech",
+      "tests": true,
+      "cStd": "c11",
+      "cxxStd": "c++17"
+    },
+    "asan": {
+      "inherits": "gcc",
+      "options": {
+        "sanitizers": "address,undefined",
+        "debugInfo": "full"
+      },
+      "flags": ["-Wall", "-Wextra", "-Wpedantic", "-Werror", "-fno-omit-frame-pointer"]
+    },
+    "tsan": {
+      "inherits": "gcc",
+      "options": {
+        "sanitizers": "thread",
+        "debugInfo": "full"
+      },
+      "flags": ["-Wall", "-Wextra", "-Wpedantic", "-Werror", "-fno-omit-frame-pointer"]
+    },
+    "gcc": {
+      "inherits": "speech",
+      "toolchain": "gcc",
+      "flags": ["-Wall", "-Wextra", "-Wpedantic", "-Werror"]
+    }
+  },
+  "modules": ["."],
+  "platforms": {
+    "windows-x64": {
+      "os": "windows",
+      "arch": "x64",
+      "toolchains": [
+        {
+          "id": "llvm-mingw-x64"
+        }
+      ]
+    },
+    "linux-x64": {
+      "os": "linux",
+      "arch": "x64",
+      "toolchains": [
+        {
+          "id": "clang"
+        },
+        {
+          "id": "gcc"
+        }
+      ]
+    },
+    "macos-arm64": {
+      "os": "macos",
+      "arch": "arm64",
+      "toolchains": [
+        {
+          "id": "apple-clang"
+        }
+      ]
+    }
+  },
+  "toolchains": {
+    "llvm-mingw-x64": {
+      "driver": "llvm-mingw",
+      "hostOs": "windows",
+      "triple": "x86_64-w64-mingw32",
+      "cc": "${envPath:LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32-clang.exe",
+      "cxx": "${envPath:LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32-clang++.exe",
+      "ar": "${envPath:LLVM_MINGW_ROOT}/bin/llvm-ar.exe",
+      "ld": "${envPath:LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32-clang++.exe"
+    },
+    "clang": {
+      "driver": "clang",
+      "hostOs": "linux",
+      "cc": "clang",
+      "cxx": "clang++",
+      "ar": "llvm-ar",
+      "ld": "clang++"
+    },
+    "apple-clang": {
+      "driver": "clang",
+      "hostOs": "macos",
+      "cc": "/usr/bin/clang",
+      "cxx": "/usr/bin/clang++",
+      "ar": "ar",
+      "ld": "/usr/bin/clang++"
+    },
+    "gcc": {
+      "driver": "gcc",
+      "hostOs": "linux",
+      "cc": "gcc",
+      "cxx": "g++",
+      "ar": "ar",
+      "ld": "g++"
+    }
+  }
+}

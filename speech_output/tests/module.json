@@ -1,0 +1,36 @@
+{
+  "targets": {
+    "test_turbo_agent_speech_output": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_agent_speech_output.c", "fake_tts_provider.c"]
+      },
+      "private": {
+        "deps": ["turbo_agent_speech_output"]
+      },
+      "test": {
+        "name": "turbo_agent_speech_output_core",
+        "timeout": 15
+      },
+      "when": {
+        "config": ["speech", "capture"]
+      }
+    },
+    "test_turbo_agent_speech_output_cpp17": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_agent_speech_output_cpp17.cpp"]
+      },
+      "private": {
+        "deps": ["turbo_agent_speech_output"]
+      },
+      "test": {
+        "name": "turbo_agent_speech_output_cpp17",
+        "timeout": 15
+      },
+      "when": {
+        "config": ["speech", "capture"]
+      }
+    }
+  }
+}

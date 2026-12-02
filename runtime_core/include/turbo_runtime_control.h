@@ -55,7 +55,7 @@ typedef struct turbo_cancel_source_config_s {
  * @param out_source Receives the owned source on success.
  * @return SALTS_OK, SALTS_EINVAL, or SALTS_ENOMEM.
  */
-CXX_C_API int turbo_cancel_source_create(const turbo_cancel_source_config_t *config,
+TURBO_RUNTIME_CORE_API int turbo_cancel_source_create(const turbo_cancel_source_config_t *config,
                                          turbo_cancel_source_t **out_source);
 
 /**
@@ -65,43 +65,43 @@ CXX_C_API int turbo_cancel_source_create(const turbo_cancel_source_config_t *con
  * valid until their final release. The caller must cancel first when waiters
  * need to be woken during shutdown.
  */
-CXX_C_API void turbo_cancel_source_destroy(turbo_cancel_source_t *source);
+TURBO_RUNTIME_CORE_API void turbo_cancel_source_destroy(turbo_cancel_source_t *source);
 
 /**
  * @brief Create one owned read-only token from a source.
  * @return SALTS_OK, SALTS_EINVAL, SALTS_ENOMEM, or SALTS_ERANGE.
  */
-CXX_C_API int turbo_cancel_source_token(const turbo_cancel_source_t *source,
+TURBO_RUNTIME_CORE_API int turbo_cancel_source_token(const turbo_cancel_source_t *source,
                                         turbo_cancel_token_t **out_token);
 
 /**
  * @brief Publish the first cancellation reason and wake every waiter.
  * @return SALTS_OK, SALTS_EINVAL, or SALTS_EALREADY when a reason already won.
  */
-CXX_C_API int turbo_cancel_source_cancel(turbo_cancel_source_t *source,
+TURBO_RUNTIME_CORE_API int turbo_cancel_source_cancel(turbo_cancel_source_t *source,
                                          turbo_cancel_reason_t reason);
 
 /** @brief Return the currently published reason, or NONE while active. */
-CXX_C_API turbo_cancel_reason_t turbo_cancel_source_reason(const turbo_cancel_source_t *source);
+TURBO_RUNTIME_CORE_API turbo_cancel_reason_t turbo_cancel_source_reason(const turbo_cancel_source_t *source);
 
 /** @brief Retain an owned token reference. Returns NULL on invalid input/overflow. */
-CXX_C_API turbo_cancel_token_t *turbo_cancel_token_retain(turbo_cancel_token_t *token);
+TURBO_RUNTIME_CORE_API turbo_cancel_token_t *turbo_cancel_token_retain(turbo_cancel_token_t *token);
 
 /** @brief Release one owned token reference. */
-CXX_C_API void turbo_cancel_token_release(turbo_cancel_token_t *token);
+TURBO_RUNTIME_CORE_API void turbo_cancel_token_release(turbo_cancel_token_t *token);
 
 /**
  * @brief Check cancellation and materialize an expired deadline.
  * @return SALTS_OK while active, SALTS_ECANCELED for explicit cancellation,
  *         SALTS_ETIMEDOUT for deadline expiry, or SALTS_EINVAL.
  */
-CXX_C_API int turbo_cancel_token_check(const turbo_cancel_token_t *token);
+TURBO_RUNTIME_CORE_API int turbo_cancel_token_check(const turbo_cancel_token_t *token);
 
 /** @brief Return the current reason, materializing an expired deadline first. */
-CXX_C_API turbo_cancel_reason_t turbo_cancel_token_reason(const turbo_cancel_token_t *token);
+TURBO_RUNTIME_CORE_API turbo_cancel_reason_t turbo_cancel_token_reason(const turbo_cancel_token_t *token);
 
 /** @brief Return the configured absolute monotonic deadline, or zero. */
-CXX_C_API uint64_t turbo_cancel_token_deadline_mono_ms(const turbo_cancel_token_t *token);
+TURBO_RUNTIME_CORE_API uint64_t turbo_cancel_token_deadline_mono_ms(const turbo_cancel_token_t *token);
 
 /**
  * @brief Wait until cancellation/deadline or until the caller's wait expires.
@@ -111,7 +111,7 @@ CXX_C_API uint64_t turbo_cancel_token_deadline_mono_ms(const turbo_cancel_token_
  * TURBO_CANCEL_WAIT_SIGNALED means callers should use
  * turbo_cancel_token_check() or turbo_cancel_token_reason() for the cause.
  */
-CXX_C_API turbo_cancel_wait_status_t turbo_cancel_token_wait(const turbo_cancel_token_t *token,
+TURBO_RUNTIME_CORE_API turbo_cancel_wait_status_t turbo_cancel_token_wait(const turbo_cancel_token_t *token,
                                                              uint64_t timeout_ms);
 
 #ifdef __cplusplus

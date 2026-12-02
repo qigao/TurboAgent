@@ -1,8 +1,10 @@
 #ifndef TURBO_DIAGRAM_H
 #define TURBO_DIAGRAM_H
+
+#include <turbo_agent_api.h>
 #include "turbo_runtime_json.h"
-#include <tstr.h>
-#include <salts/error_codes.h>
+#include <core/tstr.h>
+#include <core/error_codes.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -24,14 +26,14 @@ extern "C" {
  * to a view; independent views may be used concurrently. Cycles are permitted
  * in a view: this is not compiler admission or scheduling authority.
  */
-CXX_C_API json_value_t *turbo_diagram_create(const char *kind);
+TURBO_RUNTIME_DATA_API json_value_t *turbo_diagram_create(const char *kind);
 /** Append a unique node or edge between existing nodes. Inputs are copied.
  * Return OK, EINVAL for invalid arguments/view/text, EPROTO for duplicate IDs
  * or unresolved endpoints, ENOSPC at the documented bounds, ENOMEM on failure.
  * UTF-8 text must be nonempty, at most MAX_TEXT_BYTES, without embedded NUL.
  * Empty edge labels are allowed. Failed appends leave the view unchanged. */
-CXX_C_API int turbo_diagram_add_node(json_value_t *view, const char *id, const char *label);
-CXX_C_API int turbo_diagram_add_edge(json_value_t *view, const char *from,
+TURBO_RUNTIME_DATA_API int turbo_diagram_add_node(json_value_t *view, const char *id, const char *label);
+TURBO_RUNTIME_DATA_API int turbo_diagram_add_edge(json_value_t *view, const char *from,
                                     const char *to, const char *label);
 /** Validate and render a view with at least one node as Mermaid text (no fence).
  * Clear out_text on entry; publish only on success. Return OK, EINVAL for bad
@@ -43,7 +45,7 @@ CXX_C_API int turbo_diagram_add_edge(json_value_t *view, const char *from,
  * emitted. Host applications can use the JSON IDs for their own navigation.
  * Example: turbo_diagram_mermaid(view, &text); check status; tstr_free(text).
  */
-CXX_C_API int turbo_diagram_mermaid(const json_value_t *view, tstr *out_text);
+TURBO_RUNTIME_DATA_API int turbo_diagram_mermaid(const json_value_t *view, tstr *out_text);
 
 typedef enum turbo_diagram_direction_e {
   TURBO_DIAGRAM_INCOMING,
@@ -71,7 +73,7 @@ typedef enum turbo_diagram_direction_e {
  * Example: turbo_diagram_neighborhood(view, "step-1", TURBO_DIAGRAM_OUTGOING,
  *                                    2, &selection); check status; json_free(selection).
  */
-CXX_C_API int turbo_diagram_neighborhood(const json_value_t *view, const char *focus_id,
+TURBO_RUNTIME_DATA_API int turbo_diagram_neighborhood(const json_value_t *view, const char *focus_id,
     turbo_diagram_direction_t direction, size_t max_hops, json_value_t **out_view);
 
 /** Select one minimum-hop path from focus_id to target_id within the input view.
@@ -89,7 +91,7 @@ CXX_C_API int turbo_diagram_neighborhood(const json_value_t *view, const char *f
  * Example: turbo_diagram_shortest_path(view, "a", "b", TURBO_DIAGRAM_OUTGOING,
  *                                     8, &path); check status; json_free(path).
  */
-CXX_C_API int turbo_diagram_shortest_path(const json_value_t *view, const char *focus_id,
+TURBO_RUNTIME_DATA_API int turbo_diagram_shortest_path(const json_value_t *view, const char *focus_id,
     const char *target_id, turbo_diagram_direction_t direction, size_t max_hops,
     json_value_t **out_view);
 #ifdef __cplusplus

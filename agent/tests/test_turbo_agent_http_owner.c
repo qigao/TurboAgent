@@ -2,7 +2,7 @@
 #include "turbo_agent_http_test_support.h"
 #include "turbo_agent_session.h"
 #include "turbo_agent_session_execution.h"
-#include <fmt.h>
+#include <core/fmt.h>
 #include <stdatomic.h>
 #include <string.h>
 
@@ -12,7 +12,7 @@ typedef struct owner_test_server_s {
 } owner_test_server_t;
 
 static int owner_test_reply(void *user, const chttp_server_request_view *request,
-                            chttp_server_response *response) {
+                            const chttp_invocation *response) {
   owner_test_server_t *server = user;
   const int status = atomic_load(&server->status);
   const char *body =
@@ -26,7 +26,7 @@ static int owner_test_reply(void *user, const chttp_server_request_view *request
       "data: {\"id\":\"stream-owner\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"2\"},\"finish_reason\":\"stop\"}]}\n\n"
       "data: [DONE]\n\n";
   atomic_fetch_add(&server->requests, 1);
-  return chttp_server_reply(response, (unsigned)status,
+  return chttp_invocation_respond(response, (unsigned)status,
                             stream ? "text/event-stream" : "application/json", body, strlen(body));
 }
 
@@ -47,30 +47,28 @@ static void owner_test_attempt(const json_value_t *state, int http, const char *
 }
 
 spec("model HTTP execution owner") {
-  static chttp_server server;
+  static agent_http_test_server server;
   static int server_started;
   static owner_test_server_t replies;
   static tstr base_url;
   static turbo_agent_session_t *session;
   static turbo_graph_t *graph;
-  static cmeta_threadpool_t *workers[2];
+  static threadpool_t *workers[2];
   static turbo_agent_execution_t *execution;
   static json_value_t *input, *summary, *state;
 
   before_each() {
     chttp_server_config server_config = agent_http_test_server_config();
     turbo_agent_session_config_t config = {0};
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
     uint16_t port = 0;
     atomic_init(&replies.status, 200);
     atomic_init(&replies.requests, 0);
-    check_equal(chttp_server_init(&server, &server_config), SALTS_OK);
-    check_equal(chttp_server_route(&server, CHTTP_METHOD_POST, "/v1/chat/completions",
-                                   owner_test_reply, &replies),
-                SALTS_OK);
-    check_equal(chttp_server_start(&server), SALTS_OK);
+    check_equal(agent_http_test_server_init(&server, &server_config, "/v1/chat/completions",
+                                           owner_test_reply, &replies), SALTS_OK);
+    check_equal(chttp_application_start(&server.app), SALTS_OK);
     server_started = 1;
-    check_equal(chttp_server_port(&server, &port), SALTS_OK);
+    check_equal(chttp_application_port(&server.app, &port), SALTS_OK);
     base_url = tstr_format("http://127.0.0.1:{}/v1", (unsigned)port);
     check_not_null(base_url);
     config.agent_config.model = "test-model";
@@ -85,7 +83,7 @@ spec("model HTTP execution owner") {
     input = turbo_agent_session_create_input_state_json_value("19 plus 23?");
     check_not_null(input);
     for (size_t i = 0; i < 2; ++i) {
-      workers[i] = cmeta_threadpool_create_with_config(&pool_config);
+      workers[i] = threadpool_create_with_config(&pool_config);
       check_not_null(workers[i]);
     }
   }
@@ -98,8 +96,8 @@ spec("model HTTP execution owner") {
       execution = NULL;
     }
     for (size_t i = 0; i < 2; ++i) {
-      if (workers[i]) cmeta_threadpool_wait(workers[i]);
-      cmeta_threadpool_destroy(workers[i]);
+      if (workers[i]) threadpool_wait(workers[i]);
+      threadpool_destroy(workers[i]);
       workers[i] = NULL;
     }
     turbo_graph_destroy(graph);
@@ -113,10 +111,10 @@ spec("model HTTP execution owner") {
     tstr_free(base_url);
     base_url = NULL;
     if (server_started) {
-      check_equal(chttp_server_stop(&server, AGENT_HTTP_TEST_TIMEOUT_MS), SALTS_OK);
+      check_equal(chttp_application_close(&server.app, AGENT_HTTP_TEST_TIMEOUT_MS), SALTS_OK);
       server_started = 0;
     }
-    if (server.impl) check_equal(chttp_server_destroy(&server), SALTS_OK);
+    if (server.app.impl) check_equal(chttp_application_close(&server.app, AGENT_HTTP_TEST_TIMEOUT_MS), SALTS_OK);
   }
 
   it("uses one Session sequentially on two workers and then its creator thread") {
@@ -128,7 +126,7 @@ spec("model HTTP execution owner") {
       check_equal(turbo_agent_execution_result_code(execution, &rc), SALTS_OK);
       check_equal(rc, 0);
       check_equal(turbo_agent_execution_take_result(execution, &summary, &state), SALTS_OK);
-      cmeta_threadpool_wait(workers[i]);
+      threadpool_wait(workers[i]);
       check_equal(turbo_agent_state_final_answer_text(state), "42");
       owner_test_attempt(state, 200, "succeeded");
       turbo_agent_execution_release(execution);
@@ -151,7 +149,7 @@ spec("model HTTP execution owner") {
     check_equal(turbo_agent_execution_result_code(execution, &rc), SALTS_OK);
     check_not_equal(rc, 0);
     check_equal(turbo_agent_execution_take_result(execution, &summary, &state), SALTS_OK);
-    cmeta_threadpool_wait(workers[0]);
+    threadpool_wait(workers[0]);
     check_equal(turbo_agent_state_model_error_phase(state), "transport");
     check_contains(turbo_agent_state_model_error_detail(state), "http_status=401");
     owner_test_attempt(state, 401, "failed");
@@ -169,7 +167,7 @@ spec("model HTTP execution owner") {
     check_equal(turbo_agent_execution_result_code(execution, &rc), SALTS_OK);
     check_equal(rc, 0);
     check_equal(turbo_agent_execution_take_result(execution, &summary, &state), SALTS_OK);
-    cmeta_threadpool_wait(workers[1]);
+    threadpool_wait(workers[1]);
     check_equal(turbo_agent_state_final_answer_text(state), "42");
     check_equal(atomic_load(&replies.requests), 2);
   }

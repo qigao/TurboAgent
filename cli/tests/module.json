@@ -1,0 +1,195 @@
+{
+  "targets": {
+    "cli_storage_fixture": {
+      "kind": "executable",
+      "sources": {
+        "files": ["cli_storage_fixture.c"]
+      },
+      "private": {
+        "deps": ["turbo_cli_driver"]
+      },
+      "testOnly": true
+    },
+    "cli_vector_fixture": {
+      "kind": "executable",
+      "sources": {
+        "files": ["cli_vector_fixture.c"]
+      },
+      "private": {
+        "deps": ["turbo_cli_driver"]
+      },
+      "testOnly": true
+    },
+    "test_turbo_cli": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_cli.c"]
+      },
+      "private": {
+        "deps": ["turbo_cli_driver", "tinytest", "json_parser", "salts"],
+        "defines": {
+          "TURBO_CLI_EXECUTABLE": "\"$builddir/bin/turboagent${host:exe}\""
+        }
+      },
+      "test": {},
+      "runtimeDeps": ["turboagent"]
+    },
+    "test_turbo_cli_approval": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_cli_approval.c"]
+      },
+      "private": {
+        "deps": [
+          "turbo_cli_driver",
+          "tinytest",
+          "json_parser",
+          "runtime_tools",
+          "salts",
+          "turbo_agent",
+          "turbo_agent_harness"
+        ]
+      },
+      "test": {}
+    },
+    "test_turbo_cli_completion": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_cli_completion.c"]
+      },
+      "private": {
+        "deps": ["turbo_cli_driver", "tinytest", "json_parser", "salts", "turbo_agent", "turbo_agent_harness"]
+      },
+      "test": {}
+    },
+    "test_turbo_cli_diagnostics": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_cli_diagnostics.c"]
+      },
+      "private": {
+        "deps": ["turbo_cli_driver", "tinytest", "chttp_server", "salts", "chttp_app", "cmeta_cmeta"],
+        "includeDirs": ["$root/agent/tests"]
+      },
+      "test": {}
+    },
+    "test_turbo_cli_knowledge": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_cli_knowledge.c"]
+      },
+      "private": {
+        "deps": ["turbo_cli_driver", "tinytest", "json_parser", "salts", "turbo_agent"]
+      },
+      "test": {}
+    },
+    "test_turbo_cli_live": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_cli_live.c"]
+      },
+      "private": {
+        "deps": [
+          "turbo_cli_driver",
+          "tinytest",
+          "coding_tools",
+          "json_parser",
+          "runtime_tools",
+          "salts",
+          "turbo_agent",
+          "turbo_agent_harness",
+          "turbo_runtime"
+        ],
+        "defines": {
+          "TURBO_CLI_EXECUTABLE": "\"$builddir/bin/turboagent${host:exe}\""
+        }
+      },
+      "test": {
+        "timeout": 900,
+        "labels": ["live"],
+        "workingDirectory": "$root"
+      },
+      "runtimeDeps": ["turboagent"]
+    },
+    "test_turbo_cli_storage": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_cli_storage.c"]
+      },
+      "private": {
+        "deps": ["turbo_cli_driver", "tinytest", "json_parser", "runtime_data", "salts", "turbo_runtime"],
+        "defines": {
+          "CLI_STORAGE_FIXTURE": "\"$builddir/bin/cli_storage_fixture${host:exe}\""
+        }
+      },
+      "test": {
+        "timeout": 90
+      },
+      "runtimeDeps": ["cli_storage_fixture"]
+    },
+    "test_turbo_cli_tool_cancel": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_cli_tool_cancel.c"]
+      },
+      "private": {
+        "deps": [
+          "turbo_cli_driver",
+          "tinytest",
+          "coding_tools",
+          "json_parser",
+          "runtime_data",
+          "runtime_tools",
+          "salts",
+          "turbo_agent",
+          "turbo_agent_harness",
+          "turbo_runtime"
+        ],
+        "defines": {
+          "CODING_PROCESS_FIXTURE": "\"$builddir/bin/coding_process_fixture${host:exe}\""
+        }
+      },
+      "test": {
+        "timeout": 60
+      },
+      "runtimeDeps": ["coding_process_fixture"]
+    },
+    "test_turbo_cli_vector": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_cli_vector.c"]
+      },
+      "private": {
+        "deps": [
+          "turbo_cli_driver",
+          "tinytest",
+          "chttp_server",
+          "sqlite3",
+          "json_parser",
+          "salts",
+          "turbo_agent",
+          "chttp_app",
+          "cmeta_cmeta"
+        ],
+        "defines": {
+          "CLI_VECTOR_FIXTURE": "\"$builddir/bin/cli_vector_fixture${host:exe}\""
+        },
+        "includeDirs": ["$root/agent/tests"]
+      },
+      "test": {
+        "timeout": 120
+      },
+      "runtimeDeps": ["cli_vector_fixture"]
+    },
+    "test_turbo_cli_workspace": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_cli_workspace.c"]
+      },
+      "private": {
+        "deps": ["turbo_cli_driver", "tinytest", "json_parser", "salts"]
+      },
+      "test": {}
+    }
+  }
+}

@@ -3,9 +3,9 @@
 #include "workspace_native.h"
 #include "workspace_tool_schemas.h"
 
-#include <cmeta_fs.h>
-#include <salts/clock.h>
-#include <vstr.h>
+#include <file/fs.h>
+#include <core/clock.h>
+#include <core/vstr.h>
 
 #include <stdlib.h>
 #include <string.h>
@@ -17,7 +17,7 @@
   ((size_t)SALTS_FS_ROOT_COMPONENT_MAX * SALTS_FS_ROOT_DEPTH_MAX)
 
 typedef struct turbo_coding_binding_s {
-  cmeta_fs_root_t *root;
+  fs_root_t *root;
   size_t max_read_bytes;
   size_t max_list_entries;
   size_t max_result_bytes;
@@ -31,7 +31,7 @@ turbo_tool_status_t turbo_coding_check_control(const turbo_tool_execution_contex
     if (rc == SALTS_ETIMEDOUT) return TURBO_TOOL_DEADLINE_EXCEEDED;
     if (rc != SALTS_OK) return TURBO_TOOL_CANCELLED;
   }
-  return context->deadline_mono_ms && cmeta_monotonic_ms() >= context->deadline_mono_ms
+  return context->deadline_mono_ms && monotonic_ms() >= context->deadline_mono_ms
              ? TURBO_TOOL_DEADLINE_EXCEEDED : TURBO_TOOL_OK;
 }
 
@@ -48,7 +48,7 @@ void turbo_coding_tools_config_init(turbo_coding_tools_config_t *config) {
 static void turbo_coding_binding_destroy(void *user_data) {
   turbo_coding_binding_t *binding = (turbo_coding_binding_t *)user_data;
   if (!binding) return;
-  if (binding->root) cmeta_fs_root_close(binding->root);
+  if (binding->root) fs_root_close(binding->root);
   free(binding);
 }
 
@@ -60,7 +60,7 @@ turbo_coding_binding_create(const turbo_coding_tools_config_t *config, turbo_too
   binding->max_read_bytes = config->max_read_bytes;
   binding->max_list_entries = config->max_list_entries;
   binding->max_result_bytes = config->max_result_bytes;
-  if (cmeta_fs_root_open(config->workspace_root, &binding->root) != 0) {
+  if (fs_root_open(config->workspace_root, &binding->root) != 0) {
     *status = TURBO_TOOL_INVALID_ARGUMENT;
     turbo_coding_binding_destroy(binding);
     return NULL;
@@ -92,8 +92,8 @@ static turbo_tool_status_t turbo_coding_fs_read_path(
     const char *path, const turbo_tool_execution_context_t *context,
     json_value_t **out_result, void *user_data) {
   turbo_coding_binding_t *binding = user_data;
-  cmeta_fs_root_file_t *file = NULL;
-  cmeta_fs_stat_t metadata;
+  fs_root_file_t *file = NULL;
+  fs_stat_t metadata;
   tstr content = NULL;
   char chunk[4096];
   int count;
@@ -102,19 +102,19 @@ static turbo_tool_status_t turbo_coding_fs_read_path(
                      ? binding->max_read_bytes : binding->max_result_bytes;
   *out_result = NULL;
   if (status != TURBO_TOOL_OK) return status;
-  if (cmeta_fs_root_file_open(binding->root, path, SALTS_FS_O_RDONLY, 0, &file) != 0) {
+  if (fs_root_file_open(binding->root, path, SALTS_FS_O_RDONLY, 0, &file) != 0) {
     *out_result = turbo_coding_result(0, "rejected", "path is outside the workspace policy");
     return *out_result ? TURBO_TOOL_OK : TURBO_TOOL_ERROR;
   }
   status = TURBO_TOOL_ERROR;
-  if (cmeta_fs_root_file_stat(file, &metadata) != 0 || metadata.size > limit) goto rejected;
+  if (fs_root_file_stat(file, &metadata) != 0 || metadata.size > limit) goto rejected;
   content = tstr_new();
   if (!content) goto done;
   for (;;) {
     tstr next;
     status = turbo_coding_check_control(context);
     if (status != TURBO_TOOL_OK) goto done;
-    count = cmeta_fs_root_file_read(file, chunk, sizeof(chunk));
+    count = fs_root_file_read(file, chunk, sizeof(chunk));
     if (count <= 0) break;
     status = TURBO_TOOL_ERROR;
     if ((size_t)count > limit - tstr_len(content)) goto rejected;
@@ -140,7 +140,7 @@ rejected:
   *out_result = turbo_coding_result(0, "failed", "file cannot be read within configured bounds");
   status = *out_result ? TURBO_TOOL_OK : TURBO_TOOL_ERROR;
 done:
-  if (cmeta_fs_root_file_close(file) != 0 && status == TURBO_TOOL_OK)
+  if (fs_root_file_close(file) != 0 && status == TURBO_TOOL_OK)
     status = TURBO_TOOL_ERROR;
   tstr_free(content);
   if (status == TURBO_TOOL_OK) status = turbo_coding_check_control(context);
@@ -148,7 +148,7 @@ done:
   return status;
 }
 
-static const char *turbo_coding_dirent_type(cmeta_fs_dirent_type_t type) {
+static const char *turbo_coding_dirent_type(fs_dirent_type_t type) {
   switch (type) {
   case SALTS_FS_DIRENT_FILE:
     return "file";
@@ -165,8 +165,8 @@ static turbo_tool_status_t turbo_coding_fs_list_path(
     const char *path, const turbo_tool_execution_context_t *context,
     json_value_t **out_result, void *user_data) {
   turbo_coding_binding_t *binding = (turbo_coding_binding_t *)user_data;
-  cmeta_fs_root_dir_t *directory = NULL;
-  cmeta_fs_root_dirent_t entry;
+  fs_root_dir_t *directory = NULL;
+  fs_root_dirent_t entry;
   char name[SALTS_FS_ROOT_DIRENT_NAME_MAX + 1];
   uint64_t cookie = 0;
   json_value_t *result = NULL;
@@ -177,8 +177,8 @@ static turbo_tool_status_t turbo_coding_fs_list_path(
   turbo_tool_status_t status = turbo_coding_check_control(context);
   *out_result = NULL;
   if (status != TURBO_TOOL_OK) return status;
-  if ((strcmp(path, ".") == 0 ? cmeta_fs_root_opendir_self(binding->root, &directory)
-                              : cmeta_fs_root_opendir(binding->root, path, &directory)) != 0) {
+  if ((strcmp(path, ".") == 0 ? fs_root_opendir_self(binding->root, &directory)
+                              : fs_root_opendir(binding->root, path, &directory)) != 0) {
     *out_result = turbo_coding_result(0, "rejected", "directory is outside the workspace policy");
     return *out_result ? TURBO_TOOL_OK : TURBO_TOOL_ERROR;
   }
@@ -191,7 +191,7 @@ static turbo_tool_status_t turbo_coding_fs_list_path(
     size_t name_length;
     status = turbo_coding_check_control(context);
     if (status != TURBO_TOOL_OK) goto fail;
-    read_status = cmeta_fs_root_readdir(directory, cookie, name, sizeof(name), &entry);
+    read_status = fs_root_readdir(directory, cookie, name, sizeof(name), &entry);
     if (read_status <= 0) break;
     status = TURBO_TOOL_ERROR;
     name_length = entry.name_length;
@@ -220,7 +220,7 @@ static turbo_tool_status_t turbo_coding_fs_list_path(
   entries = NULL;
   if (turbo_runtime_json_object_set_int64(json_object_get(result, "metrics"), "output_bytes",
                                          (int64_t)output_bytes) != 0) goto fail;
-  read_status = cmeta_fs_root_closedir(directory);
+  read_status = fs_root_closedir(directory);
   directory = NULL;
   if (read_status != 0) goto fail;
   status = turbo_coding_check_control(context);
@@ -230,7 +230,7 @@ static turbo_tool_status_t turbo_coding_fs_list_path(
 fail:
   turbo_runtime_json_destroy(entries);
   turbo_runtime_json_destroy(result);
-  if (directory) (void)cmeta_fs_root_closedir(directory);
+  if (directory) (void)fs_root_closedir(directory);
   return status;
 }
 
@@ -361,7 +361,7 @@ turbo_tool_status_t turbo_coding_tools_add_read_only(turbo_tool_registry_t *regi
   turbo_tool_status_t status;
   if (!registry || !config || config->struct_size < sizeof(*config) ||
       config->abi_version != TURBO_CODING_TOOLS_CONFIG_ABI_VERSION || !config->workspace_root ||
-      !cmeta_fs_path_is_absolute(config->workspace_root) || config->max_read_bytes == 0 ||
+      !fs_path_is_absolute(config->workspace_root) || config->max_read_bytes == 0 ||
       config->max_list_entries == 0 || config->max_result_bytes == 0)
     return TURBO_TOOL_INVALID_ARGUMENT;
   read_binding = turbo_coding_binding_create(config, &status);

@@ -1,6 +1,8 @@
 #ifndef TURBO_RUNTIME_HISTORY_H
 #define TURBO_RUNTIME_HISTORY_H
 
+#include <turbo_agent_api.h>
+
 #include "turbo_runtime_store.h"
 #include "turbo_graph.h"
 
@@ -27,7 +29,7 @@ extern "C" {
  * @param out_thread_json Output JSON object owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_get_thread(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_get_thread(turbo_agent_runtime_t *runtime,
                                              const char *thread_id,
                                              json_value_t **out_thread_json);
 
@@ -41,7 +43,7 @@ CXX_C_API int turbo_agent_runtime_get_thread(turbo_agent_runtime_t *runtime,
  * list to establish absence. Other storage errors never fall back to history.
  * Example: get_published_thread_head(runtime, "thread-id", &run).
  */
-CXX_C_API int turbo_agent_runtime_get_published_thread_head(
+TURBO_RUNTIME_API int turbo_agent_runtime_get_published_thread_head(
     turbo_agent_runtime_t *runtime, const char *thread_id, json_value_t **out_run);
 
 /**
@@ -51,7 +53,7 @@ CXX_C_API int turbo_agent_runtime_get_published_thread_head(
  * @param out_run_json Output JSON object owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_get_run(turbo_agent_runtime_t *runtime, const char *run_id,
+TURBO_RUNTIME_API int turbo_agent_runtime_get_run(turbo_agent_runtime_t *runtime, const char *run_id,
                                           json_value_t **out_run_json);
 
 /**
@@ -61,7 +63,7 @@ CXX_C_API int turbo_agent_runtime_get_run(turbo_agent_runtime_t *runtime, const 
  * @param out_run_json Output JSON object owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_get_latest_run(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_get_latest_run(turbo_agent_runtime_t *runtime,
                                                  const char *thread_id,
                                                  json_value_t **out_run_json);
 
@@ -76,7 +78,7 @@ CXX_C_API int turbo_agent_runtime_get_latest_run(turbo_agent_runtime_t *runtime,
  * @param out_run_json Output JSON object owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_get_pending_run(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_get_pending_run(turbo_agent_runtime_t *runtime,
                                                   const char *thread_id,
                                                   json_value_t **out_run_json);
 
@@ -87,7 +89,7 @@ CXX_C_API int turbo_agent_runtime_get_pending_run(turbo_agent_runtime_t *runtime
  * @param out_checkpoint_json Output JSON object owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_get_checkpoint(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_get_checkpoint(turbo_agent_runtime_t *runtime,
                                                  const char *checkpoint_id,
                                                  json_value_t **out_checkpoint_json);
 
@@ -102,7 +104,7 @@ CXX_C_API int turbo_agent_runtime_get_checkpoint(turbo_agent_runtime_t *runtime,
  * @param out_checkpoint_json Output JSON object owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_get_latest_checkpoint(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_get_latest_checkpoint(turbo_agent_runtime_t *runtime,
                                                         const char *run_id,
                                                         json_value_t **out_checkpoint_json);
 
@@ -113,7 +115,7 @@ CXX_C_API int turbo_agent_runtime_get_latest_checkpoint(turbo_agent_runtime_t *r
  * @param out_state Output TurboParser JSON-native state owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_get_checkpoint_state_json_value(
+TURBO_RUNTIME_API int turbo_agent_runtime_get_checkpoint_state_json_value(
     turbo_agent_runtime_t *runtime, const char *checkpoint_id,
     json_value_t **out_state);
 
@@ -128,7 +130,7 @@ CXX_C_API int turbo_agent_runtime_get_checkpoint_state_json_value(
  * @param out_state Output TurboParser JSON-native state owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_get_run_state_json_value(
+TURBO_RUNTIME_API int turbo_agent_runtime_get_run_state_json_value(
     turbo_agent_runtime_t *runtime, const char *run_id,
     json_value_t **out_state);
 
@@ -144,7 +146,7 @@ CXX_C_API int turbo_agent_runtime_get_run_state_json_value(
  * @param out_state Output TurboParser JSON-native state owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_get_thread_state_json_value(
+TURBO_RUNTIME_API int turbo_agent_runtime_get_thread_state_json_value(
     turbo_agent_runtime_t *runtime, const char *thread_id,
     json_value_t **out_state);
 
@@ -160,7 +162,7 @@ CXX_C_API int turbo_agent_runtime_get_thread_state_json_value(
  * @param out_state Output TurboParser JSON-native state owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_get_thread_head_state_json_value(
+TURBO_RUNTIME_API int turbo_agent_runtime_get_thread_head_state_json_value(
     turbo_agent_runtime_t *runtime, const char *thread_id,
     json_value_t **out_state);
 
@@ -171,7 +173,7 @@ CXX_C_API int turbo_agent_runtime_get_thread_head_state_json_value(
  * @param out_runs_json Output JSON array owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_list_runs(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_list_runs(turbo_agent_runtime_t *runtime,
                                             const char *thread_id,
                                             json_value_t **out_runs_json);
 
@@ -182,7 +184,7 @@ CXX_C_API int turbo_agent_runtime_list_runs(turbo_agent_runtime_t *runtime,
  * @param out_runs_json Output JSON array owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_list_child_runs(
+TURBO_RUNTIME_API int turbo_agent_runtime_list_child_runs(
     turbo_agent_runtime_t *runtime, const char *parent_agent_run_id,
     json_value_t **out_runs_json);
 
@@ -193,7 +195,7 @@ CXX_C_API int turbo_agent_runtime_list_child_runs(
  * @param out_checkpoints_json Output JSON array owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_list_checkpoints(turbo_agent_runtime_t *runtime,
+TURBO_RUNTIME_API int turbo_agent_runtime_list_checkpoints(turbo_agent_runtime_t *runtime,
                                                    const char *run_id,
                                                    json_value_t **out_checkpoints_json);
 
@@ -210,7 +212,7 @@ CXX_C_API int turbo_agent_runtime_list_checkpoints(turbo_agent_runtime_t *runtim
  * @param out_events Output TurboParser JSON-native array owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_load_history_events_json_value(
+TURBO_RUNTIME_API int turbo_agent_runtime_load_history_events_json_value(
     turbo_agent_runtime_t *runtime, const char *run_id, const char *checkpoint_id,
     json_value_t **out_events);
 
@@ -227,7 +229,7 @@ CXX_C_API int turbo_agent_runtime_load_history_events_json_value(
  * @param out_events Output TurboParser JSON-native array owned by caller.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_runtime_load_thread_history_events_json_value(
+TURBO_RUNTIME_API int turbo_agent_runtime_load_thread_history_events_json_value(
     turbo_agent_runtime_t *runtime, const char *thread_id,
     json_value_t **out_events);
 
@@ -235,15 +237,15 @@ CXX_C_API int turbo_agent_runtime_load_thread_history_events_json_value(
  * latest uses updated_at; pending restricts status to interrupted. current/head
  * use the published snapshot, or prefer pending then latest for legacy threads
  * without a head record. A failed head read never selects a historical run. */
-CXX_C_API int turbo_agent_runtime_latest_run_id_for_thread(
+TURBO_RUNTIME_API int turbo_agent_runtime_latest_run_id_for_thread(
     turbo_agent_runtime_t *runtime, const char *thread_id, char **out_run_id);
-CXX_C_API int turbo_agent_runtime_pending_run_id_for_thread(
+TURBO_RUNTIME_API int turbo_agent_runtime_pending_run_id_for_thread(
     turbo_agent_runtime_t *runtime, const char *thread_id, char **out_run_id);
-CXX_C_API int turbo_agent_runtime_current_run_id_for_thread(
+TURBO_RUNTIME_API int turbo_agent_runtime_current_run_id_for_thread(
     turbo_agent_runtime_t *runtime, const char *thread_id, char **out_run_id);
-CXX_C_API int turbo_agent_runtime_current_checkpoint_id_for_thread(
+TURBO_RUNTIME_API int turbo_agent_runtime_current_checkpoint_id_for_thread(
     turbo_agent_runtime_t *runtime, const char *thread_id, char **out_checkpoint_id);
-CXX_C_API int turbo_agent_runtime_thread_head_run_id_for_thread(
+TURBO_RUNTIME_API int turbo_agent_runtime_thread_head_run_id_for_thread(
     turbo_agent_runtime_t *runtime, const char *thread_id, char **out_run_id);
 
 /**
@@ -253,7 +255,7 @@ CXX_C_API int turbo_agent_runtime_thread_head_run_id_for_thread(
  * positive integer representable by size_t and the legacy JSON number format.
  * Return 0/-1; clear every supplied output on failure. parent ID may be NULL.
  */
-CXX_C_API int turbo_runtime_checkpoint_record_read(
+TURBO_RUNTIME_API int turbo_runtime_checkpoint_record_read(
     const json_value_t *record, const char **out_thread_id, const char **out_run_id,
     const char **out_parent_checkpoint_id, size_t *out_seq,
     const json_value_t **out_checkpoint_json);
@@ -264,19 +266,19 @@ CXX_C_API int turbo_runtime_checkpoint_record_read(
  * and clear output on failure. Release success with turbo_graph_checkpoint_destroy.
  * Example: decode record fields, then pass checkpoint_json to this function.
  */
-CXX_C_API int turbo_runtime_checkpoint_from_json(
+TURBO_RUNTIME_API int turbo_runtime_checkpoint_from_json(
     const json_value_t *checkpoint_json, const json_value_t *state_override,
     turbo_graph_checkpoint_t **out_checkpoint);
 
 /** Return an owned array sorted by positive exact seq, or NULL on failure.
  * Borrows records, clones each record, and leaves the input unchanged. Equal
  * sequence ordering is unspecified. Release the result with json_free(). */
-CXX_C_API json_value_t *turbo_runtime_checkpoint_records_sorted(const json_value_t *records);
+TURBO_RUNTIME_API json_value_t *turbo_runtime_checkpoint_records_sorted(const json_value_t *records);
 
 /** Follow parent IDs to the root; return malloc-owned ID, or NULL on -1.
  * Missing parents, non-string links and cycles fail without partial output.
  * Cycle detection requires O(depth) temporary ID storage. */
-CXX_C_API int turbo_runtime_root_checkpoint_id(
+TURBO_RUNTIME_API int turbo_runtime_root_checkpoint_id(
     turbo_agent_runtime_t *runtime, const char *checkpoint_id, char **out_root_id);
 
 #ifdef __cplusplus

@@ -1,0 +1,39 @@
+{
+  "targets": {
+    "test_turbo_agent_speech_capture_bridge": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_agent_speech_capture_bridge.c"]
+      },
+      "private": {
+        "deps": ["turbo_agent_speech_capture_bridge"]
+      },
+      "test": {
+        "name": "turbo_agent_speech_capture_bridge_core",
+        "timeout": 20
+      },
+      "when": {
+        "config": ["speech", "capture"]
+      }
+    },
+    "test_turbo_agent_speech_capture_concurrent": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_agent_speech_capture_concurrent.c"]
+      },
+      "private": {
+        "deps": ["turbo_agent_speech_capture_bridge"],
+        "flags": ["-pthread"],
+        "linkFlags": ["-pthread"]
+      },
+      "test": {
+        "name": "turbo_agent_speech_capture_bridge_concurrent",
+        "timeout": 30
+      },
+      "when": {
+        "config": ["speech", "capture"],
+        "os": ["linux", "macos"]
+      }
+    }
+  }
+}

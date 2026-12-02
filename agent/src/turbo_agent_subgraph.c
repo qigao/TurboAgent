@@ -101,7 +101,7 @@ static json_value_t *turbo_agent_subgraph_result_json(
   return result;
 }
 
-CXX_C_API int turbo_agent_subgraph_node(turbo_graph_exec_ctx_t *ctx, void *user_data) {
+TURBO_AGENT_API int turbo_agent_subgraph_node(turbo_graph_exec_ctx_t *ctx, void *user_data) {
   const turbo_agent_subgraph_node_config_t *config =
       (const turbo_agent_subgraph_node_config_t *)user_data;
   turbo_agent_execution_context_t current_context = {0};
@@ -162,7 +162,7 @@ cleanup:
   return rc;
 }
 
-CXX_C_API turbo_graph_exec_status_t turbo_agent_install_subgraph_node(
+TURBO_AGENT_API turbo_graph_exec_status_t turbo_agent_install_subgraph_node(
     turbo_graph_t *graph, const char *node_name, const char *semantic_id,
     const turbo_agent_subgraph_node_config_t *config) {
   if (!graph || !node_name || !config || !config->runtime || !config->subgraph) {

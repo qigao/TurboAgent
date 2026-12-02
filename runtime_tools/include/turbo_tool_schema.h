@@ -35,7 +35,7 @@ typedef enum turbo_tool_schema_validation_status_e {
  *
  * diagnostic is optional and receives a short caller-owned error message.
  */
-CXX_C_API turbo_tool_schema_validation_status_t
+TURBO_RUNTIME_TOOLS_API turbo_tool_schema_validation_status_t
 turbo_tool_schema_validate_arguments_json_value(
     const turbo_tool_definition_t *definition,
     const json_value_t *arguments,
@@ -55,7 +55,7 @@ turbo_tool_schema_validate_arguments_json_value(
  * keywords fail closed. Strict result schemas treat absent additionalProperties
  * as false, identically to strict tool parameter contracts.
  */
-CXX_C_API turbo_tool_schema_validation_status_t
+TURBO_RUNTIME_TOOLS_API turbo_tool_schema_validation_status_t
 turbo_tool_schema_validate_result_json_value(
     const turbo_tool_registry_t *registry,
     const char *tool_name,
@@ -71,7 +71,7 @@ turbo_tool_schema_validate_result_json_value(
  * @param registry Tool registry.
  * @return JSON array owned by caller, or NULL on failure.
  */
-CXX_C_API json_value_t *
+TURBO_RUNTIME_TOOLS_API json_value_t *
 turbo_tool_schema_build_openai_tools(const turbo_tool_registry_t *registry);
 
 /**
@@ -80,7 +80,7 @@ turbo_tool_schema_build_openai_tools(const turbo_tool_registry_t *registry);
  * @param strict Whether to enforce `additionalProperties=false` when absent.
  * @return TurboParser JSON tree owned by caller, or NULL on failure.
  */
-CXX_C_API json_value_t *
+TURBO_RUNTIME_TOOLS_API json_value_t *
 turbo_tool_schema_parse_parameters_json_value(const char *parameters_json, int strict);
 
 /**
@@ -88,7 +88,7 @@ turbo_tool_schema_parse_parameters_json_value(const char *parameters_json, int s
  * @param registry Tool registry.
  * @return TurboParser JSON array owned by caller, or NULL on failure.
  */
-CXX_C_API json_value_t *
+TURBO_RUNTIME_TOOLS_API json_value_t *
 turbo_tool_schema_build_registry_json_value(const turbo_tool_registry_t *registry);
 
 /**
@@ -100,7 +100,7 @@ turbo_tool_schema_build_registry_json_value(const turbo_tool_registry_t *registr
  * @param compatible_mode When non-zero, omit OpenAI-only `function.strict`.
  * @return JSON object owned by caller, or NULL on failure.
  */
-CXX_C_API json_value_t *turbo_tool_schema_build_openai_chat_tool_definition(
+TURBO_RUNTIME_TOOLS_API json_value_t *turbo_tool_schema_build_openai_chat_tool_definition(
     const char *name, const char *description, const char *parameters_json, int strict,
     int compatible_mode);
 
@@ -109,7 +109,7 @@ CXX_C_API json_value_t *turbo_tool_schema_build_openai_chat_tool_definition(
  * @param registry Tool registry.
  * @return JSON array owned by caller, or NULL on failure.
  */
-CXX_C_API json_value_t *
+TURBO_RUNTIME_TOOLS_API json_value_t *
 turbo_tool_schema_build_openai_chat_tools(const turbo_tool_registry_t *registry);
 
 /**
@@ -117,7 +117,7 @@ turbo_tool_schema_build_openai_chat_tools(const turbo_tool_registry_t *registry)
  * @param registry Tool registry.
  * @return JSON array owned by caller, or NULL on failure.
  */
-CXX_C_API json_value_t *
+TURBO_RUNTIME_TOOLS_API json_value_t *
 turbo_tool_schema_build_openai_compatible_chat_tools(const turbo_tool_registry_t *registry);
 
 /**
@@ -125,7 +125,7 @@ turbo_tool_schema_build_openai_compatible_chat_tools(const turbo_tool_registry_t
  * @param registry Tool registry.
  * @return JSON array owned by caller, or NULL on failure.
  */
-CXX_C_API json_value_t *
+TURBO_RUNTIME_TOOLS_API json_value_t *
 turbo_tool_schema_build_anthropic_tools(const turbo_tool_registry_t *registry);
 
 #ifdef __cplusplus

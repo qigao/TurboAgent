@@ -26,7 +26,7 @@ typedef struct turbo_agent_tool_executor_config_s {
 } turbo_agent_tool_executor_config_t;
 
 /** Fill a configuration with bounded production defaults. */
-CXX_C_API void turbo_agent_tool_executor_config_init(turbo_agent_tool_executor_config_t *config);
+TURBO_AGENT_API void turbo_agent_tool_executor_config_init(turbo_agent_tool_executor_config_t *config);
 
 /**
  * Replace an agent's tool executor configuration.
@@ -35,11 +35,11 @@ CXX_C_API void turbo_agent_tool_executor_config_init(turbo_agent_tool_executor_c
  * callbacks remain synchronous and are therefore only cooperatively
  * cancellable at callback boundaries.
  */
-CXX_C_API int turbo_agent_tool_executor_configure(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_tool_executor_configure(turbo_agent_t *agent,
                                                   const turbo_agent_tool_executor_config_t *config);
 
 /** Configure the owned agent of a quiescent session. */
-CXX_C_API int
+TURBO_AGENT_API int
 turbo_agent_session_tool_executor_configure(turbo_agent_session_t *session,
                                             const turbo_agent_tool_executor_config_t *config);
 

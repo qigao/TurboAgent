@@ -1,0 +1,40 @@
+{
+  "kind": "shared",
+  "sources": {
+    "files": [
+      "src/turbo_agent_sse.c",
+      "src/turbo_agent_sse_anthropic.c",
+      "src/turbo_agent_sse_chat.c",
+      "src/turbo_agent_sse_json.c",
+      "src/turbo_agent_sse_responses.c",
+      "src/turbo_embedding.c",
+      "src/turbo_prompt.c",
+      "src/turbo_provider.c",
+      "src/turbo_provider_request.c"
+    ]
+  },
+  "public": {
+    "deps": ["turbo_runtime"],
+    "includeDirs": ["include", "$root/include"]
+  },
+  "private": {
+    "deps": ["mustache", "json_parser", "runtime_data", "salts"],
+    "defines": {
+      "TURBO_PROVIDER_API": "TURBO_EXPORT"
+    }
+  },
+  "name": "turbo_provider",
+  "install": {
+    "headers": [
+      {
+        "from": "include",
+        "to": "include"
+      },
+      {
+        "from": "../include",
+        "to": "include"
+      }
+    ]
+  },
+  "include": ["tests/module.json"]
+}

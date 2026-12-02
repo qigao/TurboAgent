@@ -1,9 +1,9 @@
 #include "turbo_runtime_segment.h"
 #include "turbo_runtime_head_internal.h"
 #include "turbo_event_log.h"
-#include <salts/clock.h>
-#include <cmeta_uuid.h>
-#include <fmt.h>
+#include <core/clock.h>
+#include <core/uuid.h>
+#include <core/fmt.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -113,12 +113,12 @@ fail:
 }
 
 char *turbo_runtime_record_uuid(const char *prefix) {
-  cmeta_uuid_t uuid;
+  uuid_t uuid;
   char formatted[SALTS_UUID_STRING_SIZE];
   char *result;
   tstr text;
-  if (!prefix || !prefix[0] || cmeta_uuid_v4_generate(&uuid) != 0 ||
-      cmeta_uuid_format(&uuid, formatted, sizeof(formatted)) != 0) return NULL;
+  if (!prefix || !prefix[0] || uuid_v4_generate(uuid) != 0 ||
+      uuid_format(uuid, formatted, sizeof(formatted)) != 0) return NULL;
   text = tstr_format("{}_{}", prefix, formatted);
   if (!text) return NULL;
   result = turbo_runtime_segment_strdup(text);
@@ -137,7 +137,7 @@ char *turbo_runtime_record_id(const char *prefix) {
   }
 
   counter = atomic_fetch_add(&turbo_runtime_record_counter, 1);
-  tick = (unsigned long long)cmeta_hrtime();
+  tick = (unsigned long long)hrtime();
   needed = snprintf(NULL, 0, "%s_%llx%llx", prefix, tick, counter);
   if (needed < 0) {
     return NULL;

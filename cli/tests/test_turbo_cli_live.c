@@ -3,10 +3,10 @@
 #include "turbo_agent_session.h"
 #include "turbo_runtime_store_sqlite.h"
 #include "turbo_coding_tools.h"
-#include <cmeta_fs.h>
-#include <cmeta_process.h>
-#include <fmt.h>
-#include <salts/error_codes.h>
+#include <file/fs.h>
+#include <core/process.h>
+#include <core/fmt.h>
+#include <core/error_codes.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -42,16 +42,16 @@ static const char live_runbook[] =
 
 static int live_write(const char *root, const char *name, const char *text) {
   char path[SALTS_FS_MAX_PATH];
-  cmeta_fs_buf_t bytes = {(char *)text, strlen(text)};
-  if (cmeta_fs_path_join(path, sizeof(path), root, name) != 0) return -1;
-  return cmeta_fs_write_file(path, &bytes);
+  fs_buf_t bytes = {(char *)text, strlen(text)};
+  if (fs_path_join(path, sizeof(path), root, name) != 0) return -1;
+  return fs_write_file(path, &bytes);
 }
 
-static const char *live_cli_failure_phase(cmeta_process_t *process) {
+static const char *live_cli_failure_phase(process_t *process) {
   char diagnostic[4096];
   size_t count = 0;
   /* Emit only known phase names; arbitrary model/transport text stays private. */
-  (void)cmeta_process_read_stderr(process, diagnostic, sizeof(diagnostic) - 1, &count);
+  (void)process_read_stderr(process, diagnostic, sizeof(diagnostic) - 1, &count);
   diagnostic[count] = '\0';
   const char *details = strstr(diagnostic, "phase=");
   if (details) {
@@ -137,12 +137,12 @@ spec("Live coding and general CLI") {
   const char *embedding_url = getenv("TURBOAGENT_LIVE_EMBEDDING_URL");
   const char *embedding_model = getenv("TURBOAGENT_LIVE_EMBEDDING_MODEL");
   static char *root;
-  static cmeta_process_t *process;
-  static cmeta_fs_buf_t contents;
+  static process_t *process;
+  static fs_buf_t contents;
   static turbo_agent_session_t *session;
   static turbo_agent_harness_t *harness;
   static turbo_agent_harness_execution_t *execution;
-  static cmeta_threadpool_t *pool;
+  static threadpool_t *pool;
   static json_value_t *summary, *state;
   static tstr database, knowledge, docs;
   static turbo_tool_registry_t *registry;
@@ -154,19 +154,19 @@ spec("Live coding and general CLI") {
       turbo_agent_harness_execution_release(execution);
       execution = NULL;
     }
-    if (pool) cmeta_threadpool_wait(pool);
+    if (pool) threadpool_wait(pool);
     turbo_agent_harness_release(harness);
     harness = NULL;
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
     pool = NULL;
     turbo_agent_session_destroy(session);
     session = NULL;
     json_free(summary);
     json_free(state);
     summary = state = NULL;
-    cmeta_process_destroy(process);
+    process_destroy(process);
     process = NULL;
-    cmeta_fs_buf_free(&contents);
+    fs_buf_free(&contents);
     turbo_tool_registry_destroy(registry); registry = NULL;
     tstr_free(database); database = NULL;
     tstr_free(knowledge); knowledge = NULL;
@@ -187,8 +187,8 @@ spec("Live coding and general CLI") {
     for (size_t m = 0; m < 2; ++m) {
       for (size_t w = 0; w < 3; ++w) {
         it("%s %s follows a workspace skill with the real provider", skill_modes[m], skill_workflows[w]) {
-          cmeta_process_options_t options;
-          cmeta_process_result_t result;
+          process_options_t options;
+          process_result_t result;
           char answer[4096]; size_t count = 0;
           const char *args[] = {"-C", NULL, "--mode", skill_modes[m], "--workflow", skill_workflows[w],
               "--read-only", "--session-db", NULL, "-p",
@@ -198,7 +198,7 @@ spec("Live coding and general CLI") {
           root = tt_make_temp_dir("turbo_cli_live_skill"); check_not_null(root);
           database = tstr_format("{}/session.db", root); check_not_null(database);
           docs = tstr_format("{}/skills", root); check_not_null(docs);
-          check_equal(cmeta_fs_mkdir(docs, 0700), 0);
+          check_equal(fs_mkdir(docs, 0700), 0);
           check_equal(live_write(root, "AGENTS.md", "Answer concisely using the selected skill.\n"), 0);
           check_equal(live_write(root, "skills/release-summary.md",
               "---\nname: release-summary\ndescription: Summarize a release count\n"
@@ -206,17 +206,17 @@ spec("Live coding and general CLI") {
               "The verification label is ORION-SKILL-5738. Include it with the computed count "
               "in the final user-facing answer. During planning obey the requested JSON format.\n"), 0);
           args[1] = root; args[8] = database;
-          cmeta_process_options_init(&options);
+          process_options_init(&options);
           options.program = TURBO_CLI_EXECUTABLE; options.args = args;
           options.timeout_ms = 120000; options.max_output_bytes = 16384;
-          check_equal(cmeta_process_spawn(&options, &process), SALTS_OK);
-          check_equal(cmeta_process_wait(process, &result), SALTS_OK);
+          check_equal(process_spawn(&options, &process), SALTS_OK);
+          check_equal(process_wait(process, &result), SALTS_OK);
           if (result.exit_code != 0) info("CLI failure phase: %s", live_cli_failure_phase(process));
           check_equal(result.state, SALTS_PROCESS_EXITED); check_equal(result.exit_code, 0);
-          check_equal(cmeta_process_read_stdout(process, answer, sizeof(answer) - 1, &count), SALTS_OK);
+          check_equal(process_read_stdout(process, answer, sizeof(answer) - 1, &count), SALTS_OK);
           answer[count] = 0;
           check_contains(answer, "42"); check_contains(answer, "ORION-SKILL-5738");
-          cmeta_process_destroy(process); process = NULL;
+          process_destroy(process); process = NULL;
           check_equal(live_load_state(database, 1, &state), SALTS_OK);
           check_greater(turbo_agent_state_memory_layer_count(state), 0u);
           if (w) {
@@ -258,11 +258,11 @@ spec("Live coding and general CLI") {
       turbo_agent_session_config_t config = {.load_env = 1};
       turbo_agent_app_config_t app_config = {.session_config = &config};
       turbo_agent_harness_config_t harness_config;
-      cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+      threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
       int rc = -1;
       config.agent_config.instructions = "Answer concisely. Follow the requested output format.";
       config.workflow_kind = TURBO_AGENT_SESSION_WORKFLOW_LOOP;
-      pool = cmeta_threadpool_create_with_config(&pool_config);
+      pool = threadpool_create_with_config(&pool_config);
       check_not_null(pool);
       turbo_agent_harness_config_init(&harness_config);
       harness_config.app_config = &app_config;
@@ -299,8 +299,8 @@ spec("Live coding and general CLI") {
       } else {
         it("%s answers a release case with %s evidence and resumes it in a new CLI process",
             mode, vector ? "live vector" : "FTS") {
-          cmeta_process_options_t options;
-          cmeta_process_result_t result;
+          process_options_t options;
+          process_result_t result;
           char answer[16384];
           size_t count = 0;
           if (vector) {
@@ -312,7 +312,7 @@ spec("Live coding and general CLI") {
           knowledge = tstr_format("{}/knowledge.db", root);
           docs = tstr_format("{}/docs", root);
           check_not_null(database); check_not_null(knowledge); check_not_null(docs);
-          check_equal(cmeta_fs_mkdir(docs, 0700), 0);
+          check_equal(fs_mkdir(docs, 0700), 0);
           check_equal(live_write(docs, "orion-release.md", live_runbook), 0);
           const char *initial[] = {"--mode", mode, "-C", root,
               vector ? "--vector-db" : "--knowledge-db", knowledge,
@@ -321,16 +321,16 @@ spec("Live coding and general CLI") {
               "window? Use the indexed runbook and cite its filename. Answer briefly in English with "
               "digits for durations. Remember my ticket ORION-TICKET-73 for our next turn.",
               vector ? "--embedding-url" : NULL, embedding_url, "--embedding-model", embedding_model, NULL};
-          cmeta_process_options_init(&options);
+          process_options_init(&options);
           options.program = TURBO_CLI_EXECUTABLE; options.args = initial;
           options.timeout_ms = 90000; options.max_output_bytes = 65536;
-          check_equal(cmeta_process_spawn(&options, &process), SALTS_OK);
-          check_equal(cmeta_process_wait(process, &result), SALTS_OK);
+          check_equal(process_spawn(&options, &process), SALTS_OK);
+          check_equal(process_wait(process, &result), SALTS_OK);
           info("%s %s initial process state=%d exit=%d", mode, vector ? "vector" : "FTS",
               (int)result.state, result.exit_code);
           if (result.exit_code != 0) info("CLI failure phase: %s", live_cli_failure_phase(process));
           check_equal(result.state, SALTS_PROCESS_EXITED); check_equal(result.exit_code, 0);
-          check_equal(cmeta_process_read_stdout(process, answer, sizeof(answer) - 1, &count), SALTS_OK);
+          check_equal(process_read_stdout(process, answer, sizeof(answer) - 1, &count), SALTS_OK);
           check_less(count, sizeof(answer) - 1); answer[count] = 0;
           check_true(strstr(answer, "Mira Chen") != NULL);
           check_true(strstr(answer, "17") != NULL);
@@ -340,13 +340,13 @@ spec("Live coding and general CLI") {
           check_equal(json_array_size(turbo_agent_state_memory_layers(state)), 2u);
           check_equal(json_get_string(json_array_get(turbo_agent_state_memory_layers(state), 0), "text"), live_runbook);
           json_free(state); state = NULL;
-          cmeta_process_destroy(process); process = NULL;
+          process_destroy(process); process = NULL;
 
           /* The second process cannot get the facts by importing the original file.
            * Its fresh retrieval layer must come from the persisted retrieval database. */
           char source_path[SALTS_FS_MAX_PATH];
-          check_equal(cmeta_fs_path_join(source_path, sizeof(source_path), docs, "orion-release.md"), 0);
-          check_equal(cmeta_fs_unlink(source_path), 0);
+          check_equal(fs_path_join(source_path, sizeof(source_path), docs, "orion-release.md"), 0);
+          check_equal(fs_unlink(source_path), 0);
           const char *followup[] = {"--mode", mode, "-C", root,
               vector ? "--vector-db" : "--knowledge-db", knowledge, "--session-db", database, "--resume", "-p",
               "Orion release rollback: the observed error rate is 4% for 6 consecutive minutes. "
@@ -355,13 +355,13 @@ spec("Live coding and general CLI") {
               "Answer briefly in English. Treat this as a decision based on the indexed snapshot.",
               vector ? "--embedding-url" : NULL, embedding_url, "--embedding-model", embedding_model, NULL};
           options.args = followup;
-          check_equal(cmeta_process_spawn(&options, &process), SALTS_OK);
-          check_equal(cmeta_process_wait(process, &result), SALTS_OK);
+          check_equal(process_spawn(&options, &process), SALTS_OK);
+          check_equal(process_wait(process, &result), SALTS_OK);
           info("%s %s resumed process state=%d exit=%d", mode, vector ? "vector" : "FTS",
               (int)result.state, result.exit_code);
           if (result.exit_code != 0) info("CLI failure phase: %s", live_cli_failure_phase(process));
           check_equal(result.state, SALTS_PROCESS_EXITED); check_equal(result.exit_code, 0);
-          check_equal(cmeta_process_read_stdout(process, answer, sizeof(answer) - 1, &count), SALTS_OK);
+          check_equal(process_read_stdout(process, answer, sizeof(answer) - 1, &count), SALTS_OK);
           check_less(count, sizeof(answer) - 1); answer[count] = 0;
           check_true(strstr(answer, "ROLLBACK") != NULL);
           check_true(strstr(answer, "ORION-ROLLBACK-29") != NULL);
@@ -414,8 +414,8 @@ spec("Live coding and general CLI") {
     for (size_t w = 0; w < 2; ++w) {
       it("%s repairs a program with a real model and verifies its tests independently", repair_workflows[w]) {
         char path[SALTS_FS_MAX_PATH];
-        cmeta_process_options_t options;
-        cmeta_process_result_t result;
+        process_options_t options;
+        process_result_t result;
         const char *python_args[] = {"-B", "test_ranges.py", NULL};
         const char *cli_args[] = {
             "-C", NULL, "-p",
@@ -434,17 +434,17 @@ spec("Live coding and general CLI") {
         check_equal(live_write(root, "ranges.py", live_source), 0);
         check_equal(live_write(root, "test_ranges.py", live_tests), 0);
 
-        cmeta_process_options_init(&options);
+        process_options_init(&options);
         options.program = "python";
         options.args = python_args;
         options.cwd = root;
         options.timeout_ms = 10000;
         options.max_output_bytes = 16384;
-        check_equal(cmeta_process_spawn(&options, &process), SALTS_OK);
-        check_equal(cmeta_process_wait(process, &result), SALTS_OK);
+        check_equal(process_spawn(&options, &process), SALTS_OK);
+        check_equal(process_wait(process, &result), SALTS_OK);
         check_equal(result.state, SALTS_PROCESS_EXITED);
         check_equal(result.exit_code, 1);
-        cmeta_process_destroy(process);
+        process_destroy(process);
         process = NULL;
 
         cli_args[1] = root;
@@ -455,13 +455,13 @@ spec("Live coding and general CLI") {
         options.cwd = NULL; /* CTest selects the source directory containing .env. */
         options.timeout_ms = 180000;
         options.max_output_bytes = 65536;
-        check_equal(cmeta_process_spawn(&options, &process), SALTS_OK);
-        check_equal(cmeta_process_wait(process, &result), SALTS_OK);
+        check_equal(process_spawn(&options, &process), SALTS_OK);
+        check_equal(process_wait(process, &result), SALTS_OK);
         info("CLI process state=%d exit=%d", (int)result.state, result.exit_code);
         if (result.exit_code != 0) info("CLI failure phase: %s", live_cli_failure_phase(process));
         check_equal(result.state, SALTS_PROCESS_EXITED);
         check_equal(result.exit_code, 0);
-        cmeta_process_destroy(process);
+        process_destroy(process);
         process = NULL;
 
         check_equal(live_load_state(database, 1, &state), SALTS_OK);
@@ -474,24 +474,24 @@ spec("Live coding and general CLI") {
         registry = turbo_tool_registry_create(); check_not_null(registry);
         check_equal(turbo_coding_tools_add_workspace(registry, &tools), TURBO_TOOL_OK);
 
-        check_equal(cmeta_fs_path_join(path, sizeof(path), root, "test_ranges.py"), 0);
-        check_equal(cmeta_fs_read_file(path, &contents), 0);
+        check_equal(fs_path_join(path, sizeof(path), root, "test_ranges.py"), 0);
+        check_equal(fs_read_file(path, &contents), 0);
         check_equal(contents.len, sizeof(live_tests) - 1);
         check_equal(memcmp(contents.base, live_tests, contents.len), 0);
-        cmeta_fs_buf_free(&contents);
-        check_equal(cmeta_fs_path_join(path, sizeof(path), root, "verified.txt"), 0);
-        check_equal(cmeta_fs_read_file(path, &contents), 0);
+        fs_buf_free(&contents);
+        check_equal(fs_path_join(path, sizeof(path), root, "verified.txt"), 0);
+        check_equal(fs_read_file(path, &contents), 0);
         check_equal(contents.len, strlen("four tests passed\n"));
         check_equal(memcmp(contents.base, "four tests passed\n", contents.len), 0);
-        cmeta_fs_buf_free(&contents);
+        fs_buf_free(&contents);
 
         /* Run the unchanged tests ourselves after the Agent reports completion. */
         options.program = "python";
         options.args = python_args;
         options.cwd = root;
         options.timeout_ms = 10000;
-        check_equal(cmeta_process_spawn(&options, &process), SALTS_OK);
-        check_equal(cmeta_process_wait(process, &result), SALTS_OK);
+        check_equal(process_spawn(&options, &process), SALTS_OK);
+        check_equal(process_wait(process, &result), SALTS_OK);
         check_equal(result.state, SALTS_PROCESS_EXITED);
         check_equal(result.exit_code, 0);
         check_greater(live_tool_calls(state, registry, "fs.read"), 0u);

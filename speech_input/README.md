@@ -14,19 +14,16 @@ Normal TurboAgent has no speech dependencies and **does not build this module**.
 To opt in alongside normal TurboAgent dependencies:
 
 ```sh
-cmake -S . -B build/voice -DENABLE_SPEECH_INPUT=ON -DBUILD_TESTS=ON
-cmake --build build/voice --target turbo_agent_speech_input
+slate build --preset speech --target turbo_agent_speech_input
 ```
 
-The installed CMake target, when enabled, is `TurboAgent::SpeechInput`.
+Import `share/slate/turbo_agent_speech_input/pkg.json` from the installed SDK.
 
 For **strict standalone C11** tests without Salts/CHttp/Whisper/C++ or
 third-party packages:
 
 ```sh
-cmake -S speech_input -B build/speech-m1 -DBUILD_TESTING=ON
-cmake --build build/speech-m1
-ctest --test-dir build/speech-m1 --no-tests=error --output-on-failure
+slate test --root speech_input --preset speech
 ```
 
 The separate CI workflow exercises Linux/macOS/Windows builds and Linux

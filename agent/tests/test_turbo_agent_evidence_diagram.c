@@ -2,7 +2,7 @@
 #include "../src/turbo_agent_tool_journal_internal.h"
 #include "turbo_agent_evidence_diagram.h"
 #include "turbo_tool.h"
-#include <fmt.h>
+#include <core/fmt.h>
 #include <string.h>
 
 typedef struct evidence_store_s {

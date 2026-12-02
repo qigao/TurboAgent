@@ -1,0 +1,29 @@
+{
+  "forEach": [
+    {
+      "files": ["test_*.c"],
+      "target": {
+        "kind": "executable",
+        "private": {
+          "deps": ["runtime_tools", "tinytest", "cmeta_cmeta", "json_parser", "runtime_data"]
+        },
+        "test": {},
+        "when": {
+          "native": true
+        }
+      }
+    }
+  ],
+  "targets": {
+    "test_turbo_tool_native_header_cpp": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_tool_native_header_cpp.cpp"]
+      },
+      "private": {
+        "deps": ["runtime_tools"]
+      },
+      "test": {}
+    }
+  }
+}

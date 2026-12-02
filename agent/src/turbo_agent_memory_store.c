@@ -2,8 +2,8 @@
 
 #include "turbo_agent_util_internal.h"
 #include <json_parser.h>
-#include <cmeta_fs.h>
-#include <platform.h>
+#include <file/fs.h>
+#include <core/platform.h>
 
 #include <limits.h>
 #include <stdint.h>
@@ -78,7 +78,7 @@ static int turbo_agent_memory_parse_json_string(const char *json_text, json_valu
   return 0;
 }
 
-CXX_C_API int turbo_agent_memory_list(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_list(const turbo_agent_memory_store_t *store,
                                       const char *namespace_prefix,
                                       json_value_t **out_records_json);
 
@@ -87,15 +87,15 @@ static int turbo_agent_memory_record_matches_query(const json_value_t *record, c
                                                    const char *text_substring);
 
 static int turbo_agent_memory_ensure_dir(const char *path) {
-  cmeta_fs_stat_t stat;
+  fs_stat_t stat;
 
   if (!path || path[0] == '\0') {
     return -1;
   }
-  if (cmeta_fs_mkdir(path, 0777) == 0) {
+  if (fs_mkdir(path, 0777) == 0) {
     return 0;
   }
-  if (cmeta_fs_stat(path, &stat) == 0 && stat.is_directory) {
+  if (fs_stat(path, &stat) == 0 && stat.is_directory) {
     return 0;
   }
   return -1;
@@ -122,7 +122,7 @@ static char *turbo_agent_memory_join_path(const char *left, const char *right) {
 
 static int turbo_agent_memory_write_text_file(const char *path, const char *content) {
   enum { TURBO_AGENT_MEMORY_TEMP_SUFFIX_SIZE = 22 };
-  cmeta_file_t file = SALTS_INVALID_FILE;
+  file_t file = SALTS_INVALID_FILE;
   uint64_t nonce;
   char *temp_path = NULL;
   size_t path_len;
@@ -137,7 +137,7 @@ static int turbo_agent_memory_write_text_file(const char *path, const char *cont
   path_len = strlen(path);
   len = strlen(content);
   if (len > INT_MAX || path_len > SIZE_MAX - TURBO_AGENT_MEMORY_TEMP_SUFFIX_SIZE ||
-      cmeta_secure_random(&nonce, sizeof(nonce)) != 0) {
+      secure_random(&nonce, sizeof(nonce)) != 0) {
     return -1;
   }
   temp_path_size = path_len + TURBO_AGENT_MEMORY_TEMP_SUFFIX_SIZE;
@@ -151,60 +151,60 @@ static int turbo_agent_memory_write_text_file(const char *path, const char *cont
     goto cleanup;
   }
 
-  file = cmeta_fs_open(temp_path, SALTS_FS_O_WRONLY | SALTS_FS_O_CREAT | SALTS_FS_O_TRUNC,
+  file = fs_open(temp_path, SALTS_FS_O_WRONLY | SALTS_FS_O_CREAT | SALTS_FS_O_TRUNC,
                        SALTS_FS_DEFAULT_MODE);
   if (file == SALTS_INVALID_FILE) {
     goto cleanup;
   }
-  if (len > 0 && cmeta_fs_write(file, content, len) != (int)len) {
+  if (len > 0 && fs_write(file, content, len) != (int)len) {
     goto cleanup;
   }
-  if (cmeta_fs_fsync(file) != 0) {
+  if (fs_fsync(file) != 0) {
     goto cleanup;
   }
-  if (cmeta_fs_close(file) != 0) {
+  if (fs_close(file) != 0) {
     file = SALTS_INVALID_FILE;
     goto cleanup;
   }
   file = SALTS_INVALID_FILE;
-  if (cmeta_fs_rename(temp_path, path) != 0) {
+  if (fs_rename(temp_path, path) != 0) {
     goto cleanup;
   }
   status = 0;
 
 cleanup:
   if (file != SALTS_INVALID_FILE) {
-    cmeta_fs_close(file);
+    fs_close(file);
   }
   if (status != 0) {
-    cmeta_fs_unlink(temp_path);
+    fs_unlink(temp_path);
   }
   free(temp_path);
   return status;
 }
 
 static int turbo_agent_memory_read_text_file(const char *path, char **out_content) {
-  cmeta_fs_buf_t file_buffer = {0};
+  fs_buf_t file_buffer = {0};
   char *buffer;
 
   if (!path || !out_content) {
     return -1;
   }
   *out_content = NULL;
-  if (cmeta_fs_read_file(path, &file_buffer) != 0 || file_buffer.len == SIZE_MAX) {
-    cmeta_fs_buf_free(&file_buffer);
+  if (fs_read_file(path, &file_buffer) != 0 || file_buffer.len == SIZE_MAX) {
+    fs_buf_free(&file_buffer);
     return -1;
   }
   buffer = (char *)malloc(file_buffer.len + 1);
   if (!buffer) {
-    cmeta_fs_buf_free(&file_buffer);
+    fs_buf_free(&file_buffer);
     return -1;
   }
   if (file_buffer.len > 0) {
     memcpy(buffer, file_buffer.base, file_buffer.len);
   }
   buffer[file_buffer.len] = '\0';
-  cmeta_fs_buf_free(&file_buffer);
+  fs_buf_free(&file_buffer);
   *out_content = buffer;
   return 0;
 }
@@ -1577,7 +1577,7 @@ static void turbo_agent_memory_store_file_destroy(void *user_data) {
   free(store);
 }
 
-CXX_C_API turbo_agent_memory_store_t turbo_agent_memory_store_memory_create(void) {
+TURBO_AGENT_API turbo_agent_memory_store_t turbo_agent_memory_store_memory_create(void) {
   turbo_agent_memory_store_t store = {0};
   turbo_agent_memory_memory_store_t *user_data =
       (turbo_agent_memory_memory_store_t *)calloc(1, sizeof(*user_data));
@@ -1595,7 +1595,7 @@ CXX_C_API turbo_agent_memory_store_t turbo_agent_memory_store_memory_create(void
   return store;
 }
 
-CXX_C_API turbo_agent_memory_store_t
+TURBO_AGENT_API turbo_agent_memory_store_t
 turbo_agent_memory_store_file_create(const char *root_dir) {
   turbo_agent_memory_store_t store = {0};
   turbo_agent_memory_file_store_t *user_data;
@@ -1627,7 +1627,7 @@ turbo_agent_memory_store_file_create(const char *root_dir) {
   return store;
 }
 
-CXX_C_API void turbo_agent_memory_store_destroy(turbo_agent_memory_store_t *store) {
+TURBO_AGENT_API void turbo_agent_memory_store_destroy(turbo_agent_memory_store_t *store) {
   if (!store) {
     return;
   }
@@ -1637,7 +1637,7 @@ CXX_C_API void turbo_agent_memory_store_destroy(turbo_agent_memory_store_t *stor
   memset(store, 0, sizeof(*store));
 }
 
-CXX_C_API int turbo_agent_memory_get(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_get(const turbo_agent_memory_store_t *store,
                                      const char *memory_namespace, const char *key,
                                      char **out_value_json) {
   if (!store || !store->get) {
@@ -1646,7 +1646,7 @@ CXX_C_API int turbo_agent_memory_get(const turbo_agent_memory_store_t *store,
   return store->get(store->user_data, memory_namespace, key, out_value_json);
 }
 
-CXX_C_API int turbo_agent_memory_put(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_put(const turbo_agent_memory_store_t *store,
                                      const char *memory_namespace, const char *key,
                                      const char *value_json) {
   if (!store || !store->put) {
@@ -1655,7 +1655,7 @@ CXX_C_API int turbo_agent_memory_put(const turbo_agent_memory_store_t *store,
   return store->put(store->user_data, memory_namespace, key, value_json);
 }
 
-CXX_C_API int turbo_agent_memory_delete(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_delete(const turbo_agent_memory_store_t *store,
                                         const char *memory_namespace, const char *key) {
   if (!store || !store->remove) {
     return -1;
@@ -1663,7 +1663,7 @@ CXX_C_API int turbo_agent_memory_delete(const turbo_agent_memory_store_t *store,
   return store->remove(store->user_data, memory_namespace, key);
 }
 
-CXX_C_API int turbo_agent_memory_list(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_list(const turbo_agent_memory_store_t *store,
                                       const char *namespace_prefix,
                                       json_value_t **out_records_json) {
   char *serialized = NULL;
@@ -1688,14 +1688,14 @@ CXX_C_API int turbo_agent_memory_list(const turbo_agent_memory_store_t *store,
   return 0;
 }
 
-CXX_C_API int turbo_agent_memory_list_records(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_list_records(const turbo_agent_memory_store_t *store,
                                               const char *namespace_prefix,
                                               json_value_t **out_records_json) {
   return turbo_agent_memory_list_records_impl(store, namespace_prefix, NULL, NULL, NULL,
                                               out_records_json);
 }
 
-CXX_C_API int turbo_agent_memory_get_record(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_get_record(const turbo_agent_memory_store_t *store,
                                             const char *memory_namespace, const char *key,
                                             json_value_t **out_record_json) {
   char *value_json = NULL;
@@ -1723,7 +1723,7 @@ CXX_C_API int turbo_agent_memory_get_record(const turbo_agent_memory_store_t *st
   return 0;
 }
 
-CXX_C_API int turbo_agent_memory_put_record(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_put_record(const turbo_agent_memory_store_t *store,
                                             const json_value_t *record_json) {
   const char *memory_namespace;
   const char *key;
@@ -1751,11 +1751,11 @@ CXX_C_API int turbo_agent_memory_put_record(const turbo_agent_memory_store_t *st
   return rc;
 }
 
-CXX_C_API int turbo_agent_memory_validate_record(const json_value_t *record_json) {
+TURBO_AGENT_API int turbo_agent_memory_validate_record(const json_value_t *record_json) {
   return turbo_agent_memory_validate_canonical_record_json(record_json);
 }
 
-CXX_C_API int turbo_agent_memory_query_records(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_query_records(const turbo_agent_memory_store_t *store,
                                                const char *namespace_prefix, const char *kind,
                                                const char *key_prefix,
                                                const char *text_substring,
@@ -1769,7 +1769,7 @@ CXX_C_API int turbo_agent_memory_query_records(const turbo_agent_memory_store_t 
   return turbo_agent_memory_query_records_ex(store, &options, out_records_json);
 }
 
-CXX_C_API int turbo_agent_memory_query_records_ex(
+TURBO_AGENT_API int turbo_agent_memory_query_records_ex(
     const turbo_agent_memory_store_t *store, const turbo_agent_memory_query_options_t *options,
     json_value_t **out_records_json) {
   json_value_t *records = NULL;

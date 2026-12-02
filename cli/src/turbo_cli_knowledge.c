@@ -1,7 +1,7 @@
 #include "turbo_cli_knowledge.h"
 #include "turbo_agent_state.h"
-#include <cmeta_fs.h>
-#include <fmt.h>
+#include <file/fs.h>
+#include <core/fmt.h>
 #include <sqlite3.h>
 #include <string.h>
 
@@ -13,7 +13,7 @@ enum { INDEX_MAX_ENTRIES = 16384, INDEX_MAX_FILES = 1024, INDEX_MAX_DEPTH = 32,
 typedef struct index_context_s {
   turbo_cli_index_text_fn ingest;
   void *owner;
-  cmeta_fs_root_t *root;
+  fs_root_t *root;
   const char *directory;
   const atomic_int *interrupted;
   size_t entries, files, bytes;
@@ -64,14 +64,14 @@ static int supported_file(const char *name) {
  * bounded no-follow walk; reuse Core's root capability and KnowledgeStore's
  * transactional per-document upsert instead of exposing arbitrary file tools. */
 static int index_file(index_context_t *context, const char *path) {
-  cmeta_fs_root_file_t *file = NULL;
-  cmeta_fs_stat_t metadata;
+  fs_root_file_t *file = NULL;
+  fs_stat_t metadata;
   tstr body = NULL, uri = NULL;
   char buffer[4096];
   int rc = SALTS_EIO;
   if (context->files >= INDEX_MAX_FILES) return SALTS_ENOSPC;
-  if (cmeta_fs_root_file_open(context->root, path, SALTS_FS_O_RDONLY, 0, &file) != 0 ||
-      cmeta_fs_root_file_stat(file, &metadata) != 0) goto done;
+  if (fs_root_file_open(context->root, path, SALTS_FS_O_RDONLY, 0, &file) != 0 ||
+      fs_root_file_stat(file, &metadata) != 0) goto done;
   if (metadata.size > INDEX_MAX_FILE_BYTES) { rc = SALTS_ENOSPC; goto done; }
   body = tstr_new();
   if (!body) { rc = SALTS_ENOMEM; goto done; }
@@ -79,7 +79,7 @@ static int index_file(index_context_t *context, const char *path) {
     int count;
     tstr next;
     if (context->interrupted && atomic_load_explicit(context->interrupted, memory_order_relaxed)) { rc = SALTS_ECANCELED; goto done; }
-    count = cmeta_fs_root_file_read(file, buffer, sizeof(buffer));
+    count = fs_root_file_read(file, buffer, sizeof(buffer));
     if (count < 0) goto done;
     if (!count) break;
     if ((size_t)count > INDEX_MAX_FILE_BYTES - tstr_len(body) ||
@@ -90,7 +90,7 @@ static int index_file(index_context_t *context, const char *path) {
     body = next; context->bytes += (size_t)count;
   }
   if (!vstr_utf8_valid(tstr_to_v(body))) { rc = SALTS_EPROTO; goto done; }
-  if (cmeta_fs_root_file_close(file) != 0) { file = NULL; goto done; }
+  if (fs_root_file_close(file) != 0) { file = NULL; goto done; }
   file = NULL;
   uri = tstr_format("{}/{}", context->directory, path);
   if (!uri) { rc = SALTS_ENOMEM; goto done; }
@@ -98,25 +98,25 @@ static int index_file(index_context_t *context, const char *path) {
   rc = context->ingest(context->owner, uri, path, body);
   if (rc == SALTS_OK) ++context->files;
 done:
-  if (file && cmeta_fs_root_file_close(file) != 0 && rc == SALTS_OK) rc = SALTS_EIO;
+  if (file && fs_root_file_close(file) != 0 && rc == SALTS_OK) rc = SALTS_EIO;
   tstr_free(body); tstr_free(uri);
   return rc;
 }
 
 static int index_directory(index_context_t *context, const char *path, size_t depth) {
-  cmeta_fs_root_dir_t *directory = NULL;
-  cmeta_fs_root_dirent_t entry;
+  fs_root_dir_t *directory = NULL;
+  fs_root_dirent_t entry;
   char name[SALTS_FS_ROOT_DIRENT_NAME_MAX + 1];
   uint64_t cookie = 0;
   int rc = SALTS_OK;
   if (depth >= INDEX_MAX_DEPTH) return SALTS_ENOSPC;
-  if ((depth ? cmeta_fs_root_opendir(context->root, path, &directory)
-             : cmeta_fs_root_opendir_self(context->root, &directory)) != 0) return SALTS_EIO;
+  if ((depth ? fs_root_opendir(context->root, path, &directory)
+             : fs_root_opendir_self(context->root, &directory)) != 0) return SALTS_EIO;
   for (;;) {
     int read_status;
     tstr child;
     if (context->interrupted && atomic_load_explicit(context->interrupted, memory_order_relaxed)) { rc = SALTS_ECANCELED; break; }
-    read_status = cmeta_fs_root_readdir(directory, cookie, name, sizeof(name), &entry);
+    read_status = fs_root_readdir(directory, cookie, name, sizeof(name), &entry);
     if (read_status < 0) { rc = SALTS_EIO; break; }
     if (!read_status) break;
     cookie = entry.next_cookie;
@@ -134,7 +134,7 @@ static int index_directory(index_context_t *context, const char *path, size_t de
     tstr_free(child);
     if (rc != SALTS_OK) break;
   }
-  if (cmeta_fs_root_closedir(directory) != 0 && rc == SALTS_OK) rc = SALTS_EIO;
+  if (fs_root_closedir(directory) != 0 && rc == SALTS_OK) rc = SALTS_EIO;
   return rc;
 }
 
@@ -144,9 +144,9 @@ int turbo_cli_index_directory(const char *directory, const atomic_int *interrupt
   int rc;
   context.directory = directory; context.interrupted = interrupted;
   context.ingest = ingest; context.owner = owner;
-  if (cmeta_fs_root_open(directory, &context.root) != 0) return SALTS_EINVAL;
+  if (fs_root_open(directory, &context.root) != 0) return SALTS_EINVAL;
   rc = index_directory(&context, "", 0);
-  if (cmeta_fs_root_close(context.root) != 0 && rc == SALTS_OK) rc = SALTS_EIO;
+  if (fs_root_close(context.root) != 0 && rc == SALTS_OK) rc = SALTS_EIO;
   return rc;
 }
 

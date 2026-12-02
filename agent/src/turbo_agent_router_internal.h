@@ -2,7 +2,7 @@
 #define TURBO_AGENT_ROUTER_INTERNAL_H
 
 #include "turbo_agent_router.h"
-#include <tstr.h>
+#include <core/tstr.h>
 
 typedef struct router_endpoint_s {
   turbo_agent_router_endpoint_t config;
@@ -14,8 +14,8 @@ struct turbo_agent_router_s {
   turbo_agent_t *authority_agent;
   size_t count;
   unsigned tool_task_limit, tool_task_count;
-  cmeta_mutex_t tool_mutex;
-  cmeta_cond_t tool_changed;
+  sync_mutex_t tool_mutex;
+  sync_cond_t tool_changed;
   int tool_active;
   router_endpoint_t endpoints[TURBO_AGENT_ROUTER_MAX_ENDPOINTS];
 };

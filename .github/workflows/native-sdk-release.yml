@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: read
-  packages: read
 
 concurrency:
   group: turboagent-native-sdk-${{ github.ref }}
@@ -15,46 +14,38 @@ concurrency:
 
 jobs:
   native-sdk:
+    if: github.event.deleted == false
     uses: ./.github/workflows/native-sdk-build.yml
 
   publish:
-    name: Publish package and GitHub Release
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    name: Publish native SDK archives
+    if: github.event.deleted == false
     needs: native-sdk
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-      packages: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: turboagent-native-nuget
+          pattern: turboagent-sdk-*
           path: dist
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "8.0.x"
-
-      - name: Publish to GitHub Packages
+          merge-multiple: true
+      - name: Attach verified SDKs to the release
         shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          dotnet nuget add source https://nuget.pkg.github.com/qigao/index.json             --name github --username qigao --password "$GITHUB_TOKEN"             --store-password-in-clear-text
-          dotnet nuget push "dist/TurboAgent.Native.${{ needs.native-sdk.outputs.version }}.nupkg"             --source github --api-key "$GITHUB_TOKEN" --skip-duplicate
-
-      - name: Create GitHub Release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.native-sdk.outputs.version }}
         run: |
           set -euo pipefail
-          tag="v$VERSION"
-          pkg="dist/TurboAgent.Native.$VERSION.nupkg"
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$tag" "$pkg" --repo "$GITHUB_REPOSITORY" --clobber
+          assets=()
+          for rid in linux-x64 windows-llvm-mingw-x64 macos-arm64 android-arm64-v8a; do
+            archive="dist/TurboAgent-$VERSION-$rid.tar.gz"
+            test -s "$archive"
+            assets+=("$archive")
+          done
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$tag" "$pkg" --repo "$GITHUB_REPOSITORY"               --verify-tag --title "TurboAgent $VERSION" --generate-notes
+            gh release create "$GITHUB_REF_NAME" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
+              --verify-tag --title "TurboAgent $VERSION" --generate-notes
           fi

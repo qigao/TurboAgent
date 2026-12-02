@@ -9,7 +9,7 @@
 #include "turbo_agent_workflow.h"
 #include "turbo_runtime_control.h"
 
-#include <platform.h>
+#include <core/platform.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -538,7 +538,7 @@ create_override_from_result(const json_value_t *result_state, int approved) {
 static char *create_runtime_temp_root(void) {
   int needed;
   char *path;
-  unsigned long long tick = (unsigned long long)cmeta_hrtime();
+  unsigned long long tick = (unsigned long long)hrtime();
 
 #ifdef _WIN32
   char temp_dir[MAX_PATH];

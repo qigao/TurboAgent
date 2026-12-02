@@ -36,7 +36,7 @@ static const json_value_t *turbo_agent_events_last_of_kind_local(const json_valu
   return NULL;
 }
 
-CXX_C_API const json_value_t *turbo_agent_events_last_of_kind(const json_value_t *events,
+TURBO_AGENT_API const json_value_t *turbo_agent_events_last_of_kind(const json_value_t *events,
                                                               const char *kind) {
   return turbo_agent_events_last_of_kind_local(events, kind);
 }
@@ -64,7 +64,7 @@ turbo_agent_state_last_event_of_kind_local(const json_value_t *state, const char
   return NULL;
 }
 
-CXX_C_API const json_value_t *turbo_agent_state_last_event_of_kind_impl(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_last_event_of_kind_impl(
     const json_value_t *state, const char *kind) {
   return turbo_agent_state_last_event_of_kind_local(state, kind);
 }
@@ -78,11 +78,11 @@ static const json_value_t *turbo_agent_state_last_event_local(const json_value_t
              : NULL;
 }
 
-CXX_C_API const json_value_t *turbo_agent_state_last_event_impl(const json_value_t *state) {
+TURBO_AGENT_API const json_value_t *turbo_agent_state_last_event_impl(const json_value_t *state) {
   return turbo_agent_state_last_event_local(state);
 }
 
-CXX_C_API const json_value_t *turbo_agent_state_latest_handoff_event_impl(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_latest_handoff_event_impl(
     const json_value_t *state) {
   return turbo_agent_state_last_event_of_kind_local(state, "handoff");
 }
@@ -130,7 +130,7 @@ static int turbo_agent_state_event_kind_is_local(const json_value_t *event, cons
   return event_kind && strcmp(event_kind, kind) == 0 ? 1 : 0;
 }
 
-CXX_C_API int turbo_agent_event_kind_is(const json_value_t *event, const char *kind) {
+TURBO_AGENT_API int turbo_agent_event_kind_is(const json_value_t *event, const char *kind) {
   return turbo_agent_state_event_kind_is_local(event, kind);
 }
 
@@ -143,30 +143,30 @@ static const char *turbo_agent_handoff_event_field_local(const json_value_t *eve
   return json_get_string(event, key);
 }
 
-CXX_C_API const char *turbo_agent_state_handoff_event_phase_impl(const json_value_t *event) {
+TURBO_AGENT_API const char *turbo_agent_state_handoff_event_phase_impl(const json_value_t *event) {
   return turbo_agent_handoff_event_field_local(event, "phase");
 }
 
-CXX_C_API const char *turbo_agent_state_handoff_event_from_agent_impl(
+TURBO_AGENT_API const char *turbo_agent_state_handoff_event_from_agent_impl(
     const json_value_t *event) {
   return turbo_agent_handoff_event_field_local(event, "from_agent");
 }
 
-CXX_C_API const char *turbo_agent_state_handoff_event_target_agent_impl(
+TURBO_AGENT_API const char *turbo_agent_state_handoff_event_target_agent_impl(
     const json_value_t *event) {
   return turbo_agent_handoff_event_field_local(event, "target_agent");
 }
 
-CXX_C_API const char *turbo_agent_state_handoff_event_reason_impl(const json_value_t *event) {
+TURBO_AGENT_API const char *turbo_agent_state_handoff_event_reason_impl(const json_value_t *event) {
   return turbo_agent_handoff_event_field_local(event, "reason");
 }
 
-CXX_C_API const char *turbo_agent_state_handoff_event_active_agent_impl(
+TURBO_AGENT_API const char *turbo_agent_state_handoff_event_active_agent_impl(
     const json_value_t *event) {
   return turbo_agent_handoff_event_field_local(event, "active_agent");
 }
 
-CXX_C_API const char *turbo_agent_event_output_text(const json_value_t *event) {
+TURBO_AGENT_API const char *turbo_agent_event_output_text(const json_value_t *event) {
   return event && json_type(event) == JSON_OBJECT
              ? json_get_string(event, "output_text")
              : NULL;
@@ -184,16 +184,16 @@ static const json_value_t *turbo_agent_state_model_event_tool_calls_local(
   return tool_calls && json_type(tool_calls) == JSON_ARRAY ? tool_calls : NULL;
 }
 
-CXX_C_API const json_value_t *turbo_agent_model_event_tool_calls(const json_value_t *event) {
+TURBO_AGENT_API const json_value_t *turbo_agent_model_event_tool_calls(const json_value_t *event) {
   return turbo_agent_state_model_event_tool_calls_local(event);
 }
 
-CXX_C_API const json_value_t *turbo_agent_state_latest_tool_results_event_impl(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_latest_tool_results_event_impl(
     const json_value_t *state) {
   return turbo_agent_state_last_tool_results_event_local(state);
 }
 
-CXX_C_API const json_value_t *turbo_agent_state_tool_results_outputs_impl(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_tool_results_outputs_impl(
     const json_value_t *event) {
   const json_value_t *outputs;
 
@@ -212,73 +212,73 @@ static const char *turbo_agent_tool_result_output_child_field_local(
              : NULL;
 }
 
-CXX_C_API const char *turbo_agent_state_tool_result_child_thread_id_impl(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_child_thread_id_impl(
     const json_value_t *output_item) {
   return turbo_agent_tool_result_output_child_field_local(output_item, "child_thread_id");
 }
 
-CXX_C_API const char *turbo_agent_state_tool_result_child_run_id_impl(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_child_run_id_impl(
     const json_value_t *output_item) {
   return turbo_agent_tool_result_output_child_field_local(output_item, "child_run_id");
 }
 
-CXX_C_API const char *turbo_agent_state_tool_result_child_checkpoint_id_impl(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_child_checkpoint_id_impl(
     const json_value_t *output_item) {
   return turbo_agent_tool_result_output_child_field_local(output_item,
                                                           "child_checkpoint_id");
 }
 
-CXX_C_API const char *turbo_agent_state_tool_result_child_status_impl(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_child_status_impl(
     const json_value_t *output_item) {
   return turbo_agent_tool_result_output_child_field_local(output_item, "child_status");
 }
 
-CXX_C_API const char *turbo_agent_state_tool_result_parent_agent_run_id_impl(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_parent_agent_run_id_impl(
     const json_value_t *output_item) {
   return turbo_agent_tool_result_output_child_field_local(output_item,
                                                           "parent_agent_run_id");
 }
 
-CXX_C_API const char *turbo_agent_state_tool_result_parent_tool_call_id_impl(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_parent_tool_call_id_impl(
     const json_value_t *output_item) {
   return turbo_agent_tool_result_output_child_field_local(output_item,
                                                           "parent_tool_call_id");
 }
 
-CXX_C_API const char *turbo_agent_state_tool_result_parent_tool_name_impl(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_parent_tool_name_impl(
     const json_value_t *output_item) {
   return turbo_agent_tool_result_output_child_field_local(output_item,
                                                           "parent_tool_name");
 }
 
-CXX_C_API const char *turbo_agent_state_tool_result_parent_graph_run_id_impl(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_parent_graph_run_id_impl(
     const json_value_t *output_item) {
   return turbo_agent_tool_result_output_child_field_local(output_item,
                                                           "parent_graph_run_id");
 }
 
-CXX_C_API const char *turbo_agent_state_tool_result_call_frame_id_impl(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_call_frame_id_impl(
     const json_value_t *output_item) {
   return turbo_agent_tool_result_output_child_field_local(output_item, "call_frame_id");
 }
 
-CXX_C_API size_t turbo_agent_model_event_tool_call_count(const json_value_t *event) {
+TURBO_AGENT_API size_t turbo_agent_model_event_tool_call_count(const json_value_t *event) {
   const json_value_t *tool_calls = turbo_agent_state_model_event_tool_calls_local(event);
   return tool_calls ? json_array_size(tool_calls) : 0;
 }
 
-CXX_C_API const char *turbo_agent_model_event_response_id(const json_value_t *event) {
+TURBO_AGENT_API const char *turbo_agent_model_event_response_id(const json_value_t *event) {
   return turbo_agent_state_event_kind_is_local(event, "model")
              ? json_get_string(event, "response_id")
              : NULL;
 }
 
-CXX_C_API const json_value_t *turbo_agent_last_model_tool_calls(const json_value_t *state) {
+TURBO_AGENT_API const json_value_t *turbo_agent_last_model_tool_calls(const json_value_t *state) {
   const json_value_t *event = turbo_agent_state_last_event_of_kind_local(state, "model");
   return turbo_agent_state_model_event_tool_calls_local(event);
 }
 
-CXX_C_API int turbo_agent_tool_call_record_fields(const json_value_t *tool_call,
+TURBO_AGENT_API int turbo_agent_tool_call_record_fields(const json_value_t *tool_call,
                                                   const char **out_call_id,
                                                   const char **out_name,
                                                   const char **out_arguments) {
@@ -319,7 +319,7 @@ CXX_C_API int turbo_agent_tool_call_record_fields(const json_value_t *tool_call,
   return 1;
 }
 
-CXX_C_API int turbo_agent_append_event(json_value_t *state, json_value_t *event) {
+TURBO_AGENT_API int turbo_agent_append_event(json_value_t *state, json_value_t *event) {
   json_value_t *events = turbo_agent_state_get_array(state, "events");
   if (!events || !event) {
     return -1;
@@ -363,7 +363,7 @@ static int turbo_agent_tool_result_output_item_try_attach_child_refs(json_value_
   return rc;
 }
 
-CXX_C_API json_value_t *turbo_agent_tool_result_output_item_create(const char *call_id,
+TURBO_AGENT_API json_value_t *turbo_agent_tool_result_output_item_create(const char *call_id,
                                                                    const char *output) {
   json_value_t *output_item;
 
@@ -386,7 +386,7 @@ CXX_C_API json_value_t *turbo_agent_tool_result_output_item_create(const char *c
   return output_item;
 }
 
-CXX_C_API json_value_t *turbo_agent_event_create(const char *kind) {
+TURBO_AGENT_API json_value_t *turbo_agent_event_create(const char *kind) {
   json_value_t *event;
 
   if (!kind) {

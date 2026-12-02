@@ -1,0 +1,66 @@
+{
+  "tools": {
+    "python": {
+      "program": "python3",
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "program": "python"
+        }
+      ]
+    },
+    "restore-sdk": {
+      "tool": "python",
+      "args": ["$root/slates/restore_sdk.py"]
+    },
+    "idlc": {
+      "program": "${envPath:TURBOAGENT_HOST_SDK_DIR}/salts-utils/bin/salts-idlc${host:exe}",
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "envPrepend": {
+            "PATH": ["${envPath:TURBOAGENT_HOST_SDK_DIR}/salts-base/bin", "${envPath:TURBOAGENT_HOST_SDK_DIR}/salts-utils/bin"]
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "envPrepend": {
+            "LD_LIBRARY_PATH": ["${envPath:TURBOAGENT_HOST_SDK_DIR}/salts-base/lib", "${envPath:TURBOAGENT_HOST_SDK_DIR}/salts-utils/lib"]
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "envPrepend": {
+            "DYLD_LIBRARY_PATH": ["${envPath:TURBOAGENT_HOST_SDK_DIR}/salts-base/lib", "${envPath:TURBOAGENT_HOST_SDK_DIR}/salts-utils/lib"]
+          }
+        }
+      ]
+    },
+    "wasm-clang": {
+      "program": "clang",
+      "args": [
+        "--target=wasm32-unknown-unknown",
+        "-O2",
+        "-nostdlib",
+        "-Wl,--no-entry",
+        "-Wl,--export-if-defined=turbo_tool_count",
+        "-Wl,--export-if-defined=turbo_tool_describe",
+        "-Wl,--export-if-defined=turbo_tool_invoke",
+        "-Wl,--initial-memory=131072",
+        "-Wl,--allow-undefined"
+      ]
+    },
+    "process-case": {
+      "tool": "python",
+      "args": ["$root/slates/process_case.py"]
+    }
+  }
+}

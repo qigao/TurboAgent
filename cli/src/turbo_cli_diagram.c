@@ -1,7 +1,7 @@
 #include "turbo_cli.h"
 #include "turbo_agent_evidence_diagram.h"
 #include "turbo_runtime_store_sqlite.h"
-#include <cmeta_crypto.h>
+#include <crypto/sha256.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -12,7 +12,7 @@ static int journal_hex(char c) {
 /* Bound the input before copying it; all IDs borrow this one local owner. */
 static int diagram_journal_selection(const char *text, tstr *storage,
     const char **ids, size_t *count) {
-  const size_t key_bytes = 2u * SALTS_SHA256_DIGEST_BYTES;
+  const size_t key_bytes = 2u * SALTS_CRYPTO_SHA256_DIGEST_SIZE;
   const size_t max_bytes = TURBO_AGENT_DIAGRAM_MAX_JOURNALS * (key_bytes + 1) - 1;
   size_t length = 0, field_bytes = 0;
   *count = 0; *storage = NULL;
@@ -67,8 +67,8 @@ static int diagram_discover_journals(turbo_agent_runtime_t *runtime, const char 
     const json_value_t *key = json_object_get(json_array_get(*records, i), "journal_id");
     ids[i] = json_string(key);
     if (json_type(key) != JSON_STRING || !ids[i] ||
-        json_string_len(key) != 2u * SALTS_SHA256_DIGEST_BYTES) { rc = SALTS_EPROTO; goto done; }
-    for (size_t j = 0; j < 2u * SALTS_SHA256_DIGEST_BYTES; ++j)
+        json_string_len(key) != 2u * SALTS_CRYPTO_SHA256_DIGEST_SIZE) { rc = SALTS_EPROTO; goto done; }
+    for (size_t j = 0; j < 2u * SALTS_CRYPTO_SHA256_DIGEST_SIZE; ++j)
       if (!journal_hex(ids[i][j])) { rc = SALTS_EPROTO; goto done; }
   }
   qsort(ids, *count, sizeof(*ids), compare_journal_keys);

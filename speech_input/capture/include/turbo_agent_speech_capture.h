@@ -43,7 +43,7 @@ int turbo_agent_speech_capture_bridge_offer(
     turbo_agent_speech_capture_bridge_t *bridge,
     const uint8_t *borrowed_pcm, size_t bytes, uint64_t timestamp_us);
 
-/* Close callback admission before calling salts_capture_stop(); the caller
+/* Close callback admission before calling capture_stop(); the caller
  * must then wait for the native Capture backend to drain all callbacks. */
 int turbo_agent_speech_capture_bridge_stop_admission(
     turbo_agent_speech_capture_bridge_t *bridge);

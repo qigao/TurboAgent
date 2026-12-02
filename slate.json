@@ -1,0 +1,108 @@
+{
+  "version": "2.0.0",
+  "include": ["slates/platforms.json", "slates/tools.json"],
+  "env": ["LLVM_MINGW_ROOT", "VCPKG_INSTALLED_DIR", "ANDROID_NDK_HOME", "TURBOAGENT_SDK_DIR", "TURBOAGENT_HOST_SDK_DIR"],
+  "defaultPreset": "release",
+  "presets": {
+    "release": {
+      "config": "release",
+      "tests": false,
+      "cStd": "c11",
+      "cxxStd": "c++17",
+      "options": {
+        "optimization": "speed"
+      },
+      "defines": {
+        "NDEBUG": null
+      },
+      "compilePoolDepth": 8
+    },
+    "tests": {
+      "inherits": "release",
+      "tests": true,
+      "config": "tests"
+    },
+    "debug": {
+      "inherits": "tests",
+      "config": "debug",
+      "options": {
+        "optimization": "none",
+        "debugInfo": "full"
+      },
+      "flags": ["-UNDEBUG"]
+    },
+    "speech": {
+      "inherits": "tests",
+      "config": "speech"
+    },
+    "capture": {
+      "inherits": "speech",
+      "config": "capture"
+    },
+    "praktor": {
+      "inherits": "tests",
+      "config": "praktor"
+    },
+    "android": {
+      "inherits": "release",
+      "targetPlatform": "android-arm64"
+    },
+    "android-sdk": {
+      "inherits": "android",
+      "config": "praktor"
+    },
+    "examples": {
+      "inherits": "release",
+      "config": "examples"
+    }
+  },
+  "modules": [
+    "slates",
+    "tools/lemon",
+    "runtime_core",
+    "runtime_data",
+    "runtime_tools",
+    "agent_compiler",
+    "runtime",
+    "provider",
+    "agent",
+    "harness",
+    "cli",
+    "codex_bridge",
+    "coding_tools",
+    "mcp_tools",
+    "llm_sandbox",
+    "praktor_tools",
+    "speech_input",
+    "speech_output"
+  ],
+  "libraries": [
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/cserde/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/salts/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/json_parser/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/xml_parser/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/cyaml/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/uri_parser/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/dotenv_parser/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/cmd_parser/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/tinytest/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/media/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/simd/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/coroutine/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/cmeta_cmeta/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/cmeta_cstl/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/cmeta_cflow/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/cmeta_plugin/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/cmeta_plugin_abi/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/salts_crypto/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/chttp_client/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/chttp_server/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/chttp_app/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/csv_parser/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/datetime_parser/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/cmeta_ace/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/native_io/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/selector/pkg.json",
+    "${envPath:TURBOAGENT_SDK_DIR}/share/slate/query_vm/pkg.json"
+  ]
+}

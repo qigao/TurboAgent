@@ -1,0 +1,41 @@
+{
+  "kind": "static",
+  "sources": {
+    "files": ["src/turbo_agent_speech_capture_bridge.c"]
+  },
+  "public": {
+    "deps": ["turbo_agent_speech_input"],
+    "includeDirs": ["include"]
+  },
+  "name": "turbo_agent_speech_capture_bridge",
+  "when": {
+    "config": ["speech", "capture"]
+  },
+  "install": {
+    "headers": [
+      {
+        "from": "include",
+        "to": "include"
+      }
+    ]
+  },
+  "include": ["tests/module.json"],
+  "targets": {
+    "turbo_agent_speech_capture_salts": {
+      "kind": "static",
+      "sources": {
+        "files": ["src/turbo_agent_speech_capture_salts.c"]
+      },
+      "public": {
+        "deps": ["turbo_agent_speech_capture_bridge"]
+      },
+      "private": {
+        "deps": ["media"]
+      },
+      "when": {
+        "config": "capture"
+      },
+      "install": {}
+    }
+  }
+}

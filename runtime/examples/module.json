@@ -1,0 +1,17 @@
+{
+  "forEach": [
+    {
+      "files": ["*.c"],
+      "target": {
+        "kind": "executable",
+        "private": {
+          "deps": ["turbo_runtime", "json_parser", "runtime_data"]
+        },
+        "when": {
+          "config": ["examples", "tests", "debug", "praktor", "speech", "capture", "release"],
+          "native": true
+        }
+      }
+    }
+  ]
+}

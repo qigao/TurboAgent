@@ -1,8 +1,8 @@
 #include "tinytest.h"
 #include "turbo_agent_http_test_support.h"
 #include "turbo_agent_session_execution.h"
-#include <fmt.h>
-#include <salts/clock.h>
+#include <core/fmt.h>
+#include <core/clock.h>
 #include <stdatomic.h>
 #include <string.h>
 
@@ -18,12 +18,10 @@ typedef struct cancel_server_s {
   atomic_int mode;
   atomic_int ready;
   atomic_int requests;
-  chttp_server_deferred deferred;
-  int defer_status;
 } cancel_server_t;
 
 static int cancel_server_reply(void *user, const chttp_server_request_view *request,
-                               chttp_server_response *response) {
+                               const chttp_invocation *response) {
   static const char body[] =
       "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"42\"},"
       "\"finish_reason\":\"stop\"}]}";
@@ -32,42 +30,36 @@ static int cancel_server_reply(void *user, const chttp_server_request_view *requ
   (void)request;
   atomic_fetch_add(&gate->requests, 1);
   if (atomic_compare_exchange_strong(&gate->mode, &expected, DEFER_CLAIMED)) {
-    gate->defer_status = chttp_server_response_defer(response, &gate->deferred);
+    const uint64_t deadline = monotonic_ms() + HTTP_SERVER_IDLE_MS;
     atomic_store_explicit(&gate->ready, 1, memory_order_release);
-    return gate->defer_status;
+    while (atomic_load(&gate->mode) == DEFER_CLAIMED) {
+      if (monotonic_ms() >= deadline) return SALTS_ETIMEDOUT;
+      sleep_ms(1);
+    }
   }
-  return chttp_server_reply(response, 200, "application/json", body, sizeof(body) - 1);
+  return chttp_invocation_respond(response, 200, "application/json", body, sizeof(body) - 1);
 }
 
 static void cancel_server_wait_ready(cancel_server_t *gate) {
-  const uint64_t deadline = cmeta_monotonic_ms() + AGENT_HTTP_TEST_TIMEOUT_MS;
+  const uint64_t deadline = monotonic_ms() + AGENT_HTTP_TEST_TIMEOUT_MS;
   while (!atomic_load_explicit(&gate->ready, memory_order_acquire) &&
-         cmeta_monotonic_ms() < deadline)
-    cmeta_thread_yield();
+         monotonic_ms() < deadline)
+    sync_thread_yield();
   check_true(atomic_load_explicit(&gate->ready, memory_order_acquire));
-  check_equal(gate->defer_status, SALTS_OK);
 }
 
 static void cancel_server_release(cancel_server_t *gate) {
-  const int previous = atomic_exchange(&gate->mode, DEFER_DISABLED);
-  /* Once the handler claims the slot, it publishes the handle before this
-   * thread can consume it. Shutdown also closes this single admission gate. */
-  if (previous == DEFER_CLAIMED) cancel_server_wait_ready(gate);
-  if (atomic_load_explicit(&gate->ready, memory_order_acquire) && gate->deferred.impl) {
-    const int status = chttp_server_deferred_cancel(&gate->deferred);
-    check_true(status == SALTS_OK || status == SALTS_ENOENT);
-    gate->deferred = (chttp_server_deferred){0};
-  }
+  atomic_store(&gate->mode, DEFER_DISABLED);
 }
 
 spec("model HTTP cancellation") {
-  static chttp_server server;
+  static agent_http_test_server server;
   static int server_started;
   static cancel_server_t gate;
   static tstr base_url;
   static turbo_agent_session_t *session;
   static turbo_graph_t *graph;
-  static cmeta_threadpool_t *workers[2];
+  static threadpool_t *workers[2];
   static turbo_agent_execution_t *execution;
   static json_value_t *input, *summary, *state;
 
@@ -75,22 +67,18 @@ spec("model HTTP cancellation") {
     chttp_server_config server_config = agent_http_test_server_config();
     turbo_agent_session_config_t session_config = {0};
     turbo_agent_retry_policy_t retry;
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
     uint16_t port = 0;
     atomic_init(&gate.mode, DEFER_PENDING);
     atomic_init(&gate.ready, 0);
     atomic_init(&gate.requests, 0);
-    gate.deferred = (chttp_server_deferred){0};
-    gate.defer_status = SALTS_EINVAL;
     /* A test must finish while the server has not replied or timed out. */
     server_config.network.read_timeout_ms = HTTP_SERVER_IDLE_MS;
-    check_equal(chttp_server_init(&server, &server_config), SALTS_OK);
-    check_equal(chttp_server_route(&server, CHTTP_METHOD_POST, "/v1/chat/completions",
-                                   cancel_server_reply, &gate),
-                SALTS_OK);
-    check_equal(chttp_server_start(&server), SALTS_OK);
+    check_equal(agent_http_test_server_init(&server, &server_config, "/v1/chat/completions",
+                                           cancel_server_reply, &gate), SALTS_OK);
+    check_equal(chttp_application_start(&server.app), SALTS_OK);
     server_started = 1;
-    check_equal(chttp_server_port(&server, &port), SALTS_OK);
+    check_equal(chttp_application_port(&server.app, &port), SALTS_OK);
     base_url = tstr_format("http://127.0.0.1:{}/v1", (unsigned)port);
     check_not_null(base_url);
     session_config.agent_config.model = "test-model";
@@ -108,7 +96,7 @@ spec("model HTTP cancellation") {
     input = turbo_agent_session_create_input_state_json_value("19 plus 23?");
     check_not_null(input);
     for (size_t i = 0; i < 2; ++i) {
-      workers[i] = cmeta_threadpool_create_with_config(&pool_config);
+      workers[i] = threadpool_create_with_config(&pool_config);
       check_not_null(workers[i]);
     }
   }
@@ -123,8 +111,8 @@ spec("model HTTP cancellation") {
       execution = NULL;
     }
     for (size_t i = 0; i < 2; ++i) {
-      if (workers[i]) cmeta_threadpool_wait(workers[i]);
-      cmeta_threadpool_destroy(workers[i]);
+      if (workers[i]) threadpool_wait(workers[i]);
+      threadpool_destroy(workers[i]);
       workers[i] = NULL;
     }
     turbo_graph_destroy(graph);
@@ -138,10 +126,10 @@ spec("model HTTP cancellation") {
     tstr_free(base_url);
     base_url = NULL;
     if (server_started) {
-      check_equal(chttp_server_stop(&server, AGENT_HTTP_TEST_TIMEOUT_MS), SALTS_OK);
+      check_equal(chttp_application_close(&server.app, AGENT_HTTP_TEST_TIMEOUT_MS), SALTS_OK);
       server_started = 0;
     }
-    if (server.impl) check_equal(chttp_server_destroy(&server), SALTS_OK);
+    if (server.app.impl) check_equal(chttp_application_close(&server.app, AGENT_HTTP_TEST_TIMEOUT_MS), SALTS_OK);
   }
 
   const struct {
@@ -172,7 +160,7 @@ spec("model HTTP cancellation") {
        * ordinary workflow pause before that same node. */
       if (cases[i].reason == TURBO_CANCEL_USER) options.graph_options = &graph_options;
       if (cases[i].reason == TURBO_CANCEL_DEADLINE)
-        options.deadline_mono_ms = cmeta_monotonic_ms() + HTTP_CANCEL_DEADLINE_MS;
+        options.deadline_mono_ms = monotonic_ms() + HTTP_CANCEL_DEADLINE_MS;
       check_equal(
           turbo_agent_session_submit(workers[0], session, graph, input, &options, &execution),
           SALTS_OK);
@@ -181,7 +169,7 @@ spec("model HTTP cancellation") {
         check_equal(turbo_agent_execution_cancel(execution, cases[i].reason), SALTS_OK);
       /* No server reply/cancel yet: completion must come from the client. */
       check_equal(turbo_agent_execution_wait(execution, AGENT_HTTP_TEST_TIMEOUT_MS), SALTS_OK);
-      cmeta_threadpool_wait(workers[0]);
+      threadpool_wait(workers[0]);
       check_equal(turbo_agent_execution_get_status(execution, &status), SALTS_OK);
       check_equal(status, cases[i].status);
       check_equal(turbo_agent_execution_result_code(execution, &run_rc), SALTS_OK);
@@ -215,7 +203,7 @@ spec("model HTTP cancellation") {
           turbo_agent_session_submit(workers[1], session, graph, NULL, &options, &execution),
           SALTS_OK);
       check_equal(turbo_agent_execution_wait(execution, AGENT_HTTP_TEST_TIMEOUT_MS), SALTS_OK);
-      cmeta_threadpool_wait(workers[1]);
+      threadpool_wait(workers[1]);
       check_equal(turbo_agent_execution_get_status(execution, &status), SALTS_OK);
       check_equal(status, TURBO_AGENT_EXECUTION_COMPLETED);
       check_equal(turbo_agent_execution_take_result(execution, &summary, &state), SALTS_OK);

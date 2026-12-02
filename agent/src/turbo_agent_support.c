@@ -49,7 +49,7 @@ static char *turbo_agent_slot_store_strdup_malloc(const char *src) {
   return copy;
 }
 
-CXX_C_API int turbo_agent_set_store(turbo_agent_t *agent, const turbo_agent_store_t *store) {
+TURBO_AGENT_API int turbo_agent_set_store(turbo_agent_t *agent, const turbo_agent_store_t *store) {
   if (!agent) {
     return -1;
   }
@@ -69,7 +69,7 @@ CXX_C_API int turbo_agent_set_store(turbo_agent_t *agent, const turbo_agent_stor
   return 0;
 }
 
-CXX_C_API turbo_agent_runnable_t *
+TURBO_AGENT_API turbo_agent_runnable_t *
 turbo_agent_runnable_create(const turbo_agent_runnable_config_t *config) {
   turbo_agent_runnable_t *runnable;
 
@@ -89,7 +89,7 @@ turbo_agent_runnable_create(const turbo_agent_runnable_config_t *config) {
   return runnable;
 }
 
-CXX_C_API void turbo_agent_runnable_destroy(turbo_agent_runnable_t *runnable) {
+TURBO_AGENT_API void turbo_agent_runnable_destroy(turbo_agent_runnable_t *runnable) {
   if (!runnable) {
     return;
   }
@@ -100,7 +100,7 @@ CXX_C_API void turbo_agent_runnable_destroy(turbo_agent_runnable_t *runnable) {
   free(runnable);
 }
 
-CXX_C_API int turbo_agent_runnable_invoke(const turbo_agent_runnable_t *runnable,
+TURBO_AGENT_API int turbo_agent_runnable_invoke(const turbo_agent_runnable_t *runnable,
                                           const json_value_t *input,
                                           json_value_t **out_output) {
   if (!runnable || !runnable->invoke || !out_output) {
@@ -131,7 +131,7 @@ static int turbo_agent_runnable_pipe_invoke(const json_value_t *input, json_valu
   return rc;
 }
 
-CXX_C_API turbo_agent_runnable_t *
+TURBO_AGENT_API turbo_agent_runnable_t *
 turbo_agent_runnable_pipe(const turbo_agent_runnable_t *first,
                           const turbo_agent_runnable_t *second) {
   turbo_agent_runnable_pipe_t *pipe;
@@ -297,7 +297,7 @@ static void turbo_agent_slot_store_destroy(void *user_data) {
   free(store);
 }
 
-CXX_C_API turbo_agent_store_t turbo_agent_store_memory_create(void) {
+TURBO_AGENT_API turbo_agent_store_t turbo_agent_store_memory_create(void) {
   turbo_agent_store_t store = {0};
   turbo_agent_slot_store_t *memory_store =
       (turbo_agent_slot_store_t *)calloc(1, sizeof(*memory_store));

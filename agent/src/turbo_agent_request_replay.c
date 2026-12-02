@@ -9,7 +9,7 @@
 
 #include "turbo_prompt.h"
 
-#include <tstr.h>
+#include <core/tstr.h>
 
 #include <stdlib.h>
 #include <string.h>
@@ -338,16 +338,16 @@ static json_value_t *turbo_agent_request_project_messages(
   return messages;
 }
 
-CXX_C_API json_value_t *turbo_agent_request_build_history_messages(const json_value_t *state) {
+TURBO_AGENT_API json_value_t *turbo_agent_request_build_history_messages(const json_value_t *state) {
   return turbo_agent_request_project_messages(NULL, state, 0, 0);
 }
 
-CXX_C_API json_value_t *turbo_agent_request_build_canonical_messages_with_options(
+TURBO_AGENT_API json_value_t *turbo_agent_request_build_canonical_messages_with_options(
     const turbo_agent_t *agent, const json_value_t *state, int include_instructions) {
   return turbo_agent_request_project_messages(agent, state, include_instructions, 1);
 }
 
-CXX_C_API json_value_t *turbo_agent_request_build_canonical_messages(const turbo_agent_t *agent,
+TURBO_AGENT_API json_value_t *turbo_agent_request_build_canonical_messages(const turbo_agent_t *agent,
                                                                      const json_value_t *state) {
   return turbo_agent_request_build_canonical_messages_with_options(agent, state, 1);
 }

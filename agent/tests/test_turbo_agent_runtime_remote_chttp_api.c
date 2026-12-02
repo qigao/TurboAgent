@@ -1,3 +1,4 @@
+#include "../examples/runtime_remote_http_server.h"
 #include "tinytest.h"
 
 #include "turbo_agent_graph.h"
@@ -117,7 +118,7 @@ spec("turbo agent runtime remote CHTTP api") {
         .graph_resolver = remote_chttp_graph_resolver,
         .graph_resolver_user_data = &registry};
     turbo_agent_runtime_remote_t *remote = NULL;
-    chttp_server server = {0};
+    runtime_remote_http_server server = {0};
     chttp_server_config server_config = remote_chttp_server_config();
     uint16_t port = 0u;
     char url[256];
@@ -136,13 +137,10 @@ spec("turbo agent runtime remote CHTTP api") {
     remote = turbo_agent_runtime_remote_create(&remote_config);
     check_not_null(remote);
 
-    status = chttp_server_init(&server, &server_config);
+    status = runtime_remote_http_server_init(&server, remote, &server_config, "/v1/runtime/jsonrpc");
     check_equal(status, SALTS_OK);
-    check_equal(turbo_agent_runtime_remote_chttp_mount(
-                     remote, &server, "/v1/runtime/jsonrpc"),
-                 SALTS_OK);
-    check_equal(chttp_server_start(&server), SALTS_OK);
-    check_equal(chttp_server_port(&server, &port), SALTS_OK);
+    check_equal(chttp_application_start(&server.app), SALTS_OK);
+    check_equal(chttp_application_port(&server.app, &port), SALTS_OK);
     check_true(port != 0u);
     check_true(snprintf(url, sizeof(url),
                         "http://127.0.0.1:%u/v1/runtime/jsonrpc",
@@ -174,8 +172,7 @@ spec("turbo agent runtime remote CHTTP api") {
     json_free(summary);
     turbo_runtime_json_destroy(input);
     turbo_agent_runtime_remote_client_destroy(client);
-    check_equal(chttp_server_stop(&server, REMOTE_CHTTP_TIMEOUT_MS), SALTS_OK);
-    check_equal(chttp_server_destroy(&server), SALTS_OK);
+    check_equal(chttp_application_close(&server.app, REMOTE_CHTTP_TIMEOUT_MS), SALTS_OK);
     turbo_agent_runtime_remote_destroy(remote);
     turbo_agent_runtime_destroy(runtime);
     turbo_graph_destroy(graph);

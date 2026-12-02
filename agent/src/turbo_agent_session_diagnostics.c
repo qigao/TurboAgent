@@ -605,7 +605,7 @@ cleanup:
   return rc;
 }
 
-CXX_C_API int turbo_agent_session_get_capabilities(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_capabilities(const turbo_agent_session_t *session,
                                                    json_value_t **out_capabilities_json) {
   turbo_agent_session_diagnostic_view_t view;
   if (!session || !out_capabilities_json) return -1;
@@ -614,7 +614,7 @@ CXX_C_API int turbo_agent_session_get_capabilities(const turbo_agent_session_t *
   return turbo_agent_session_build_capabilities(&view, out_capabilities_json);
 }
 
-CXX_C_API int turbo_agent_session_get_tool_schemas(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_tool_schemas(const turbo_agent_session_t *session,
                                                    json_value_t **out_tool_schemas_json) {
   turbo_agent_session_diagnostic_view_t view;
   if (!session || !out_tool_schemas_json) return -1;
@@ -623,7 +623,7 @@ CXX_C_API int turbo_agent_session_get_tool_schemas(const turbo_agent_session_t *
   return turbo_agent_session_build_tool_schemas(&view, out_tool_schemas_json);
 }
 
-CXX_C_API int turbo_agent_session_get_startup_diagnostics(const turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_startup_diagnostics(const turbo_agent_session_t *session,
                                                           json_value_t **out_diagnostics_json) {
   turbo_agent_session_diagnostic_view_t view;
   if (!session || !out_diagnostics_json) return -1;

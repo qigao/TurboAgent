@@ -6,10 +6,10 @@
 #include "turbo_runtime_store.h"
 #include "../src/turbo_agent_runtime_internal.h"
 #include "../src/turbo_agent_workflow_graph_internal.h"
-#include <fmt.h>
+#include <core/fmt.h>
 #include <stdlib.h>
 #include <string.h>
-#include <tstr.h>
+#include <core/tstr.h>
 
 static const char identity_args[] = "{\"value\":\"visible\"}";
 static const char *identity_fields[] = {"kind", "call_id", "tool_name", "arguments"};

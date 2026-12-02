@@ -53,7 +53,7 @@ typedef struct turbo_provider_request_s {
  *     json_serialize_free(text);
  *   }
  */
-CXX_C_API int turbo_provider_build_request(const turbo_provider_request_t *request,
+TURBO_PROVIDER_API int turbo_provider_build_request(const turbo_provider_request_t *request,
                                             char **out_json);
 
 /**
@@ -62,7 +62,7 @@ CXX_C_API int turbo_provider_build_request(const turbo_provider_request_t *reque
  * to NULL and receives owned Anthropic system text; release it with free().
  * Release the returned array with json_free().
  */
-CXX_C_API json_value_t *turbo_provider_messages_to_wire_json(
+TURBO_PROVIDER_API json_value_t *turbo_provider_messages_to_wire_json(
     turbo_provider_format_t format, const json_value_t *messages, char **out_system);
 
 /**
@@ -70,9 +70,9 @@ CXX_C_API json_value_t *turbo_provider_messages_to_wire_json(
  * on invalid format/data or allocation failure. Release with json_free().
  * The json_value variant additionally validates the canonical event shape.
  */
-CXX_C_API json_value_t *turbo_provider_response_to_event_json(
+TURBO_PROVIDER_API json_value_t *turbo_provider_response_to_event_json(
     turbo_provider_format_t format, const json_value_t *response);
-CXX_C_API json_value_t *turbo_provider_response_to_event_json_value(
+TURBO_PROVIDER_API json_value_t *turbo_provider_response_to_event_json_value(
     turbo_provider_format_t format, const json_value_t *response);
 
 /**
@@ -80,9 +80,9 @@ CXX_C_API json_value_t *turbo_provider_response_to_event_json_value(
  * invalid format/data or allocation failure. Release with json_free().
  * The json_value variant additionally validates the canonical event shape.
  */
-CXX_C_API json_value_t *turbo_provider_sse_to_event_json(
+TURBO_PROVIDER_API json_value_t *turbo_provider_sse_to_event_json(
     turbo_provider_format_t format, const char *data, size_t size);
-CXX_C_API json_value_t *turbo_provider_sse_to_event_json_value(
+TURBO_PROVIDER_API json_value_t *turbo_provider_sse_to_event_json_value(
     turbo_provider_format_t format, const char *data, size_t size);
 
 /**
@@ -91,10 +91,10 @@ CXX_C_API json_value_t *turbo_provider_sse_to_event_json_value(
  * -1 on invalid arguments/format or conversion/allocation failure. SSE delivery
  * is incremental: earlier callbacks are not rolled back on a later failure.
  */
-CXX_C_API int turbo_provider_response_emit_json_value(
+TURBO_PROVIDER_API int turbo_provider_response_emit_json_value(
     turbo_provider_format_t format, const json_value_t *response,
     turbo_event_sink_json_value_fn sink, void *user_data);
-CXX_C_API int turbo_provider_sse_emit_json_value(
+TURBO_PROVIDER_API int turbo_provider_sse_emit_json_value(
     turbo_provider_format_t format, const char *data, size_t size,
     turbo_event_sink_json_value_fn sink, void *user_data);
 

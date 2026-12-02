@@ -3,8 +3,8 @@
 #include "turbo_runtime_control.h"
 #include "turbo_runtime_history.h"
 #include "turbo_runtime_diagram.h"
-#include <tstr.h>
-#include <salts/error_codes.h>
+#include <core/tstr.h>
+#include <core/error_codes.h>
 #include <string.h>
 
 typedef struct segment_probe_s {

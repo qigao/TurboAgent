@@ -1,0 +1,17 @@
+{
+  "forEach": [
+    {
+      "files": ["test_*.c"],
+      "target": {
+        "kind": "executable",
+        "private": {
+          "deps": ["runtime_data", "tinytest", "cyaml_json_adapter", "xml_parser", "json_parser", "salts"]
+        },
+        "test": {},
+        "when": {
+          "native": true
+        }
+      }
+    }
+  ]
+}

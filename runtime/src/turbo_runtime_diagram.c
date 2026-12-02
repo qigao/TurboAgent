@@ -1,5 +1,5 @@
 #include "turbo_runtime_diagram.h"
-#include <fmt.h>
+#include <core/fmt.h>
 #include <string.h>
 
 static const char *record_string(const json_value_t *record, const char *key) {

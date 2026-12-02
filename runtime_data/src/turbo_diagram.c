@@ -1,5 +1,5 @@
 #include "turbo_diagram.h"
-#include <fmt.h>
+#include <core/fmt.h>
 #include <string.h>
 
 static int text_valid(const char *text, size_t length, int empty) {

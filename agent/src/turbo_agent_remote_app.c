@@ -24,7 +24,7 @@ static char *turbo_agent_remote_app_strdup_or_null(const char *value) {
   return copy;
 }
 
-CXX_C_API turbo_agent_remote_app_t *
+TURBO_AGENT_API turbo_agent_remote_app_t *
 turbo_agent_remote_app_create(const turbo_agent_remote_app_config_t *config) {
   turbo_agent_remote_app_t *app;
 
@@ -53,7 +53,7 @@ turbo_agent_remote_app_create(const turbo_agent_remote_app_config_t *config) {
   return app;
 }
 
-CXX_C_API void turbo_agent_remote_app_destroy(turbo_agent_remote_app_t *app) {
+TURBO_AGENT_API void turbo_agent_remote_app_destroy(turbo_agent_remote_app_t *app) {
   if (!app) {
     return;
   }
@@ -62,29 +62,29 @@ CXX_C_API void turbo_agent_remote_app_destroy(turbo_agent_remote_app_t *app) {
   free(app);
 }
 
-CXX_C_API turbo_agent_remote_session_t *
+TURBO_AGENT_API turbo_agent_remote_session_t *
 turbo_agent_remote_app_session(const turbo_agent_remote_app_t *app) {
   return app ? app->session : NULL;
 }
 
-CXX_C_API const char *turbo_agent_remote_app_graph_name(const turbo_agent_remote_app_t *app) {
+TURBO_AGENT_API const char *turbo_agent_remote_app_graph_name(const turbo_agent_remote_app_t *app) {
   return app ? app->graph_name : NULL;
 }
 
-CXX_C_API const char *turbo_agent_remote_app_thread_id(const turbo_agent_remote_app_t *app) {
+TURBO_AGENT_API const char *turbo_agent_remote_app_thread_id(const turbo_agent_remote_app_t *app) {
   return app ? turbo_agent_remote_session_thread_id(app->session) : NULL;
 }
 
-CXX_C_API const char *turbo_agent_remote_app_last_run_id(const turbo_agent_remote_app_t *app) {
+TURBO_AGENT_API const char *turbo_agent_remote_app_last_run_id(const turbo_agent_remote_app_t *app) {
   return app ? turbo_agent_remote_session_last_run_id(app->session) : NULL;
 }
 
-CXX_C_API const char *turbo_agent_remote_app_last_checkpoint_id(
+TURBO_AGENT_API const char *turbo_agent_remote_app_last_checkpoint_id(
     const turbo_agent_remote_app_t *app) {
   return app ? turbo_agent_remote_session_last_checkpoint_id(app->session) : NULL;
 }
 
-CXX_C_API int turbo_agent_remote_app_get_startup_diagnostics(
+TURBO_AGENT_API int turbo_agent_remote_app_get_startup_diagnostics(
     turbo_agent_remote_app_t *app, json_value_t **out_diagnostics_json) {
   if (!app || !app->session || !app->graph_name || !out_diagnostics_json) {
     return -1;
@@ -93,7 +93,7 @@ CXX_C_API int turbo_agent_remote_app_get_startup_diagnostics(
       app->session, app->graph_name, out_diagnostics_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_start_json_value_graph(
+TURBO_AGENT_API int turbo_agent_remote_app_start_json_value_graph(
     turbo_agent_remote_app_t *app, const json_value_t *state,
     const turbo_graph_run_options_t *options, json_value_t **out_summary_json,
     json_value_t **out_state) {
@@ -104,7 +104,7 @@ CXX_C_API int turbo_agent_remote_app_start_json_value_graph(
                                                      options, out_summary_json, out_state);
 }
 
-CXX_C_API int turbo_agent_remote_app_start_text(
+TURBO_AGENT_API int turbo_agent_remote_app_start_text(
     turbo_agent_remote_app_t *app, const char *user_text,
     const turbo_graph_run_options_t *options, json_value_t **out_summary_json,
     json_value_t **out_state) {
@@ -115,7 +115,7 @@ CXX_C_API int turbo_agent_remote_app_start_text(
                                                out_summary_json, out_state);
 }
 
-CXX_C_API int turbo_agent_remote_app_start_messages(
+TURBO_AGENT_API int turbo_agent_remote_app_start_messages(
     turbo_agent_remote_app_t *app, const json_value_t *messages,
     const turbo_graph_run_options_t *options, json_value_t **out_summary_json,
     json_value_t **out_state) {
@@ -126,7 +126,7 @@ CXX_C_API int turbo_agent_remote_app_start_messages(
                                                    options, out_summary_json, out_state);
 }
 
-CXX_C_API int turbo_agent_remote_app_resume_json_value_graph(
+TURBO_AGENT_API int turbo_agent_remote_app_resume_json_value_graph(
     turbo_agent_remote_app_t *app, const char *checkpoint_id,
     const json_value_t *state_override,
     const turbo_graph_run_options_t *options, json_value_t **out_summary_json,
@@ -139,7 +139,7 @@ CXX_C_API int turbo_agent_remote_app_resume_json_value_graph(
                                                       out_summary_json, out_state);
 }
 
-CXX_C_API int turbo_agent_remote_app_fork_json_value_graph(
+TURBO_AGENT_API int turbo_agent_remote_app_fork_json_value_graph(
     turbo_agent_remote_app_t *app, const char *checkpoint_id,
     const json_value_t *state_override,
     const turbo_graph_run_options_t *options, json_value_t **out_summary_json,
@@ -152,7 +152,7 @@ CXX_C_API int turbo_agent_remote_app_fork_json_value_graph(
                                                     out_state);
 }
 
-CXX_C_API int turbo_agent_remote_app_invoke_text(
+TURBO_AGENT_API int turbo_agent_remote_app_invoke_text(
     turbo_agent_remote_app_t *app, const char *user_text,
     const turbo_graph_run_options_t *options, char **out_text, json_value_t **out_summary_json) {
   if (!app || !app->session || !app->graph_name) {
@@ -162,7 +162,7 @@ CXX_C_API int turbo_agent_remote_app_invoke_text(
                                                 out_text, out_summary_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_invoke_messages_text(
+TURBO_AGENT_API int turbo_agent_remote_app_invoke_messages_text(
     turbo_agent_remote_app_t *app, const json_value_t *messages,
     const turbo_graph_run_options_t *options, char **out_text, json_value_t **out_summary_json) {
   if (!app || !app->session || !app->graph_name) {
@@ -172,7 +172,7 @@ CXX_C_API int turbo_agent_remote_app_invoke_messages_text(
                                                          options, out_text, out_summary_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_invoke_json(
+TURBO_AGENT_API int turbo_agent_remote_app_invoke_json(
     turbo_agent_remote_app_t *app, const char *user_text,
     const turbo_graph_run_options_t *options, json_value_t **out_json,
     json_value_t **out_summary_json) {
@@ -183,7 +183,7 @@ CXX_C_API int turbo_agent_remote_app_invoke_json(
                                                 out_json, out_summary_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_invoke_messages_json(
+TURBO_AGENT_API int turbo_agent_remote_app_invoke_messages_json(
     turbo_agent_remote_app_t *app, const json_value_t *messages,
     const turbo_graph_run_options_t *options, json_value_t **out_json,
     json_value_t **out_summary_json) {
@@ -194,7 +194,7 @@ CXX_C_API int turbo_agent_remote_app_invoke_messages_json(
                                                          options, out_json, out_summary_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_thread_state_json_value(
+TURBO_AGENT_API int turbo_agent_remote_app_get_thread_state_json_value(
     turbo_agent_remote_app_t *app, json_value_t **out_state) {
   if (!app || !app->session) {
     return -1;
@@ -202,7 +202,7 @@ CXX_C_API int turbo_agent_remote_app_get_thread_state_json_value(
   return turbo_agent_remote_session_get_thread_state_json_value(app->session, out_state);
 }
 
-CXX_C_API int turbo_agent_remote_app_memory_delete_record(
+TURBO_AGENT_API int turbo_agent_remote_app_memory_delete_record(
     const turbo_agent_remote_app_t *app, const char *memory_namespace, const char *key) {
   if (!app || !app->session) {
     return -1;
@@ -210,7 +210,7 @@ CXX_C_API int turbo_agent_remote_app_memory_delete_record(
   return turbo_agent_remote_session_memory_delete_record(app->session, memory_namespace, key);
 }
 
-CXX_C_API int turbo_agent_remote_app_memory_list_records(
+TURBO_AGENT_API int turbo_agent_remote_app_memory_list_records(
     const turbo_agent_remote_app_t *app, const char *namespace_prefix,
     json_value_t **out_records_json) {
   if (!app || !app->session) {
@@ -220,7 +220,7 @@ CXX_C_API int turbo_agent_remote_app_memory_list_records(
                                                         out_records_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_memory_get_record(
+TURBO_AGENT_API int turbo_agent_remote_app_memory_get_record(
     const turbo_agent_remote_app_t *app, const char *memory_namespace, const char *key,
     json_value_t **out_record_json) {
   if (!app || !app->session) {
@@ -230,7 +230,7 @@ CXX_C_API int turbo_agent_remote_app_memory_get_record(
                                                       out_record_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_memory_put_record(
+TURBO_AGENT_API int turbo_agent_remote_app_memory_put_record(
     const turbo_agent_remote_app_t *app, const json_value_t *record_json) {
   if (!app || !app->session) {
     return -1;
@@ -238,7 +238,7 @@ CXX_C_API int turbo_agent_remote_app_memory_put_record(
   return turbo_agent_remote_session_memory_put_record(app->session, record_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_memory_validate_record(
+TURBO_AGENT_API int turbo_agent_remote_app_memory_validate_record(
     const turbo_agent_remote_app_t *app, const json_value_t *record_json, int *out_valid) {
   if (!app || !app->session) {
     return -1;
@@ -246,7 +246,7 @@ CXX_C_API int turbo_agent_remote_app_memory_validate_record(
   return turbo_agent_remote_session_memory_validate_record(app->session, record_json, out_valid);
 }
 
-CXX_C_API int turbo_agent_remote_app_memory_query_records(
+TURBO_AGENT_API int turbo_agent_remote_app_memory_query_records(
     const turbo_agent_remote_app_t *app, const char *namespace_prefix, const char *kind,
     const char *key_prefix, const char *text_substring, json_value_t **out_records_json) {
   if (!app || !app->session) {
@@ -257,7 +257,7 @@ CXX_C_API int turbo_agent_remote_app_memory_query_records(
                                                           out_records_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_memory_query_records_ex(
+TURBO_AGENT_API int turbo_agent_remote_app_memory_query_records_ex(
     const turbo_agent_remote_app_t *app, const turbo_agent_memory_query_options_t *options,
     json_value_t **out_records_json) {
   if (!app || !app->session) {
@@ -267,7 +267,7 @@ CXX_C_API int turbo_agent_remote_app_memory_query_records_ex(
                                                             out_records_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_thread(turbo_agent_remote_app_t *app,
+TURBO_AGENT_API int turbo_agent_remote_app_get_thread(turbo_agent_remote_app_t *app,
                                                 json_value_t **out_thread_json) {
   if (!app || !app->session) {
     return -1;
@@ -275,7 +275,7 @@ CXX_C_API int turbo_agent_remote_app_get_thread(turbo_agent_remote_app_t *app,
   return turbo_agent_remote_session_get_thread(app->session, out_thread_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_latest_run(turbo_agent_remote_app_t *app,
+TURBO_AGENT_API int turbo_agent_remote_app_get_latest_run(turbo_agent_remote_app_t *app,
                                                     json_value_t **out_run_json) {
   if (!app || !app->session) {
     return -1;
@@ -283,7 +283,7 @@ CXX_C_API int turbo_agent_remote_app_get_latest_run(turbo_agent_remote_app_t *ap
   return turbo_agent_remote_session_get_latest_run(app->session, out_run_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_pending_run(turbo_agent_remote_app_t *app,
+TURBO_AGENT_API int turbo_agent_remote_app_get_pending_run(turbo_agent_remote_app_t *app,
                                                      json_value_t **out_run_json) {
   if (!app || !app->session) {
     return -1;
@@ -291,7 +291,7 @@ CXX_C_API int turbo_agent_remote_app_get_pending_run(turbo_agent_remote_app_t *a
   return turbo_agent_remote_session_get_pending_run(app->session, out_run_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_checkpoint_context(
+TURBO_AGENT_API int turbo_agent_remote_app_get_checkpoint_context(
     turbo_agent_remote_app_t *app, const char *checkpoint_id, json_value_t **out_context_json) {
   if (!app || !app->session) {
     return -1;
@@ -300,7 +300,7 @@ CXX_C_API int turbo_agent_remote_app_get_checkpoint_context(
                                                            out_context_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_observability_index(
+TURBO_AGENT_API int turbo_agent_remote_app_get_observability_index(
     turbo_agent_remote_app_t *app, json_value_t **out_index_json) {
   if (!app || !app->session) {
     return -1;
@@ -308,7 +308,7 @@ CXX_C_API int turbo_agent_remote_app_get_observability_index(
   return turbo_agent_remote_session_get_observability_index(app->session, out_index_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_thread_timeline_json_value(
+TURBO_AGENT_API int turbo_agent_remote_app_get_thread_timeline_json_value(
     turbo_agent_remote_app_t *app, json_value_t **out_timeline) {
   if (!app || !app->session) {
     return -1;
@@ -316,7 +316,7 @@ CXX_C_API int turbo_agent_remote_app_get_thread_timeline_json_value(
   return turbo_agent_remote_session_get_thread_timeline_json_value(app->session, out_timeline);
 }
 
-CXX_C_API int turbo_agent_remote_app_load_thread_history_events_json_value(
+TURBO_AGENT_API int turbo_agent_remote_app_load_thread_history_events_json_value(
     turbo_agent_remote_app_t *app, json_value_t **out_events) {
   if (!app || !app->session) {
     return -1;
@@ -324,7 +324,7 @@ CXX_C_API int turbo_agent_remote_app_load_thread_history_events_json_value(
   return turbo_agent_remote_session_load_thread_history_events_json_value(app->session, out_events);
 }
 
-CXX_C_API int turbo_agent_remote_app_replay_thread_history_json_value(
+TURBO_AGENT_API int turbo_agent_remote_app_replay_thread_history_json_value(
     turbo_agent_remote_app_t *app, turbo_event_sink_json_value_fn event_sink,
     void *event_sink_user_data) {
   if (!app || !app->session) {
@@ -334,7 +334,7 @@ CXX_C_API int turbo_agent_remote_app_replay_thread_history_json_value(
                                                                event_sink_user_data);
 }
 
-CXX_C_API int turbo_agent_remote_app_observe_thread_history_json_value(
+TURBO_AGENT_API int turbo_agent_remote_app_observe_thread_history_json_value(
     turbo_agent_remote_app_t *app, const turbo_agent_observer_json_value_sink_t *sink) {
   if (!app || !app->session) {
     return -1;
@@ -342,7 +342,7 @@ CXX_C_API int turbo_agent_remote_app_observe_thread_history_json_value(
   return turbo_agent_remote_session_observe_thread_history_json_value(app->session, sink);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_thread_trace_events_json_value(
+TURBO_AGENT_API int turbo_agent_remote_app_get_thread_trace_events_json_value(
     turbo_agent_remote_app_t *app, json_value_t **out_events) {
   if (!app || !app->session) {
     return -1;
@@ -350,7 +350,7 @@ CXX_C_API int turbo_agent_remote_app_get_thread_trace_events_json_value(
   return turbo_agent_remote_session_get_thread_trace_events_json_value(app->session, out_events);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_branch_tree(
+TURBO_AGENT_API int turbo_agent_remote_app_get_branch_tree(
     turbo_agent_remote_app_t *app, json_value_t **out_branch_tree_json) {
   if (!app || !app->session) {
     return -1;
@@ -358,7 +358,7 @@ CXX_C_API int turbo_agent_remote_app_get_branch_tree(
   return turbo_agent_remote_session_get_branch_tree(app->session, out_branch_tree_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_list_thread_lineage(
+TURBO_AGENT_API int turbo_agent_remote_app_list_thread_lineage(
     turbo_agent_remote_app_t *app, json_value_t **out_lineage_json) {
   if (!app || !app->session) {
     return -1;
@@ -366,7 +366,7 @@ CXX_C_API int turbo_agent_remote_app_list_thread_lineage(
   return turbo_agent_remote_session_list_thread_lineage(app->session, out_lineage_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_supervisor_inbox(
+TURBO_AGENT_API int turbo_agent_remote_app_get_supervisor_inbox(
     turbo_agent_remote_app_t *app, json_value_t **out_inbox_json) {
   if (!app || !app->session) {
     return -1;
@@ -374,7 +374,7 @@ CXX_C_API int turbo_agent_remote_app_get_supervisor_inbox(
   return turbo_agent_remote_session_get_supervisor_inbox(app->session, out_inbox_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_supervisor_handoff_history(
+TURBO_AGENT_API int turbo_agent_remote_app_get_supervisor_handoff_history(
     turbo_agent_remote_app_t *app, json_value_t **out_history_json) {
   if (!app || !app->session) {
     return -1;
@@ -382,7 +382,7 @@ CXX_C_API int turbo_agent_remote_app_get_supervisor_handoff_history(
   return turbo_agent_remote_session_get_supervisor_handoff_history(app->session, out_history_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_supervisor_inspect(
+TURBO_AGENT_API int turbo_agent_remote_app_get_supervisor_inspect(
     turbo_agent_remote_app_t *app, json_value_t **out_inspect_json) {
   if (!app || !app->session) {
     return -1;
@@ -390,7 +390,7 @@ CXX_C_API int turbo_agent_remote_app_get_supervisor_inspect(
   return turbo_agent_remote_session_get_supervisor_inspect(app->session, out_inspect_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_list_child_runs(
+TURBO_AGENT_API int turbo_agent_remote_app_list_child_runs(
     turbo_agent_remote_app_t *app, const char *parent_agent_run_id,
     json_value_t **out_runs_json) {
   if (!app || !app->session) {
@@ -400,7 +400,7 @@ CXX_C_API int turbo_agent_remote_app_list_child_runs(
                                                     out_runs_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_orchestration_inspect(
+TURBO_AGENT_API int turbo_agent_remote_app_get_orchestration_inspect(
     turbo_agent_remote_app_t *app, json_value_t **out_inspect_json) {
   if (!app || !app->session) {
     return -1;
@@ -408,7 +408,7 @@ CXX_C_API int turbo_agent_remote_app_get_orchestration_inspect(
   return turbo_agent_remote_session_get_orchestration_inspect(app->session, out_inspect_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_child_run(
+TURBO_AGENT_API int turbo_agent_remote_app_get_child_run(
     turbo_agent_remote_app_t *app, const json_value_t *output_item,
     json_value_t **out_run_json) {
   if (!app || !app->session) {
@@ -417,7 +417,7 @@ CXX_C_API int turbo_agent_remote_app_get_child_run(
   return turbo_agent_remote_session_get_child_run(app->session, output_item, out_run_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_child_checkpoint(
+TURBO_AGENT_API int turbo_agent_remote_app_get_child_checkpoint(
     turbo_agent_remote_app_t *app, const json_value_t *output_item,
     json_value_t **out_checkpoint_json) {
   if (!app || !app->session) {
@@ -427,7 +427,7 @@ CXX_C_API int turbo_agent_remote_app_get_child_checkpoint(
                                                          out_checkpoint_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_child_checkpoint_context(
+TURBO_AGENT_API int turbo_agent_remote_app_get_child_checkpoint_context(
     turbo_agent_remote_app_t *app, const json_value_t *output_item,
     json_value_t **out_context_json) {
   if (!app || !app->session) {
@@ -437,7 +437,7 @@ CXX_C_API int turbo_agent_remote_app_get_child_checkpoint_context(
                                                                  out_context_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_child_thread_timeline_json_value(
+TURBO_AGENT_API int turbo_agent_remote_app_get_child_thread_timeline_json_value(
     turbo_agent_remote_app_t *app, const json_value_t *output_item,
     json_value_t **out_timeline) {
   if (!app || !app->session) {
@@ -447,7 +447,7 @@ CXX_C_API int turbo_agent_remote_app_get_child_thread_timeline_json_value(
                                                                    out_timeline);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_child_branch_tree(
+TURBO_AGENT_API int turbo_agent_remote_app_get_child_branch_tree(
     turbo_agent_remote_app_t *app, const json_value_t *output_item,
     json_value_t **out_branch_tree_json) {
   if (!app || !app->session) {
@@ -457,7 +457,7 @@ CXX_C_API int turbo_agent_remote_app_get_child_branch_tree(
                                                           out_branch_tree_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_list_child_checkpoints(
+TURBO_AGENT_API int turbo_agent_remote_app_list_child_checkpoints(
     turbo_agent_remote_app_t *app, const json_value_t *output_item,
     json_value_t **out_checkpoints_json) {
   if (!app || !app->session) {
@@ -467,7 +467,7 @@ CXX_C_API int turbo_agent_remote_app_list_child_checkpoints(
                                                            out_checkpoints_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_load_child_history_events_json_value(
+TURBO_AGENT_API int turbo_agent_remote_app_load_child_history_events_json_value(
     turbo_agent_remote_app_t *app, const json_value_t *output_item,
     json_value_t **out_events) {
   if (!app || !app->session) {
@@ -477,7 +477,7 @@ CXX_C_API int turbo_agent_remote_app_load_child_history_events_json_value(
                                                                    out_events);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_child_trace_events_json_value(
+TURBO_AGENT_API int turbo_agent_remote_app_get_child_trace_events_json_value(
     turbo_agent_remote_app_t *app, const json_value_t *output_item,
     json_value_t **out_events) {
   if (!app || !app->session) {
@@ -487,7 +487,7 @@ CXX_C_API int turbo_agent_remote_app_get_child_trace_events_json_value(
                                                                 out_events);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_child_inspect(
+TURBO_AGENT_API int turbo_agent_remote_app_get_child_inspect(
     turbo_agent_remote_app_t *app, const json_value_t *output_item,
     json_value_t **out_inspect_json) {
   if (!app || !app->session) {
@@ -496,7 +496,7 @@ CXX_C_API int turbo_agent_remote_app_get_child_inspect(
   return turbo_agent_remote_session_get_child_inspect(app->session, output_item, out_inspect_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_child_orchestration_inspect(
+TURBO_AGENT_API int turbo_agent_remote_app_get_child_orchestration_inspect(
     turbo_agent_remote_app_t *app, const json_value_t *output_item,
     json_value_t **out_inspect_json) {
   if (!app || !app->session) {
@@ -506,7 +506,7 @@ CXX_C_API int turbo_agent_remote_app_get_child_orchestration_inspect(
                                                                     out_inspect_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_get_child_multi_agent_inspect(
+TURBO_AGENT_API int turbo_agent_remote_app_get_child_multi_agent_inspect(
     turbo_agent_remote_app_t *app, const json_value_t *output_item,
     json_value_t **out_inspect_json) {
   if (!app || !app->session) {
@@ -516,7 +516,7 @@ CXX_C_API int turbo_agent_remote_app_get_child_multi_agent_inspect(
                                                                   out_inspect_json);
 }
 
-CXX_C_API int turbo_agent_remote_app_resume_thread_command_json_value(
+TURBO_AGENT_API int turbo_agent_remote_app_resume_thread_command_json_value(
     turbo_agent_remote_app_t *app, const json_value_t *command,
     const turbo_graph_run_options_t *options, json_value_t **out_summary_json,
     json_value_t **out_state) {
@@ -527,7 +527,7 @@ CXX_C_API int turbo_agent_remote_app_resume_thread_command_json_value(
       app->session, app->graph_name, command, options, out_summary_json, out_state);
 }
 
-CXX_C_API int turbo_agent_remote_app_fork_thread_command_json_value(
+TURBO_AGENT_API int turbo_agent_remote_app_fork_thread_command_json_value(
     turbo_agent_remote_app_t *app, const json_value_t *command,
     const turbo_graph_run_options_t *options, json_value_t **out_summary_json,
     json_value_t **out_state) {

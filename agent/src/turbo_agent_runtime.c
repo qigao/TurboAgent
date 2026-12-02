@@ -13,15 +13,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef _WIN32
-#define TURBO_AGENT_THREAD_LOCAL __declspec(thread)
-#else
-#define TURBO_AGENT_THREAD_LOCAL _Thread_local
-#endif
-
-static TURBO_AGENT_THREAD_LOCAL turbo_agent_execution_context_t
+static SALTS_THREAD_LOCAL turbo_agent_execution_context_t
     turbo_agent_current_execution_context = {0};
-static TURBO_AGENT_THREAD_LOCAL int turbo_agent_current_tool_approval = 0;
+static SALTS_THREAD_LOCAL int turbo_agent_current_tool_approval = 0;
 
 static int turbo_agent_starts_with_nocase(const char *text, const char *prefix) {
   size_t i;
@@ -40,11 +34,11 @@ static int turbo_agent_starts_with_nocase(const char *text, const char *prefix) 
   return 1;
 }
 
-CXX_C_API const char *turbo_agent_provider_name(const turbo_agent_t *agent) {
+TURBO_AGENT_API const char *turbo_agent_provider_name(const turbo_agent_t *agent) {
   return agent && agent->provider ? agent->provider->name : NULL;
 }
 
-CXX_C_API turbo_graph_exec_status_t turbo_agent_clone_json(const json_value_t *value,
+TURBO_AGENT_API turbo_graph_exec_status_t turbo_agent_clone_json(const json_value_t *value,
                                                            json_value_t **out_value) {
   if (!out_value) {
     return TURBO_GRAPH_EXEC_INVALID_ARGUMENT;
@@ -59,7 +53,7 @@ CXX_C_API turbo_graph_exec_status_t turbo_agent_clone_json(const json_value_t *v
   return *out_value ? TURBO_GRAPH_EXEC_OK : TURBO_GRAPH_EXEC_OUT_OF_MEMORY;
 }
 
-CXX_C_API char *turbo_agent_format_tool_error(const char *name, const char *message) {
+TURBO_AGENT_API char *turbo_agent_format_tool_error(const char *name, const char *message) {
   json_value_t *result;
   char *buffer;
 
@@ -82,7 +76,7 @@ CXX_C_API char *turbo_agent_format_tool_error(const char *name, const char *mess
   return buffer;
 }
 
-CXX_C_API int turbo_agent_build_turn_request(turbo_agent_t *agent, json_value_t *state,
+TURBO_AGENT_API int turbo_agent_build_turn_request(turbo_agent_t *agent, json_value_t *state,
                                              char **out_request_json) {
   if (!agent || !agent->provider || !agent->provider->build_request) {
     return -1;
@@ -91,7 +85,7 @@ CXX_C_API int turbo_agent_build_turn_request(turbo_agent_t *agent, json_value_t 
   return agent->provider->build_request(agent, state, out_request_json);
 }
 
-CXX_C_API int turbo_agent_append_model_event(turbo_agent_t *agent, json_value_t *state,
+TURBO_AGENT_API int turbo_agent_append_model_event(turbo_agent_t *agent, json_value_t *state,
                                              const json_value_t *response) {
   json_value_t *event = NULL;
 
@@ -118,7 +112,7 @@ CXX_C_API int turbo_agent_append_model_event(turbo_agent_t *agent, json_value_t 
   return 0;
 }
 
-CXX_C_API int turbo_agent_copy_model_error(json_value_t *dst_state,
+TURBO_AGENT_API int turbo_agent_copy_model_error(json_value_t *dst_state,
                                            const json_value_t *src_state) {
   if (!turbo_agent_state_model_error_phase(src_state) &&
       !turbo_agent_state_model_error_detail(src_state)) {
@@ -130,7 +124,7 @@ CXX_C_API int turbo_agent_copy_model_error(json_value_t *dst_state,
       turbo_agent_state_model_error_detail(src_state));
 }
 
-CXX_C_API int turbo_agent_copy_guardrail_rejection(json_value_t *dst_state,
+TURBO_AGENT_API int turbo_agent_copy_guardrail_rejection(json_value_t *dst_state,
                                                    const json_value_t *src_state) {
   if (!turbo_agent_state_guardrail_rejection_phase(src_state) &&
       !turbo_agent_state_guardrail_rejection_reason(src_state)) {
@@ -142,7 +136,7 @@ CXX_C_API int turbo_agent_copy_guardrail_rejection(json_value_t *dst_state,
       turbo_agent_state_guardrail_rejection_reason(src_state));
 }
 
-CXX_C_API int turbo_agent_contains_failure_marker(const char *text) {
+TURBO_AGENT_API int turbo_agent_contains_failure_marker(const char *text) {
   const char *line_start;
 
   if (!text || text[0] == '\0') {
@@ -167,7 +161,7 @@ CXX_C_API int turbo_agent_contains_failure_marker(const char *text) {
   return 0;
 }
 
-CXX_C_API void turbo_agent_execution_context_get(
+TURBO_AGENT_API void turbo_agent_execution_context_get(
     turbo_agent_execution_context_t *out_context) {
   if (!out_context) {
     return;
@@ -175,7 +169,7 @@ CXX_C_API void turbo_agent_execution_context_get(
   *out_context = turbo_agent_current_execution_context;
 }
 
-CXX_C_API void turbo_agent_execution_context_set(
+TURBO_AGENT_API void turbo_agent_execution_context_set(
     const turbo_agent_execution_context_t *context) {
   if (!context) {
     memset(&turbo_agent_current_execution_context, 0,
@@ -187,10 +181,10 @@ CXX_C_API void turbo_agent_execution_context_set(
   turbo_agent_current_tool_approval = 0;
 }
 
-CXX_C_API void turbo_agent_current_tool_approval_set(int granted) {
+TURBO_AGENT_API void turbo_agent_current_tool_approval_set(int granted) {
   turbo_agent_current_tool_approval = granted ? 1 : 0;
 }
 
-CXX_C_API int turbo_agent_current_tool_approval_granted(void) {
+TURBO_AGENT_API int turbo_agent_current_tool_approval_granted(void) {
   return turbo_agent_current_tool_approval ? 1 : 0;
 }

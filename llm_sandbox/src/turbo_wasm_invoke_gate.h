@@ -1,7 +1,7 @@
 #ifndef TURBO_WASM_INVOKE_GATE_H
 #define TURBO_WASM_INVOKE_GATE_H
 
-#include <salts/thread.h>
+#include <threads/threads.h>
 
 #include "turbo_tool.h"
 
@@ -16,8 +16,8 @@ extern "C" {
  * A caller that acquires the gate owns the instance until release.
  */
 typedef struct turbo_wasm_invoke_gate_s {
-  cmeta_mutex_t mutex;
-  cmeta_cond_t changed;
+  sync_mutex_t mutex;
+  sync_cond_t changed;
   int active;
 } turbo_wasm_invoke_gate_t;
 

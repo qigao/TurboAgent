@@ -154,7 +154,7 @@ static int turbo_agent_remote_session_observe_terminal_record_json(
   return 1;
 }
 
-CXX_C_API int turbo_agent_remote_session_replay_thread_history_json_value(
+TURBO_AGENT_API int turbo_agent_remote_session_replay_thread_history_json_value(
     turbo_agent_remote_session_t *session, turbo_event_sink_json_value_fn event_sink,
     void *event_sink_user_data) {
   json_value_t *events = NULL;
@@ -176,7 +176,7 @@ CXX_C_API int turbo_agent_remote_session_replay_thread_history_json_value(
   return 0;
 }
 
-CXX_C_API int turbo_agent_remote_session_observe_thread_history_json_value(
+TURBO_AGENT_API int turbo_agent_remote_session_observe_thread_history_json_value(
     turbo_agent_remote_session_t *session, const turbo_agent_observer_json_value_sink_t *sink) {
   json_value_t *index_json = NULL;
   const json_value_t *events_json;

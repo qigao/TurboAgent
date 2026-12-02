@@ -1,7 +1,7 @@
 #include "../../examples/single_agent_report.h"
 #include "turbo_model_provider.h"
 #include "turbo_runtime_store_sqlite.h"
-#include <fmt.h>
+#include <core/fmt.h>
 #include <stdatomic.h>
 
 #define REQUIRE(x) do { if (!(x)) { fprintf(stderr, "report fixture line %d: %s\n", __LINE__, #x); return 2; } } while (0)
@@ -16,11 +16,11 @@ struct fixture_s {
   turbo_agent_t *agent[5];
   turbo_agent_router_t *router, *tool_router;
   turbo_tool_registry_t *tools;
-  cmeta_threadpool_t *pool;
+  threadpool_t *pool;
   document_render_catalog_t catalog;
   single_agent_report_config_t config;
   single_agent_report_diagnostics_t diagnostics;
-  cmeta_mutex_t oracle_mutex;
+  sync_mutex_t oracle_mutex;
   atomic_int entered;
   json_value_t **delivery;
 };
@@ -47,10 +47,10 @@ static int counter_get(fixture_t *f, const char *id, int *n) {
 static int counter_add(fixture_t *f, const char *kind) {
   tstr id = tstr_format("{}-{}", f->scope, kind); int n, rc;
   if (!id) return SALTS_ENOMEM;
-  cmeta_mutex_lock(&f->oracle_mutex);
+  sync_mutex_lock(&f->oracle_mutex);
   rc = counter_get(f, id, &n);
   if (!rc) rc = counter_put(f, id, n + 1);
-  cmeta_mutex_unlock(&f->oracle_mutex); tstr_free(id); return rc;
+  sync_mutex_unlock(&f->oracle_mutex); tstr_free(id); return rc;
 }
 static int host_put(void *u, const char *c, const char *id, const char *text) {
   fixture_t *f = u; return f->base.put(f->base.user_data, c, id, text);
@@ -103,7 +103,7 @@ static int open_store(const char *directory, const char *name, int create,
 }
 static int open_fixture(fixture_t *f, const char *directory, int create) {
   turbo_agent_runtime_store_t store = {host_put, host_get, host_list, f, host_free, host_create};
-  cmeta_mutex_init(&f->oracle_mutex); atomic_init(&f->entered, 0); f->scope = "subject";
+  sync_mutex_init(&f->oracle_mutex); atomic_init(&f->entered, 0); f->scope = "subject";
   REQUIRE(!open_store(directory, "host.db", create, NULL, &f->base));
   f->host = turbo_agent_runtime_create(&store); REQUIRE(f->host);
   REQUIRE(!open_store(directory, "oracle.db", create, &f->oracle, NULL));
@@ -122,8 +122,8 @@ static int transport(const char *request, char **out, void *u) {
   if (i < 2) {
     if (!strstr(request, f->config.goal)) return -77;
     atomic_fetch_add_explicit(&f->entered, 1, memory_order_acq_rel);
-    uint64_t until = cmeta_monotonic_ms() + 5000;
-    while (atomic_load_explicit(&f->entered, memory_order_acquire) < 2 && cmeta_monotonic_ms() < until) cmeta_thread_yield();
+    uint64_t until = monotonic_ms() + 5000;
+    while (atomic_load_explicit(&f->entered, memory_order_acquire) < 2 && monotonic_ms() < until) sync_thread_yield();
     if (atomic_load(&f->entered) != 2) return -77;
   }
   const char *text;
@@ -154,7 +154,7 @@ static int setup(fixture_t *f) {
   turbo_agent_policy_t policy = turbo_agent_policy_default(); policy.allow_delegate = policy.allow_runtime_tools = 1;
   turbo_agent_guardrail_t guard = {0}; turbo_agent_router_config_t c;
   turbo_agent_router_endpoint_t endpoints[4] = {0};
-  cmeta_threadpool_config_t pool_config = {.num_threads = 2, .queue_capacity = 2};
+  threadpool_config_t pool_config = {.num_threads = 2, .queue_capacity = 2};
   f->catalog = (document_render_catalog_t){sources, 1};
   f->tools = turbo_tool_registry_create(); REQUIRE(f->tools);
   turbo_tool_definition_v6_t tool = single_agent_report_tool_definition(&f->catalog);
@@ -186,7 +186,7 @@ static int setup(fixture_t *f) {
   REQUIRE(turbo_agent_router_create(&c, &f->router) == SALTS_OK);
   c.endpoints = &endpoints[3]; c.endpoint_count = 1;
   REQUIRE(turbo_agent_router_create(&c, &f->tool_router) == SALTS_OK);
-  f->pool = cmeta_threadpool_create_with_config(&pool_config); REQUIRE(f->pool);
+  f->pool = threadpool_create_with_config(&pool_config); REQUIRE(f->pool);
   f->config.router = f->router; f->config.tool_router = f->tool_router; f->config.pool = f->pool;
   f->config.authority = f->agent[4]; f->config.tools = f->tools;
   f->config.parent_run_id = "report-host"; f->config.goal = "subject goal"; f->config.brief = "Host-approved brief";
@@ -324,11 +324,11 @@ static int recover(fixture_t *f) {
   fprintf(stderr, "REPORT_RECOVER old_report_retried=0 healthy_delivery=1\n"); return 0;
 }
 static void cleanup(fixture_t *f) {
-  cmeta_threadpool_destroy(f->pool); turbo_agent_router_destroy(f->router); turbo_agent_router_destroy(f->tool_router);
+  threadpool_destroy(f->pool); turbo_agent_router_destroy(f->router); turbo_agent_router_destroy(f->tool_router);
   for (int i = 0; i < 5; ++i) turbo_agent_destroy(f->agent[i]);
   turbo_tool_registry_destroy(f->tools);
   for (int i = 0; i < 4; ++i) turbo_agent_runtime_destroy(f->runtime[i]);
-  turbo_agent_runtime_destroy(f->host); turbo_agent_runtime_destroy(f->oracle); cmeta_mutex_destroy(&f->oracle_mutex);
+  turbo_agent_runtime_destroy(f->host); turbo_agent_runtime_destroy(f->oracle); sync_mutex_destroy(&f->oracle_mutex);
 }
 int main(int argc, char **argv) {
   fixture_t f = {0}; int rc; REQUIRE(argc == 4); f.cut = argv[2];

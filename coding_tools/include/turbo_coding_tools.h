@@ -24,7 +24,7 @@ typedef struct turbo_coding_tools_config_s {
 } turbo_coding_tools_config_t;
 
 /** Fill bounded defaults; workspace_root remains unset. */
-CXX_C_API void turbo_coding_tools_config_init(turbo_coding_tools_config_t *config);
+TURBO_CODING_TOOLS_API void turbo_coding_tools_config_init(turbo_coding_tools_config_t *config);
 
 /**
  * Register `fs.read`, `fs.list`, and `fs.search` atomically as parallel-safe,
@@ -41,7 +41,7 @@ CXX_C_API void turbo_coding_tools_config_init(turbo_coding_tools_config_t *confi
  * DEADLINE_EXCEEDED with NULL output; blocking OS calls are not interrupted.
  * fs.read/fs.list legacy callbacks remain available without execution control.
  */
-CXX_C_API turbo_tool_status_t turbo_coding_tools_add_read_only(
+TURBO_CODING_TOOLS_API turbo_tool_status_t turbo_coding_tools_add_read_only(
     turbo_tool_registry_t *registry, const turbo_coding_tools_config_t *config);
 
 #define TURBO_CODING_WORKSPACE_CONFIG_ABI_VERSION 1u
@@ -57,7 +57,7 @@ typedef struct turbo_coding_workspace_config_s {
 } turbo_coding_workspace_config_t;
 
 /** Initialize bounded defaults; files.workspace_root must be set by the caller. */
-CXX_C_API void turbo_coding_workspace_config_init(turbo_coding_workspace_config_t *config);
+TURBO_CODING_TOOLS_API void turbo_coding_workspace_config_init(turbo_coding_workspace_config_t *config);
 
 /**
  * Register fs.read, fs.list, fs.search, fs.write, fs.edit, shell.exec atomically.
@@ -84,7 +84,7 @@ CXX_C_API void turbo_coding_workspace_config_init(turbo_coding_workspace_config_
  * registration removes only tools added by this call. Existing tools survive.
  * Example: init, set files.workspace_root, then add_workspace(registry, &config).
  */
-CXX_C_API turbo_tool_status_t turbo_coding_tools_add_workspace(
+TURBO_CODING_TOOLS_API turbo_tool_status_t turbo_coding_tools_add_workspace(
     turbo_tool_registry_t *registry, const turbo_coding_workspace_config_t *config);
 
 #ifdef __cplusplus

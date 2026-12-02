@@ -82,7 +82,7 @@ static void turbo_agent_session_capture_observer_event(turbo_agent_t *agent_unus
   turbo_runtime_json_destroy(observer_event);
 }
 
-CXX_C_API int
+TURBO_AGENT_API int
 turbo_agent_session_add_trace_json_value_sink(turbo_agent_session_t *session,
                                               const turbo_agent_trace_json_value_sink_t *sink) {
   turbo_agent_t *agent = turbo_agent_session_agent(session);
@@ -92,7 +92,7 @@ turbo_agent_session_add_trace_json_value_sink(turbo_agent_session_t *session,
   return turbo_agent_add_trace_json_value_sink(agent, sink);
 }
 
-CXX_C_API int turbo_agent_session_add_observer_json_value_sink(
+TURBO_AGENT_API int turbo_agent_session_add_observer_json_value_sink(
     turbo_agent_session_t *session, const turbo_agent_observer_json_value_sink_t *sink) {
   turbo_agent_t *agent = turbo_agent_session_agent(session);
   turbo_agent_session_observer_bridge_t *bridge;
@@ -117,7 +117,7 @@ CXX_C_API int turbo_agent_session_add_observer_json_value_sink(
   return 0;
 }
 
-CXX_C_API int turbo_agent_session_set_trace_history_enabled(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_set_trace_history_enabled(turbo_agent_session_t *session,
                                                             int enabled) {
   turbo_agent_t *agent = turbo_agent_session_agent(session);
   if (!agent) {

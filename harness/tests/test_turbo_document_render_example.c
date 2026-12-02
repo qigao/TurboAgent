@@ -4,7 +4,7 @@
 #include "turbo_agent_workspace.h"
 #include "../../agent/examples/document_render_tool.h"
 
-#include <cmeta_fs.h>
+#include <file/fs.h>
 #include <stdlib.h>
 
 static const document_render_source_t render_sources[] = {
@@ -41,7 +41,7 @@ static int render_no_transport(const char *request, char **response, void *user)
   return -1;
 }
 
-static turbo_agent_harness_t *render_harness(cmeta_threadpool_t *pool,
+static turbo_agent_harness_t *render_harness(threadpool_t *pool,
                                              turbo_tool_registry_t *registry) {
   turbo_agent_session_config_t session = {0};
   turbo_agent_app_config_t app = {0};
@@ -246,19 +246,19 @@ spec("document render Host example") {
         "Use Host-selected source IDs; reference identity is not factual verification.\n";
     char *root = tt_make_temp_dir("document_render_skill");
     char skills[SALTS_FS_MAX_PATH], folder[SALTS_FS_MAX_PATH], path[SALTS_FS_MAX_PATH];
-    cmeta_fs_buf_t buffer = cmeta_fs_buf_init((void *)skill, sizeof(skill) - 1);
+    fs_buf_t buffer = fs_buf_init((void *)skill, sizeof(skill) - 1);
     document_render_catalog_t catalog = {render_sources, 2};
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
     int granted;
     check_not_null(root);
     check_not_null(registry);
     check_equal(document_render_register(registry, &catalog), TURBO_TOOL_OK);
-    check_equal(cmeta_fs_path_join(skills, sizeof(skills), root, "skills"), 0);
-    check_equal(cmeta_fs_path_join(folder, sizeof(folder), skills, "document-report"), 0);
-    check_equal(cmeta_fs_path_join(path, sizeof(path), folder, "SKILL.md"), 0);
-    check_equal(cmeta_fs_mkdir(skills, 0700), 0);
-    check_equal(cmeta_fs_mkdir(folder, 0700), 0);
-    check_equal(cmeta_fs_write_file(path, &buffer), 0);
+    check_equal(fs_path_join(skills, sizeof(skills), root, "skills"), 0);
+    check_equal(fs_path_join(folder, sizeof(folder), skills, "document-report"), 0);
+    check_equal(fs_path_join(path, sizeof(path), folder, "SKILL.md"), 0);
+    check_equal(fs_mkdir(skills, 0700), 0);
+    check_equal(fs_mkdir(folder, 0700), 0);
+    check_equal(fs_write_file(path, &buffer), 0);
     for (granted = 0; granted <= 1; ++granted) {
       turbo_agent_policy_t policy = turbo_agent_policy_default();
       turbo_agent_workspace_config_t config;
@@ -289,8 +289,8 @@ spec("document render Host example") {
   it("checks authority before rendering and replay, with quiescent generation invalidation") {
     render_probe_t probe = {{render_sources, 2}, 0, 0};
     turbo_tool_definition_v6_t definition = document_render_definition(&probe.catalog);
-    cmeta_threadpool_config_t config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&config);
+    threadpool_config_t config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&config);
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
     turbo_agent_harness_t *harness;
     turbo_agent_t *agent;
@@ -332,14 +332,14 @@ spec("document render Host example") {
     check_equal(probe.calls, 2);
     turbo_agent_harness_release(harness);
     turbo_tool_registry_destroy(registry);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("withholds a malformed result instead of reporting a completed document") {
     render_probe_t probe = {{render_sources, 2}, 0, 1};
     turbo_tool_definition_v6_t definition = document_render_definition(&probe.catalog);
-    cmeta_threadpool_config_t config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&config);
+    threadpool_config_t config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&config);
     turbo_tool_registry_t *registry = turbo_tool_registry_create();
     turbo_agent_harness_t *harness;
     turbo_agent_t *agent;
@@ -360,6 +360,6 @@ spec("document render Host example") {
     check_equal(probe.calls, 1);
     turbo_agent_harness_release(harness);
     turbo_tool_registry_destroy(registry);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 }

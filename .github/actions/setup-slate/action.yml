@@ -1,0 +1,56 @@
+name: Restore Slate and locked TurboAgent SDKs
+description: Install the host tools and target dependencies
+inputs:
+  profile:
+    required: true
+    description: Target SDK release profile
+  triplet:
+    required: true
+    description: vcpkg-cache target triplet
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/checkout@v4
+      with:
+        repository: qigao/vcpkg-cache
+        ref: v0.1.9
+        path: build/ci-infrastructure/vcpkg-cache
+        persist-credentials: false
+    - if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        brew install llvm lld
+        echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+    - if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y clang llvm lld ninja-build pkg-config libpipewire-0.3-dev libx11-dev libxext-dev
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TRIPLET: ${{ inputs.triplet }}
+      run: python slates/ci_toolchain.py "$TRIPLET"
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PROFILE: ${{ inputs.profile }}
+      run: |
+        set -euo pipefail
+        host="$PROFILE"
+        if [[ "$PROFILE" == android-* ]]; then
+          host=linux-clang-x64
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          slate exec restore-sdk -- "$host"
+        fi
+        slate exec restore-sdk -- "$PROFILE"
+        python - "$PROFILE" "$host" <<'PY'
+        import os, sys
+        from pathlib import Path
+        with Path(os.environ["GITHUB_ENV"]).open("a", encoding="utf-8") as out:
+            for key, profile in zip(("TURBOAGENT_SDK_DIR", "TURBOAGENT_HOST_SDK_DIR"), sys.argv[1:]):
+                print(f"{key}={(Path.cwd() / 'build/sdks' / profile).as_posix()}", file=out)
+        PY

@@ -594,7 +594,7 @@ static turbo_tool_status_t turbo_agent_subagent_prepare_definition(
   return TURBO_TOOL_OK;
 }
 
-CXX_C_API turbo_tool_status_t turbo_agent_subagent_add_tool_runtime(
+TURBO_AGENT_API turbo_tool_status_t turbo_agent_subagent_add_tool_runtime(
     turbo_tool_runtime_t *runtime, const turbo_agent_subagent_tool_config_t *config) {
   turbo_tool_definition_t definition = {0};
   turbo_tool_status_t status;
@@ -611,7 +611,7 @@ CXX_C_API turbo_tool_status_t turbo_agent_subagent_add_tool_runtime(
   return status;
 }
 
-CXX_C_API turbo_tool_status_t turbo_agent_subagent_add_tool_registry(
+TURBO_AGENT_API turbo_tool_status_t turbo_agent_subagent_add_tool_registry(
     turbo_tool_registry_t *registry, const turbo_agent_subagent_tool_config_t *config) {
   turbo_tool_definition_t definition = {0};
   turbo_tool_status_t status;

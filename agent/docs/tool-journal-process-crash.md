@@ -98,8 +98,7 @@ identity hashing and product scheduling/ownership are unchanged. The auxiliary
 after the usual native configure/build are:
 
 ```sh
-ctest --preset ci-linux-release -R '^test_tool_journal_crash_' --output-on-failure
-ctest --preset ci-windows-release -R '^test_tool_journal_crash_' --output-on-failure
+slate test --preset tests --filter test_tool_journal_crash_
 ```
 
 Qualify only the exact commits/platforms where these CTests actually ran. A macOS or

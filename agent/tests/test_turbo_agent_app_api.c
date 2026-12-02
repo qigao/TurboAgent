@@ -18,7 +18,7 @@
 #include <json_parser.h>
 #include "turbo_runtime_json.h"
 
-#include <platform.h>
+#include <core/platform.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -551,7 +551,7 @@ static int app_parent_tool_transport(const char *request_json, char **out_respon
 static char *create_app_temp_root(void) {
   int needed;
   char *path;
-  unsigned long long tick = (unsigned long long)cmeta_hrtime();
+  unsigned long long tick = (unsigned long long)hrtime();
 
 #ifdef _WIN32
   char temp_dir[MAX_PATH];

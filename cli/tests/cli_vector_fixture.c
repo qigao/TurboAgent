@@ -1,7 +1,7 @@
 /* Formal subprocess fixture. The readiness byte is emitted only after the
  * actual CLI vector owner has opened the index and completed any import. */
 #include "turbo_cli_vector.h"
-#include <platform.h>
+#include <core/platform.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

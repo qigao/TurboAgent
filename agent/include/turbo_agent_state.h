@@ -18,33 +18,33 @@ typedef struct turbo_agent_s turbo_agent_t;
  * @brief Return the current supported state schema version.
  * @return State schema version number.
  */
-CXX_C_API size_t turbo_agent_state_schema_version(void);
+TURBO_AGENT_API size_t turbo_agent_state_schema_version(void);
 
 /**
  * @brief Create append-only agent state with `input` and `events` arrays.
  * @return JSON object owned by caller.
  */
-CXX_C_API json_value_t *turbo_agent_state_create(void);
+TURBO_AGENT_API json_value_t *turbo_agent_state_create(void);
 
 /**
  * @brief Create append-only agent state as a TurboParser JSON value tree.
  * @return State object owned by caller.
  */
-CXX_C_API json_value_t *turbo_agent_state_create_json_value(void);
+TURBO_AGENT_API json_value_t *turbo_agent_state_create_json_value(void);
 
 /**
  * @brief Return the schema version stored on a state object.
  * @param state Agent state.
  * @return Stored schema version, or zero when absent/invalid.
  */
-CXX_C_API size_t turbo_agent_state_version(const json_value_t *state);
+TURBO_AGENT_API size_t turbo_agent_state_version(const json_value_t *state);
 
 /**
  * @brief Return whether a state object uses a schema version supported by this build.
  * @param state Agent state.
  * @return 1 when supported, else 0.
  */
-CXX_C_API int turbo_agent_state_version_supported(const json_value_t *state);
+TURBO_AGENT_API int turbo_agent_state_version_supported(const json_value_t *state);
 
 /**
  * @brief Append a user message to the initial input array.
@@ -52,21 +52,21 @@ CXX_C_API int turbo_agent_state_version_supported(const json_value_t *state);
  * @param text User message text.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_add_user_message(json_value_t *state, const char *text);
+TURBO_AGENT_API int turbo_agent_state_add_user_message(json_value_t *state, const char *text);
 
 /**
  * @brief Return the main run event array from state.
  * @param state Agent state.
  * @return Borrowed JSON array or NULL when absent.
  */
-CXX_C_API const json_value_t *turbo_agent_state_events(const json_value_t *state);
+TURBO_AGENT_API const json_value_t *turbo_agent_state_events(const json_value_t *state);
 
 /**
  * @brief Return the number of recorded run events.
  * @param state Agent state.
  * @return Run event count.
  */
-CXX_C_API size_t turbo_agent_state_event_count(const json_value_t *state);
+TURBO_AGENT_API size_t turbo_agent_state_event_count(const json_value_t *state);
 
 /**
  * @brief Return one recorded run event by index.
@@ -74,7 +74,7 @@ CXX_C_API size_t turbo_agent_state_event_count(const json_value_t *state);
  * @param index Zero-based run event index.
  * @return Borrowed JSON object or NULL.
  */
-CXX_C_API const json_value_t *turbo_agent_state_event_at(const json_value_t *state,
+TURBO_AGENT_API const json_value_t *turbo_agent_state_event_at(const json_value_t *state,
                                                                 size_t index);
 
 /**
@@ -82,14 +82,14 @@ CXX_C_API const json_value_t *turbo_agent_state_event_at(const json_value_t *sta
  * @param state Agent state.
  * @return Borrowed JSON array or NULL when absent.
  */
-CXX_C_API const json_value_t *turbo_agent_state_trace_events(const json_value_t *state);
+TURBO_AGENT_API const json_value_t *turbo_agent_state_trace_events(const json_value_t *state);
 
 /**
  * @brief Return the number of captured trace events.
  * @param state Agent state.
  * @return Trace event count.
  */
-CXX_C_API size_t turbo_agent_state_trace_event_count(const json_value_t *state);
+TURBO_AGENT_API size_t turbo_agent_state_trace_event_count(const json_value_t *state);
 
 /**
  * @brief Return one captured trace event by index.
@@ -97,7 +97,7 @@ CXX_C_API size_t turbo_agent_state_trace_event_count(const json_value_t *state);
  * @param index Zero-based trace event index.
  * @return Borrowed JSON object or NULL.
  */
-CXX_C_API const json_value_t *turbo_agent_state_trace_event_at(const json_value_t *state,
+TURBO_AGENT_API const json_value_t *turbo_agent_state_trace_event_at(const json_value_t *state,
                                                                       size_t index);
 
 /**
@@ -105,7 +105,7 @@ CXX_C_API const json_value_t *turbo_agent_state_trace_event_at(const json_value_
  * @param state Agent state.
  * @return JsonValue-native array owned by caller, or NULL when absent.
  */
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_trace_events_json_value(const json_value_t *state);
 
 /**
@@ -114,7 +114,7 @@ turbo_agent_state_trace_events_json_value(const json_value_t *state);
  * @param event Canonical trace event.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_add_trace_event_json_value(
+TURBO_AGENT_API int turbo_agent_state_add_trace_event_json_value(
     json_value_t *state, const json_value_t *event);
 
 /**
@@ -122,7 +122,7 @@ CXX_C_API int turbo_agent_state_add_trace_event_json_value(
  * @param event Canonical trace event.
  * @param user_data Agent state as a TurboParser JSON-native object.
  */
-CXX_C_API void turbo_agent_state_capture_trace_event_json_value(
+TURBO_AGENT_API void turbo_agent_state_capture_trace_event_json_value(
     const json_value_t *event, void *user_data);
 
 /**
@@ -132,7 +132,7 @@ CXX_C_API void turbo_agent_state_capture_trace_event_json_value(
  * @param value_json Serialized JSON value.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_set_memory_json(json_value_t *state, const char *key,
+TURBO_AGENT_API int turbo_agent_state_set_memory_json(json_value_t *state, const char *key,
                                                        const char *value_json);
 
 /**
@@ -141,7 +141,7 @@ CXX_C_API int turbo_agent_state_set_memory_json(json_value_t *state, const char 
  * @param key Memory slot key.
  * @return Borrowed JSON value or NULL.
  */
-CXX_C_API const json_value_t *turbo_agent_state_memory_json(const json_value_t *state,
+TURBO_AGENT_API const json_value_t *turbo_agent_state_memory_json(const json_value_t *state,
                                                                    const char *key);
 
 /**
@@ -151,7 +151,7 @@ CXX_C_API const json_value_t *turbo_agent_state_memory_json(const json_value_t *
  * @param key Memory slot key.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_load_memory(turbo_agent_t *agent, json_value_t *state,
+TURBO_AGENT_API int turbo_agent_state_load_memory(turbo_agent_t *agent, json_value_t *state,
                                                    const char *key);
 
 /**
@@ -161,7 +161,7 @@ CXX_C_API int turbo_agent_state_load_memory(turbo_agent_t *agent, json_value_t *
  * @param key Memory slot key.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_save_memory(turbo_agent_t *agent, json_value_t *state,
+TURBO_AGENT_API int turbo_agent_state_save_memory(turbo_agent_t *agent, json_value_t *state,
                                                    const char *key);
 
 /**
@@ -177,7 +177,7 @@ CXX_C_API int turbo_agent_state_save_memory(turbo_agent_t *agent, json_value_t *
  * @param text Layer body text.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_add_memory_context_layer(json_value_t *state,
+TURBO_AGENT_API int turbo_agent_state_add_memory_context_layer(json_value_t *state,
                                                                 const char *scope,
                                                                 const char *path,
                                                                 const char *text);
@@ -187,21 +187,21 @@ CXX_C_API int turbo_agent_state_add_memory_context_layer(json_value_t *state,
  * @param state Agent state.
  * @return Borrowed JSON object or NULL.
  */
-CXX_C_API const json_value_t *turbo_agent_state_memory_context(const json_value_t *state);
+TURBO_AGENT_API const json_value_t *turbo_agent_state_memory_context(const json_value_t *state);
 
 /**
  * @brief Return the ordered instruction-memory layer array from state.
  * @param state Agent state.
  * @return Borrowed JSON array or NULL.
  */
-CXX_C_API const json_value_t *turbo_agent_state_memory_layers(const json_value_t *state);
+TURBO_AGENT_API const json_value_t *turbo_agent_state_memory_layers(const json_value_t *state);
 
 /**
  * @brief Return the number of instruction-memory layers.
  * @param state Agent state.
  * @return Layer count.
  */
-CXX_C_API size_t turbo_agent_state_memory_layer_count(const json_value_t *state);
+TURBO_AGENT_API size_t turbo_agent_state_memory_layer_count(const json_value_t *state);
 
 /**
  * @brief Return one instruction-memory layer by index.
@@ -209,7 +209,7 @@ CXX_C_API size_t turbo_agent_state_memory_layer_count(const json_value_t *state)
  * @param index Zero-based layer index.
  * @return Borrowed JSON object or NULL.
  */
-CXX_C_API const json_value_t *turbo_agent_state_memory_layer_at(const json_value_t *state,
+TURBO_AGENT_API const json_value_t *turbo_agent_state_memory_layer_at(const json_value_t *state,
                                                                        size_t index);
 
 /**
@@ -217,7 +217,7 @@ CXX_C_API const json_value_t *turbo_agent_state_memory_layer_at(const json_value
  * @param state Agent state.
  * @return Newly allocated text owned by caller, or NULL when no layers exist.
  */
-CXX_C_API char *turbo_agent_state_memory_context_text(const json_value_t *state);
+TURBO_AGENT_API char *turbo_agent_state_memory_context_text(const json_value_t *state);
 
 /**
  * @brief Parse planner JSON and store normalized plan state under `plan`.
@@ -225,7 +225,7 @@ CXX_C_API char *turbo_agent_state_memory_context_text(const json_value_t *state)
  * @param plan_json Planner output JSON. Accepts either `{"steps":[...]}` or raw `[...]`.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_set_plan_from_json(json_value_t *state,
+TURBO_AGENT_API int turbo_agent_state_set_plan_from_json(json_value_t *state,
                                                           const char *plan_json);
 
 /**
@@ -233,42 +233,42 @@ CXX_C_API int turbo_agent_state_set_plan_from_json(json_value_t *state,
  * @param state Agent state.
  * @return Plan object or NULL.
  */
-CXX_C_API const json_value_t *turbo_agent_state_plan(const json_value_t *state);
+TURBO_AGENT_API const json_value_t *turbo_agent_state_plan(const json_value_t *state);
 
 /**
  * @brief Get the number of normalized plan steps.
  * @param state Agent state.
  * @return Step count.
  */
-CXX_C_API size_t turbo_agent_state_plan_step_count(const json_value_t *state);
+TURBO_AGENT_API size_t turbo_agent_state_plan_step_count(const json_value_t *state);
 
 /**
  * @brief Get the current plan step index.
  * @param state Agent state.
  * @return Current zero-based step index.
  */
-CXX_C_API size_t turbo_agent_state_plan_step_index(const json_value_t *state);
+TURBO_AGENT_API size_t turbo_agent_state_plan_step_index(const json_value_t *state);
 
 /**
  * @brief Get the current plan step text.
  * @param state Agent state.
  * @return Text owned by state, or NULL when plan is complete.
  */
-CXX_C_API const char *turbo_agent_state_current_plan_step_text(const json_value_t *state);
+TURBO_AGENT_API const char *turbo_agent_state_current_plan_step_text(const json_value_t *state);
 
 /**
  * @brief Advance the current plan step index by one.
  * @param state Agent state.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_advance_plan(json_value_t *state);
+TURBO_AGENT_API int turbo_agent_state_advance_plan(json_value_t *state);
 
 /**
  * @brief Return whether the current plan is complete.
  * @param state Agent state.
  * @return 1 when complete, else 0.
  */
-CXX_C_API int turbo_agent_state_plan_complete(const json_value_t *state);
+TURBO_AGENT_API int turbo_agent_state_plan_complete(const json_value_t *state);
 
 /**
  * @brief Mark the current run for replanning with an optional reason.
@@ -276,7 +276,7 @@ CXX_C_API int turbo_agent_state_plan_complete(const json_value_t *state);
  * @param reason Optional failure/replan reason string.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_request_replan(json_value_t *state, const char *reason);
+TURBO_AGENT_API int turbo_agent_state_request_replan(json_value_t *state, const char *reason);
 
 /**
  * @brief Set the maximum number of replans allowed for this run.
@@ -284,7 +284,7 @@ CXX_C_API int turbo_agent_state_request_replan(json_value_t *state, const char *
  * @param max_replans Zero means unlimited.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_set_replan_limit(json_value_t *state,
+TURBO_AGENT_API int turbo_agent_state_set_replan_limit(json_value_t *state,
                                                         size_t max_replans);
 
 /**
@@ -292,28 +292,28 @@ CXX_C_API int turbo_agent_state_set_replan_limit(json_value_t *state,
  * @param state Agent state.
  * @return 1 when replanning is requested, else 0.
  */
-CXX_C_API int turbo_agent_state_replan_requested(const json_value_t *state);
+TURBO_AGENT_API int turbo_agent_state_replan_requested(const json_value_t *state);
 
 /**
  * @brief Return how many replans have already been requested.
  * @param state Agent state.
  * @return Replan count.
  */
-CXX_C_API size_t turbo_agent_state_replan_count(const json_value_t *state);
+TURBO_AGENT_API size_t turbo_agent_state_replan_count(const json_value_t *state);
 
 /**
  * @brief Return the configured maximum replan count.
  * @param state Agent state.
  * @return Max replans, or zero when unlimited.
  */
-CXX_C_API size_t turbo_agent_state_replan_limit(const json_value_t *state);
+TURBO_AGENT_API size_t turbo_agent_state_replan_limit(const json_value_t *state);
 
 /**
  * @brief Return the current replan reason text.
  * @param state Agent state.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_replan_reason(const json_value_t *state);
+TURBO_AGENT_API const char *turbo_agent_state_replan_reason(const json_value_t *state);
 
 /**
  * @brief Set the current guardrail rejection record.
@@ -322,7 +322,7 @@ CXX_C_API const char *turbo_agent_state_replan_reason(const json_value_t *state)
  * @param reason Human-readable rejection reason.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_set_guardrail_rejection(json_value_t *state,
+TURBO_AGENT_API int turbo_agent_state_set_guardrail_rejection(json_value_t *state,
                                                                const char *phase,
                                                                const char *reason);
 
@@ -331,14 +331,14 @@ CXX_C_API int turbo_agent_state_set_guardrail_rejection(json_value_t *state,
  * @param state Agent state.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_guardrail_rejection_phase(const json_value_t *state);
+TURBO_AGENT_API const char *turbo_agent_state_guardrail_rejection_phase(const json_value_t *state);
 
 /**
  * @brief Return the latest guardrail rejection reason.
  * @param state Agent state.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_guardrail_rejection_reason(const json_value_t *state);
+TURBO_AGENT_API const char *turbo_agent_state_guardrail_rejection_reason(const json_value_t *state);
 
 /**
  * @brief Set the current failure record.
@@ -347,7 +347,7 @@ CXX_C_API const char *turbo_agent_state_guardrail_rejection_reason(const json_va
  * @param reason Human-readable failure reason.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_set_failure(json_value_t *state, const char *kind,
+TURBO_AGENT_API int turbo_agent_state_set_failure(json_value_t *state, const char *kind,
                                                    const char *reason);
 
 /**
@@ -355,14 +355,14 @@ CXX_C_API int turbo_agent_state_set_failure(json_value_t *state, const char *kin
  * @param state Agent state.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_failure_kind(const json_value_t *state);
+TURBO_AGENT_API const char *turbo_agent_state_failure_kind(const json_value_t *state);
 
 /**
  * @brief Return the current failure reason.
  * @param state Agent state.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_failure_reason(const json_value_t *state);
+TURBO_AGENT_API const char *turbo_agent_state_failure_reason(const json_value_t *state);
 
 /**
  * @brief Build a read-only control snapshot for the current runtime state.
@@ -374,14 +374,14 @@ CXX_C_API const char *turbo_agent_state_failure_reason(const json_value_t *state
  * @param state Agent state.
  * @return JSON object owned by caller, or NULL on allocation failure.
  */
-CXX_C_API json_value_t *turbo_agent_state_control_snapshot(const json_value_t *state);
+TURBO_AGENT_API json_value_t *turbo_agent_state_control_snapshot(const json_value_t *state);
 
 /**
  * @brief Build a control snapshot from a TurboParser JSON state boundary.
  * @param state Agent state as a TurboParser JSON object.
  * @return TurboParser JSON snapshot owned by caller, or NULL on failure.
  */
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_control_snapshot_json_value(const json_value_t *state);
 
 /**
@@ -395,14 +395,14 @@ turbo_agent_state_control_snapshot_json_value(const json_value_t *state);
  * @param state Agent state.
  * @return JSON object owned by caller, or NULL on allocation failure.
  */
-CXX_C_API json_value_t *turbo_agent_state_workflow_snapshot(const json_value_t *state);
+TURBO_AGENT_API json_value_t *turbo_agent_state_workflow_snapshot(const json_value_t *state);
 
 /**
  * @brief Build a workflow snapshot from a TurboParser JSON state boundary.
  * @param state Agent state as a TurboParser JSON object.
  * @return TurboParser JSON snapshot owned by caller, or NULL on failure.
  */
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_workflow_snapshot_json_value(const json_value_t *state);
 
 /**
@@ -411,7 +411,7 @@ turbo_agent_state_workflow_snapshot_json_value(const json_value_t *state);
  * @param text Final answer text.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_set_final_answer(json_value_t *state, const char *text);
+TURBO_AGENT_API int turbo_agent_state_set_final_answer(json_value_t *state, const char *text);
 
 /**
  * @brief Request human review with an optional note.
@@ -419,7 +419,7 @@ CXX_C_API int turbo_agent_state_set_final_answer(json_value_t *state, const char
  * @param note Optional review note.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_request_review(json_value_t *state, const char *note);
+TURBO_AGENT_API int turbo_agent_state_request_review(json_value_t *state, const char *note);
 
 /**
  * @brief Mark the current review gate as approved or rejected.
@@ -427,28 +427,28 @@ CXX_C_API int turbo_agent_state_request_review(json_value_t *state, const char *
  * @param approved Non-zero to approve, zero to reject.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_set_review_approved(json_value_t *state, int approved);
+TURBO_AGENT_API int turbo_agent_state_set_review_approved(json_value_t *state, int approved);
 
 /**
  * @brief Clear the current review gate without approving it.
  * @param state Agent state.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_clear_review(json_value_t *state);
+TURBO_AGENT_API int turbo_agent_state_clear_review(json_value_t *state);
 
 /**
  * @brief Return whether a review gate is currently required.
  * @param state Agent state.
  * @return 1 when review is required, else 0.
  */
-CXX_C_API int turbo_agent_state_review_required(const json_value_t *state);
+TURBO_AGENT_API int turbo_agent_state_review_required(const json_value_t *state);
 
 /**
  * @brief Return whether the current review gate is approved.
  * @param state Agent state.
  * @return 1 when approved, else 0.
  */
-CXX_C_API int turbo_agent_state_review_approved(const json_value_t *state);
+TURBO_AGENT_API int turbo_agent_state_review_approved(const json_value_t *state);
 
 /**
  * @brief Return the current review note text.
@@ -456,7 +456,7 @@ CXX_C_API int turbo_agent_state_review_approved(const json_value_t *state);
  * @return Pointer owned by state, or NULL for an absent/non-string note or an
  * imported JSON note containing an embedded NUL. No truncated prefix is returned.
  */
-CXX_C_API const char *turbo_agent_state_review_note(const json_value_t *state);
+TURBO_AGENT_API const char *turbo_agent_state_review_note(const json_value_t *state);
 
 /**
  * @brief Set the currently active supervisor agent name.
@@ -464,7 +464,7 @@ CXX_C_API const char *turbo_agent_state_review_note(const json_value_t *state);
  * @param active_agent Agent node/name that currently owns execution.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_set_active_agent(json_value_t *state,
+TURBO_AGENT_API int turbo_agent_state_set_active_agent(json_value_t *state,
                                                  const char *active_agent);
 
 /**
@@ -474,7 +474,7 @@ CXX_C_API int turbo_agent_state_set_active_agent(json_value_t *state,
  * @param reason Optional handoff reason.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_request_handoff(json_value_t *state,
+TURBO_AGENT_API int turbo_agent_state_request_handoff(json_value_t *state,
                                                 const char *target_agent,
                                                 const char *reason);
 
@@ -483,7 +483,7 @@ CXX_C_API int turbo_agent_state_request_handoff(json_value_t *state,
  * @param state Agent state.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_commit_handoff(json_value_t *state);
+TURBO_AGENT_API int turbo_agent_state_commit_handoff(json_value_t *state);
 
 /**
  * @brief Append one supervisor inbox message.
@@ -492,7 +492,7 @@ CXX_C_API int turbo_agent_state_commit_handoff(json_value_t *state);
  * @param text Inbox body text.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_state_append_supervisor_inbox_message(
+TURBO_AGENT_API int turbo_agent_state_append_supervisor_inbox_message(
     json_value_t *state, const char *source_agent, const char *text);
 
 /**
@@ -500,14 +500,14 @@ CXX_C_API int turbo_agent_state_append_supervisor_inbox_message(
  * @param state Agent state.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_active_agent(const json_value_t *state);
+TURBO_AGENT_API const char *turbo_agent_state_active_agent(const json_value_t *state);
 
 /**
  * @brief Return the staged handoff target agent, if any.
  * @param state Agent state.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_handoff_target_agent(
+TURBO_AGENT_API const char *turbo_agent_state_handoff_target_agent(
     const json_value_t *state);
 
 /**
@@ -515,14 +515,14 @@ CXX_C_API const char *turbo_agent_state_handoff_target_agent(
  * @param state Agent state.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_handoff_reason(const json_value_t *state);
+TURBO_AGENT_API const char *turbo_agent_state_handoff_reason(const json_value_t *state);
 
 /**
  * @brief Return the current supervisor inbox array.
  * @param state Agent state.
  * @return Borrowed JSON array or NULL.
  */
-CXX_C_API const json_value_t *turbo_agent_state_supervisor_inbox(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_supervisor_inbox(
     const json_value_t *state);
 
 /**
@@ -530,7 +530,7 @@ CXX_C_API const json_value_t *turbo_agent_state_supervisor_inbox(
  * @param state Agent state.
  * @return Inbox message count.
  */
-CXX_C_API size_t turbo_agent_state_supervisor_inbox_count(
+TURBO_AGENT_API size_t turbo_agent_state_supervisor_inbox_count(
     const json_value_t *state);
 
 /**
@@ -539,7 +539,7 @@ CXX_C_API size_t turbo_agent_state_supervisor_inbox_count(
  * @param index Zero-based inbox index.
  * @return Borrowed JSON object or NULL.
  */
-CXX_C_API const json_value_t *turbo_agent_state_supervisor_inbox_at(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_supervisor_inbox_at(
     const json_value_t *state, size_t index);
 
 /**
@@ -547,7 +547,7 @@ CXX_C_API const json_value_t *turbo_agent_state_supervisor_inbox_at(
  * @param state Agent state.
  * @return Borrowed JSON array or NULL.
  */
-CXX_C_API const json_value_t *turbo_agent_state_supervisor_handoff_history(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_supervisor_handoff_history(
     const json_value_t *state);
 
 /**
@@ -555,7 +555,7 @@ CXX_C_API const json_value_t *turbo_agent_state_supervisor_handoff_history(
  * @param state Agent state.
  * @return Borrowed event object or NULL.
  */
-CXX_C_API const json_value_t *turbo_agent_state_latest_handoff_event(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_latest_handoff_event(
     const json_value_t *state);
 
 /**
@@ -563,21 +563,21 @@ CXX_C_API const json_value_t *turbo_agent_state_latest_handoff_event(
  * @param event Handoff event object.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_handoff_event_phase(const json_value_t *event);
+TURBO_AGENT_API const char *turbo_agent_state_handoff_event_phase(const json_value_t *event);
 
 /**
  * @brief Return the source agent recorded on one `handoff` event.
  * @param event Handoff event object.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_handoff_event_from_agent(const json_value_t *event);
+TURBO_AGENT_API const char *turbo_agent_state_handoff_event_from_agent(const json_value_t *event);
 
 /**
  * @brief Return the target agent recorded on one `handoff` event.
  * @param event Handoff event object.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_handoff_event_target_agent(
+TURBO_AGENT_API const char *turbo_agent_state_handoff_event_target_agent(
     const json_value_t *event);
 
 /**
@@ -585,14 +585,14 @@ CXX_C_API const char *turbo_agent_state_handoff_event_target_agent(
  * @param event Handoff event object.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_handoff_event_reason(const json_value_t *event);
+TURBO_AGENT_API const char *turbo_agent_state_handoff_event_reason(const json_value_t *event);
 
 /**
  * @brief Return the active agent recorded on one `handoff` event.
  * @param event Handoff event object.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_handoff_event_active_agent(
+TURBO_AGENT_API const char *turbo_agent_state_handoff_event_active_agent(
     const json_value_t *event);
 
 /**
@@ -600,14 +600,14 @@ CXX_C_API const char *turbo_agent_state_handoff_event_active_agent(
  * @param state Agent state.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_last_output_text(const json_value_t *state);
+TURBO_AGENT_API const char *turbo_agent_state_last_output_text(const json_value_t *state);
 
 /**
  * @brief Return the latest executor-model text for the current or most recent step.
  * @param state Agent state.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *
+TURBO_AGENT_API const char *
 turbo_agent_state_latest_executor_output_text(const json_value_t *state);
 
 /**
@@ -615,7 +615,7 @@ turbo_agent_state_latest_executor_output_text(const json_value_t *state);
  * @param state Agent state.
  * @return Borrowed JSON array or NULL.
  */
-CXX_C_API const json_value_t *
+TURBO_AGENT_API const json_value_t *
 turbo_agent_state_planner_event_versions(const json_value_t *state);
 
 /**
@@ -623,7 +623,7 @@ turbo_agent_state_planner_event_versions(const json_value_t *state);
  * @param state Agent state.
  * @return Planner event history count.
  */
-CXX_C_API size_t turbo_agent_state_planner_event_version_count(const json_value_t *state);
+TURBO_AGENT_API size_t turbo_agent_state_planner_event_version_count(const json_value_t *state);
 
 /**
  * @brief Return one planner event history version by index.
@@ -631,7 +631,7 @@ CXX_C_API size_t turbo_agent_state_planner_event_version_count(const json_value_
  * @param index Zero-based version index.
  * @return Borrowed JSON array or NULL.
  */
-CXX_C_API const json_value_t *
+TURBO_AGENT_API const json_value_t *
 turbo_agent_state_planner_event_version_at(const json_value_t *state, size_t index);
 
 /**
@@ -640,7 +640,7 @@ turbo_agent_state_planner_event_version_at(const json_value_t *state, size_t ind
  * @param index Zero-based version index.
  * @return JsonValue-native array owned by caller, or NULL when absent.
  */
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_planner_event_version_json_value(const json_value_t *state,
                                                     size_t index);
 
@@ -649,7 +649,7 @@ turbo_agent_state_planner_event_version_json_value(const json_value_t *state,
  * @param state Agent state or workflow snapshot as a TurboParser JSON-native object.
  * @return JsonValue-native array owned by caller, or NULL when absent.
  */
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_latest_planner_event_version_json_value(
     const json_value_t *state);
 
@@ -658,7 +658,7 @@ turbo_agent_state_latest_planner_event_version_json_value(
  * @param state Agent state.
  * @return Borrowed JSON array or NULL.
  */
-CXX_C_API const json_value_t *
+TURBO_AGENT_API const json_value_t *
 turbo_agent_state_executor_event_versions(const json_value_t *state);
 
 /**
@@ -666,7 +666,7 @@ turbo_agent_state_executor_event_versions(const json_value_t *state);
  * @param state Agent state.
  * @return Executor event history count.
  */
-CXX_C_API size_t turbo_agent_state_executor_event_version_count(const json_value_t *state);
+TURBO_AGENT_API size_t turbo_agent_state_executor_event_version_count(const json_value_t *state);
 
 /**
  * @brief Return one executor event history version by index.
@@ -674,7 +674,7 @@ CXX_C_API size_t turbo_agent_state_executor_event_version_count(const json_value
  * @param index Zero-based version index.
  * @return Borrowed JSON array or NULL.
  */
-CXX_C_API const json_value_t *
+TURBO_AGENT_API const json_value_t *
 turbo_agent_state_executor_event_version_at(const json_value_t *state, size_t index);
 
 /**
@@ -683,7 +683,7 @@ turbo_agent_state_executor_event_version_at(const json_value_t *state, size_t in
  * @param index Zero-based version index.
  * @return JsonValue-native array owned by caller, or NULL when absent.
  */
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_executor_event_version_json_value(const json_value_t *state,
                                                      size_t index);
 
@@ -692,7 +692,7 @@ turbo_agent_state_executor_event_version_json_value(const json_value_t *state,
  * @param state Agent state or workflow snapshot as a TurboParser JSON-native object.
  * @return JsonValue-native array owned by caller, or NULL when absent.
  */
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_latest_executor_event_version_json_value(
     const json_value_t *state);
 
@@ -701,14 +701,14 @@ turbo_agent_state_latest_executor_event_version_json_value(
  * @param state Agent state.
  * @return Borrowed JSON array or NULL.
  */
-CXX_C_API const json_value_t *turbo_agent_state_completed_steps(const json_value_t *state);
+TURBO_AGENT_API const json_value_t *turbo_agent_state_completed_steps(const json_value_t *state);
 
 /**
  * @brief Return the completed plan-step summary array as a TurboParser JSON-native clone.
  * @param state Agent state or workflow snapshot as a TurboParser JSON-native object.
  * @return JsonValue-native array owned by caller, or NULL when absent.
  */
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_completed_steps_json_value(const json_value_t *state);
 
 /**
@@ -716,7 +716,7 @@ turbo_agent_state_completed_steps_json_value(const json_value_t *state);
  * @param state Agent state.
  * @return Completed step count.
  */
-CXX_C_API size_t turbo_agent_state_completed_step_count(const json_value_t *state);
+TURBO_AGENT_API size_t turbo_agent_state_completed_step_count(const json_value_t *state);
 
 /**
  * @brief Return one completed plan-step summary by index.
@@ -724,7 +724,7 @@ CXX_C_API size_t turbo_agent_state_completed_step_count(const json_value_t *stat
  * @param index Zero-based completed-step index.
  * @return Borrowed JSON object or NULL.
  */
-CXX_C_API const json_value_t *turbo_agent_state_completed_step_at(const json_value_t *state,
+TURBO_AGENT_API const json_value_t *turbo_agent_state_completed_step_at(const json_value_t *state,
                                                                          size_t index);
 
 /**
@@ -733,7 +733,7 @@ CXX_C_API const json_value_t *turbo_agent_state_completed_step_at(const json_val
  * @param index Zero-based completed-step index.
  * @return JsonValue-native object owned by caller, or NULL when absent.
  */
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_completed_step_json_value(const json_value_t *state,
                                              size_t index);
 
@@ -742,7 +742,7 @@ turbo_agent_state_completed_step_json_value(const json_value_t *state,
  * @param state Agent state or workflow snapshot as a TurboParser JSON-native object.
  * @return JsonValue-native object owned by caller, or NULL when absent.
  */
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_agent_state_latest_completed_step_json_value(const json_value_t *state);
 
 /**
@@ -752,7 +752,7 @@ turbo_agent_state_latest_completed_step_json_value(const json_value_t *state);
  * @param detail User-facing error detail.
  * @return 0 on success, non-zero on error.
  */
-CXX_C_API int turbo_agent_state_set_model_error(json_value_t *state, const char *phase,
+TURBO_AGENT_API int turbo_agent_state_set_model_error(json_value_t *state, const char *phase,
                                                        const char *detail);
 
 /**
@@ -760,21 +760,21 @@ CXX_C_API int turbo_agent_state_set_model_error(json_value_t *state, const char 
  * @param state Agent state.
  * @return Pointer owned by state, or NULL when no model error is stored.
  */
-CXX_C_API const char *turbo_agent_state_model_error_phase(const json_value_t *state);
+TURBO_AGENT_API const char *turbo_agent_state_model_error_phase(const json_value_t *state);
 
 /**
  * @brief Return the latest model-call failure detail.
  * @param state Agent state.
  * @return Pointer owned by state, or NULL when no model error is stored.
  */
-CXX_C_API const char *turbo_agent_state_model_error_detail(const json_value_t *state);
+TURBO_AGENT_API const char *turbo_agent_state_model_error_detail(const json_value_t *state);
 
 /**
  * @brief Return the latest `tool_results` event from main state events or executor history.
  * @param state Agent state.
  * @return Borrowed event object or NULL.
  */
-CXX_C_API const json_value_t *
+TURBO_AGENT_API const json_value_t *
 turbo_agent_state_latest_tool_results_event(const json_value_t *state);
 
 /**
@@ -782,7 +782,7 @@ turbo_agent_state_latest_tool_results_event(const json_value_t *state);
  * @param event Tool-results event.
  * @return Borrowed array or NULL.
  */
-CXX_C_API const json_value_t *turbo_agent_state_tool_results_outputs(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_tool_results_outputs(
     const json_value_t *event);
 
 /**
@@ -797,7 +797,7 @@ CXX_C_API const json_value_t *turbo_agent_state_tool_results_outputs(
  * @param output Serialized tool output payload.
  * @return JSON object owned by caller, or NULL on allocation failure.
  */
-CXX_C_API json_value_t *turbo_agent_tool_result_output_item_create(const char *call_id,
+TURBO_AGENT_API json_value_t *turbo_agent_tool_result_output_item_create(const char *call_id,
                                                                    const char *output);
 
 /**
@@ -805,7 +805,7 @@ CXX_C_API json_value_t *turbo_agent_tool_result_output_item_create(const char *c
  * @param output_item One entry from `tool_results.outputs`.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_tool_result_child_thread_id(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_child_thread_id(
     const json_value_t *output_item);
 
 /**
@@ -813,7 +813,7 @@ CXX_C_API const char *turbo_agent_state_tool_result_child_thread_id(
  * @param output_item One entry from `tool_results.outputs`.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_tool_result_child_run_id(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_child_run_id(
     const json_value_t *output_item);
 
 /**
@@ -821,7 +821,7 @@ CXX_C_API const char *turbo_agent_state_tool_result_child_run_id(
  * @param output_item One entry from `tool_results.outputs`.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_tool_result_child_checkpoint_id(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_child_checkpoint_id(
     const json_value_t *output_item);
 
 /**
@@ -829,7 +829,7 @@ CXX_C_API const char *turbo_agent_state_tool_result_child_checkpoint_id(
  * @param output_item One entry from `tool_results.outputs`.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_tool_result_child_status(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_child_status(
     const json_value_t *output_item);
 
 /**
@@ -837,7 +837,7 @@ CXX_C_API const char *turbo_agent_state_tool_result_child_status(
  * @param output_item One entry from `tool_results.outputs`.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_tool_result_parent_agent_run_id(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_parent_agent_run_id(
     const json_value_t *output_item);
 
 /**
@@ -845,7 +845,7 @@ CXX_C_API const char *turbo_agent_state_tool_result_parent_agent_run_id(
  * @param output_item One entry from `tool_results.outputs`.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_tool_result_parent_tool_call_id(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_parent_tool_call_id(
     const json_value_t *output_item);
 
 /**
@@ -853,7 +853,7 @@ CXX_C_API const char *turbo_agent_state_tool_result_parent_tool_call_id(
  * @param output_item One entry from `tool_results.outputs`.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_tool_result_parent_tool_name(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_parent_tool_name(
     const json_value_t *output_item);
 
 /**
@@ -861,7 +861,7 @@ CXX_C_API const char *turbo_agent_state_tool_result_parent_tool_name(
  * @param output_item One entry from `tool_results.outputs`.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_tool_result_parent_graph_run_id(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_parent_graph_run_id(
     const json_value_t *output_item);
 
 /**
@@ -869,7 +869,7 @@ CXX_C_API const char *turbo_agent_state_tool_result_parent_graph_run_id(
  * @param output_item One entry from `tool_results.outputs`.
  * @return Pointer owned by state, or NULL.
  */
-CXX_C_API const char *turbo_agent_state_tool_result_call_frame_id(
+TURBO_AGENT_API const char *turbo_agent_state_tool_result_call_frame_id(
     const json_value_t *output_item);
 
 /**
@@ -877,7 +877,7 @@ CXX_C_API const char *turbo_agent_state_tool_result_call_frame_id(
  * @param state Agent state.
  * @return 1 when a latest-step tool result has `ok=false`, else 0.
  */
-CXX_C_API int
+TURBO_AGENT_API int
 turbo_agent_state_executor_tool_results_failed(const json_value_t *state);
 
 /**
@@ -885,7 +885,7 @@ turbo_agent_state_executor_tool_results_failed(const json_value_t *state);
  * @param state Agent state.
  * @return Newly allocated string owned by caller, or a generic fallback when no detail exists.
  */
-CXX_C_API char *turbo_agent_executor_failure_reason(const json_value_t *state);
+TURBO_AGENT_API char *turbo_agent_executor_failure_reason(const json_value_t *state);
 
 /**
  * @brief Return a user-facing final answer text when one is available.
@@ -896,7 +896,7 @@ CXX_C_API char *turbo_agent_executor_failure_reason(const json_value_t *state);
  * @param state Agent state.
  * @return Pointer owned by state, or NULL when no user-facing final answer exists.
  */
-CXX_C_API const char *turbo_agent_state_final_answer_text(const json_value_t *state);
+TURBO_AGENT_API const char *turbo_agent_state_final_answer_text(const json_value_t *state);
 
 /**
  * @brief Parse the latest user-facing output text as JSON.
@@ -908,7 +908,7 @@ CXX_C_API const char *turbo_agent_state_final_answer_text(const json_value_t *st
  * @param out_json Parsed JSON tree owned by caller on success.
  * @return 0 on success, non-zero when no valid JSON output is available.
  */
-CXX_C_API int turbo_agent_state_parse_final_output_json(const json_value_t *state,
+TURBO_AGENT_API int turbo_agent_state_parse_final_output_json(const json_value_t *state,
                                                                json_value_t **out_json);
 
 /**
@@ -916,7 +916,7 @@ CXX_C_API int turbo_agent_state_parse_final_output_json(const json_value_t *stat
  * @param state Agent state.
  * @return Tool call count.
  */
-CXX_C_API size_t
+TURBO_AGENT_API size_t
 turbo_agent_state_pending_tool_calls(const json_value_t *state);
 
 #ifdef __cplusplus

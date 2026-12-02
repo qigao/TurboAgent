@@ -8,8 +8,8 @@
 
 #include "../src/turbo_agent_tool_executor_internal.h"
 
-#include <salts/thread.h>
-#include <salts/clock.h>
+#include <threads/threads.h>
+#include <core/clock.h>
 
 #include <stdio.h>
 #include <stdatomic.h>
@@ -17,7 +17,7 @@
 #include <string.h>
 
 typedef struct tool_executor_probe_s {
-  cmeta_mutex_t mutex;
+  sync_mutex_t mutex;
   int calls;
   int active;
   int max_active;
@@ -103,7 +103,7 @@ static int tool_executor_queue_handler(const char *arguments_json,
   if (call_index == 0) {
     atomic_store_explicit(&probe->entered, 1, memory_order_release);
     while (!atomic_load_explicit(&probe->release, memory_order_acquire))
-      cmeta_thread_yield();
+      sync_thread_yield();
   }
   *out_output = tool_executor_strdup(arguments_json);
   return *out_output ? 0 : -1;
@@ -131,10 +131,10 @@ static void tool_executor_queue_execute(void *user_data) {
 
 static int tool_executor_wait_atomic(atomic_int *value, int expected,
                                      uint64_t timeout_ms) {
-  uint64_t deadline = cmeta_monotonic_ms() + timeout_ms;
+  uint64_t deadline = monotonic_ms() + timeout_ms;
   while (atomic_load_explicit(value, memory_order_acquire) != expected) {
-    if (cmeta_monotonic_ms() >= deadline) return 0;
-    cmeta_sleep_ms(1);
+    if (monotonic_ms() >= deadline) return 0;
+    sleep_ms(1);
   }
   return 1;
 }
@@ -142,16 +142,16 @@ static int tool_executor_wait_atomic(atomic_int *value, int expected,
 static int tool_executor_probe_handler(const char *arguments_json, char **out_output,
                                        void *user_data) {
   tool_executor_probe_t *probe = (tool_executor_probe_t *)user_data;
-  cmeta_mutex_lock(&probe->mutex);
+  sync_mutex_lock(&probe->mutex);
   ++probe->calls;
   ++probe->active;
   if (probe->active > probe->max_active) probe->max_active = probe->active;
-  cmeta_mutex_unlock(&probe->mutex);
-  cmeta_sleep_ms(20);
+  sync_mutex_unlock(&probe->mutex);
+  sleep_ms(20);
   *out_output = tool_executor_strdup(arguments_json);
-  cmeta_mutex_lock(&probe->mutex);
+  sync_mutex_lock(&probe->mutex);
   --probe->active;
-  cmeta_mutex_unlock(&probe->mutex);
+  sync_mutex_unlock(&probe->mutex);
   return *out_output ? 0 : -1;
 }
 
@@ -303,7 +303,7 @@ spec("turbo agent tool executor") {
     json_value_t *state;
     turbo_graph_exec_ctx_t ctx = {0};
 
-    cmeta_mutex_init(&probe.mutex);
+    sync_mutex_init(&probe.mutex);
     check_not_null(registry);
     check_equal(turbo_tool_registry_add(registry, &definition), TURBO_TOOL_OK);
     config.model = "gpt-5.4";
@@ -338,7 +338,7 @@ spec("turbo agent tool executor") {
     turbo_runtime_json_destroy(state);
     turbo_agent_destroy(agent);
     turbo_tool_registry_destroy(registry);
-    cmeta_mutex_destroy(&probe.mutex);
+    sync_mutex_destroy(&probe.mutex);
   }
 
 
@@ -355,7 +355,7 @@ spec("turbo agent tool executor") {
     json_value_t *state;
     turbo_graph_exec_ctx_t ctx = {0};
 
-    cmeta_mutex_init(&probe.mutex);
+    sync_mutex_init(&probe.mutex);
     check_not_null(registry);
     check_equal(turbo_tool_registry_add(registry, &definition), TURBO_TOOL_OK);
     agent = tool_executor_agent(registry);
@@ -370,7 +370,7 @@ spec("turbo agent tool executor") {
     turbo_runtime_json_destroy(state);
     turbo_agent_destroy(agent);
     turbo_tool_registry_destroy(registry);
-    cmeta_mutex_destroy(&probe.mutex);
+    sync_mutex_destroy(&probe.mutex);
   }
 
   it("should overlap parallel-safe callbacks and commit outputs in call order") {
@@ -393,7 +393,7 @@ spec("turbo agent tool executor") {
     const json_value_t *outputs;
     turbo_graph_exec_ctx_t ctx = {0};
 
-    cmeta_mutex_init(&probe.mutex);
+    sync_mutex_init(&probe.mutex);
     check_not_null(registry);
     check_equal(turbo_tool_registry_add_v2(registry, &definition), TURBO_TOOL_OK);
     agent = tool_executor_agent(registry);
@@ -419,7 +419,7 @@ spec("turbo agent tool executor") {
     turbo_runtime_json_destroy(state);
     turbo_agent_destroy(agent);
     turbo_tool_registry_destroy(registry);
-    cmeta_mutex_destroy(&probe.mutex);
+    sync_mutex_destroy(&probe.mutex);
   }
 
   it("should enforce output bounds without committing oversized output") {
@@ -439,7 +439,7 @@ spec("turbo agent tool executor") {
     const char *output;
     turbo_graph_exec_ctx_t ctx = {0};
 
-    cmeta_mutex_init(&probe.mutex);
+    sync_mutex_init(&probe.mutex);
     check_equal(turbo_tool_registry_add(registry, &definition), TURBO_TOOL_OK);
     agent = tool_executor_agent(registry);
     check_not_null(agent);
@@ -459,7 +459,7 @@ spec("turbo agent tool executor") {
     turbo_runtime_json_destroy(state);
     turbo_agent_destroy(agent);
     turbo_tool_registry_destroy(registry);
-    cmeta_mutex_destroy(&probe.mutex);
+    sync_mutex_destroy(&probe.mutex);
   }
 
   it("should reject denied capabilities before the first tool side effect") {
@@ -485,7 +485,7 @@ spec("turbo agent tool executor") {
     const char *output;
     turbo_graph_exec_ctx_t ctx = {0};
 
-    cmeta_mutex_init(&probe.mutex);
+    sync_mutex_init(&probe.mutex);
     check_not_null(registry);
     check_equal(turbo_tool_registry_add_v3(registry, &definition), TURBO_TOOL_OK);
     agent = tool_executor_agent(registry);
@@ -510,7 +510,7 @@ spec("turbo agent tool executor") {
     turbo_runtime_json_destroy(state);
     turbo_agent_destroy(agent);
     turbo_tool_registry_destroy(registry);
-    cmeta_mutex_destroy(&probe.mutex);
+    sync_mutex_destroy(&probe.mutex);
   }
 
   it("should enforce capability policy inside the executor without a workflow precheck") {
@@ -534,7 +534,7 @@ spec("turbo agent tool executor") {
         {TURBO_TOOL_EXECUTION_SEQUENTIAL, TURBO_TOOL_IDEMPOTENCY_NONE}};
     call.turn_key = "0";
 
-    cmeta_mutex_init(&probe.mutex);
+    sync_mutex_init(&probe.mutex);
     check_not_null(registry);
     check_equal(turbo_tool_registry_add_v3(registry, &definition), TURBO_TOOL_OK);
     check_equal(turbo_agent_tool_executor_create(NULL, &executor), SALTS_OK);
@@ -549,7 +549,7 @@ spec("turbo agent tool executor") {
     free(call.output);
     turbo_agent_tool_executor_destroy(executor);
     turbo_tool_registry_destroy(registry);
-    cmeta_mutex_destroy(&probe.mutex);
+    sync_mutex_destroy(&probe.mutex);
   }
 
   it("should propagate execution context into a context-aware callback") {
@@ -568,7 +568,7 @@ spec("turbo agent tool executor") {
         "context_probe",
         "{\"value\":1}",
         {TURBO_TOOL_EXECUTION_SEQUENTIAL, TURBO_TOOL_IDEMPOTENCY_NONE}};
-    uint64_t deadline = cmeta_monotonic_ms() + 5000u;
+    uint64_t deadline = monotonic_ms() + 5000u;
     call.turn_key = "turn-42";
 
     definition.struct_size = sizeof(definition);
@@ -699,7 +699,7 @@ spec("turbo agent tool executor") {
         {TURBO_TOOL_EXECUTION_SEQUENTIAL, TURBO_TOOL_IDEMPOTENCY_NONE}};
     call.turn_key = "0";
 
-    cmeta_mutex_init(&probe.mutex);
+    sync_mutex_init(&probe.mutex);
     check_equal(turbo_tool_registry_add(registry, &definition), TURBO_TOOL_OK);
     check_equal(turbo_agent_tool_executor_create(NULL, &executor), SALTS_OK);
     check_equal(turbo_cancel_source_create(NULL, &source), SALTS_OK);
@@ -715,7 +715,7 @@ spec("turbo agent tool executor") {
     turbo_cancel_source_destroy(source);
     turbo_agent_tool_executor_destroy(executor);
     turbo_tool_registry_destroy(registry);
-    cmeta_mutex_destroy(&probe.mutex);
+    sync_mutex_destroy(&probe.mutex);
   }
 
   for (int deadline_case = 0; deadline_case < 2; ++deadline_case) {
@@ -739,7 +739,7 @@ spec("turbo agent tool executor") {
           "queue-waiter", "queue-probe", "{\"owner\":2}",
           {TURBO_TOOL_EXECUTION_SEQUENTIAL, TURBO_TOOL_IDEMPOTENCY_NONE}};
       tool_executor_queue_caller_t callers[2] = {0};
-      cmeta_thread_t threads[2] = {0};
+      sync_thread_t threads[2] = {0};
       int queued_done_before_release;
 
       atomic_init(&probe.calls, 0);
@@ -757,14 +757,14 @@ spec("turbo agent tool executor") {
       callers[0].call = &owner;
       atomic_init(&callers[0].started, 0);
       atomic_init(&callers[0].done, 0);
-      check_equal(cmeta_thread_create(&threads[0], tool_executor_queue_execute,
+      check_equal(sync_thread_create(&threads[0], tool_executor_queue_execute,
                                       &callers[0]), SALTS_OK);
       check_true(tool_executor_wait_atomic(&probe.entered, 1, 2000));
 
       if (deadline_case) {
         cancel_config.struct_size = sizeof(cancel_config);
         cancel_config.abi_version = TURBO_RUNTIME_CONTROL_ABI_VERSION;
-        cancel_config.deadline_mono_ms = cmeta_monotonic_ms() + 100;
+        cancel_config.deadline_mono_ms = monotonic_ms() + 100;
         check_equal(turbo_cancel_source_create(&cancel_config, &source), SALTS_OK);
       } else {
         check_equal(turbo_cancel_source_create(NULL, &source), SALTS_OK);
@@ -777,18 +777,18 @@ spec("turbo agent tool executor") {
       callers[1].call = &queued;
       atomic_init(&callers[1].started, 0);
       atomic_init(&callers[1].done, 0);
-      check_equal(cmeta_thread_create(&threads[1], tool_executor_queue_execute,
+      check_equal(sync_thread_create(&threads[1], tool_executor_queue_execute,
                                       &callers[1]), SALTS_OK);
       check_true(tool_executor_wait_atomic(&callers[1].started, 1, 2000));
       if (!deadline_case) {
-        cmeta_sleep_ms(10);
+        sleep_ms(10);
         check_equal(turbo_cancel_source_cancel(source, TURBO_CANCEL_USER), SALTS_OK);
       }
       queued_done_before_release =
           tool_executor_wait_atomic(&callers[1].done, 1, 2000);
       atomic_store_explicit(&probe.release, 1, memory_order_release);
-      check_equal(cmeta_thread_join(&threads[0]), SALTS_OK);
-      check_equal(cmeta_thread_join(&threads[1]), SALTS_OK);
+      check_equal(sync_thread_join(&threads[0]), SALTS_OK);
+      check_equal(sync_thread_join(&threads[1]), SALTS_OK);
 
       check_true(queued_done_before_release);
       check_equal(callers[0].rc, SALTS_OK);
@@ -834,7 +834,7 @@ spec("turbo agent tool executor") {
     first.turn_key = "0";
     recovered.turn_key = "0";
 
-    cmeta_mutex_init(&probe.mutex);
+    sync_mutex_init(&probe.mutex);
     check_not_null(fault);
     fault->inner = turbo_agent_runtime_store_memory_create();
     fault->fail_committed_once = 1;
@@ -865,7 +865,7 @@ spec("turbo agent tool executor") {
     turbo_agent_tool_executor_destroy(executor);
     turbo_tool_registry_destroy(registry);
     turbo_agent_runtime_destroy(runtime);
-    cmeta_mutex_destroy(&probe.mutex);
+    sync_mutex_destroy(&probe.mutex);
   }
 
   it("should replay committed output and reject a changed call identity") {
@@ -903,7 +903,7 @@ spec("turbo agent tool executor") {
     changed.turn_key = "0";
     next_turn.turn_key = "1";
 
-    cmeta_mutex_init(&probe.mutex);
+    sync_mutex_init(&probe.mutex);
     check_not_null(runtime);
     check_equal(turbo_tool_registry_add(registry, &definition), TURBO_TOOL_OK);
     check_equal(turbo_agent_tool_executor_create(NULL, &executor), SALTS_OK);
@@ -933,7 +933,7 @@ spec("turbo agent tool executor") {
     turbo_agent_tool_executor_destroy(executor);
     turbo_tool_registry_destroy(registry);
     turbo_agent_runtime_destroy(runtime);
-    cmeta_mutex_destroy(&probe.mutex);
+    sync_mutex_destroy(&probe.mutex);
   }
 
   it("preserves legacy persisted journal SHA-256 framing") {
@@ -960,7 +960,7 @@ spec("turbo agent tool executor") {
     const json_value_t *record;
 
     call.turn_key = "turn-golden";
-    cmeta_mutex_init(&probe.mutex);
+    sync_mutex_init(&probe.mutex);
     check_not_null(registry);
     check_not_null(runtime);
     check_equal(turbo_tool_registry_add(registry, &definition), TURBO_TOOL_OK);
@@ -999,7 +999,7 @@ spec("turbo agent tool executor") {
     turbo_agent_tool_executor_destroy(executor);
     turbo_tool_registry_destroy(registry);
     turbo_agent_runtime_destroy(runtime);
-    cmeta_mutex_destroy(&probe.mutex);
+    sync_mutex_destroy(&probe.mutex);
   }
 
 }

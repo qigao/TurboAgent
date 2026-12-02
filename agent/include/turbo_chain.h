@@ -50,13 +50,13 @@ struct turbo_chain_exec_ctx_s {
  * @param name Optional chain name.
  * @return Chain handle or NULL on allocation failure.
  */
-CXX_C_API turbo_chain_t *turbo_chain_create(const char *name);
+TURBO_AGENT_API turbo_chain_t *turbo_chain_create(const char *name);
 
 /**
  * @brief Destroy a chain runtime.
  * @param chain Chain handle, may be NULL.
  */
-CXX_C_API void turbo_chain_destroy(turbo_chain_t *chain);
+TURBO_AGENT_API void turbo_chain_destroy(turbo_chain_t *chain);
 
 /**
  * @brief Add a custom step callback to the chain.
@@ -67,7 +67,7 @@ CXX_C_API void turbo_chain_destroy(turbo_chain_t *chain);
  * @param user_data_free Optional destructor for user_data.
  * @return Status code.
  */
-CXX_C_API turbo_chain_status_t
+TURBO_AGENT_API turbo_chain_status_t
 turbo_chain_add_step(turbo_chain_t *chain, const char *name, turbo_chain_step_fn fn,
                      void *user_data, turbo_chain_user_data_free_fn user_data_free);
 
@@ -80,7 +80,7 @@ turbo_chain_add_step(turbo_chain_t *chain, const char *name, turbo_chain_step_fn
  * @param user_data_free Optional destructor for user_data.
  * @return Status code.
  */
-CXX_C_API turbo_chain_status_t
+TURBO_AGENT_API turbo_chain_status_t
 turbo_chain_add_json_value_step(turbo_chain_t *chain, const char *name, turbo_chain_json_value_step_fn fn,
                           void *user_data, turbo_chain_user_data_free_fn user_data_free);
 
@@ -92,7 +92,7 @@ turbo_chain_add_json_value_step(turbo_chain_t *chain, const char *name, turbo_ch
  * @param template_text Prompt template with `{{key}}` placeholders.
  * @return Status code.
  */
-CXX_C_API turbo_chain_status_t
+TURBO_AGENT_API turbo_chain_status_t
 turbo_chain_add_prompt_step(turbo_chain_t *chain, const char *name, const char *role,
                             const char *template_text);
 
@@ -105,7 +105,7 @@ turbo_chain_add_prompt_step(turbo_chain_t *chain, const char *name, const char *
  * @param tools Optional tool registry exposed to the model callback.
  * @return Status code.
  */
-CXX_C_API turbo_chain_status_t
+TURBO_AGENT_API turbo_chain_status_t
 turbo_chain_add_model_step(turbo_chain_t *chain, const char *name,
                            const turbo_model_t *model,
                            const turbo_tool_registry_t *tools);
@@ -117,7 +117,7 @@ turbo_chain_add_model_step(turbo_chain_t *chain, const char *name,
  * @param tools Tool registry used to execute pending tool calls.
  * @return Status code.
  */
-CXX_C_API turbo_chain_status_t
+TURBO_AGENT_API turbo_chain_status_t
 turbo_chain_add_tool_step(turbo_chain_t *chain, const char *name,
                           const turbo_tool_registry_t *tools);
 
@@ -127,7 +127,7 @@ turbo_chain_add_tool_step(turbo_chain_t *chain, const char *name,
  * @param state Mutable state tree.
  * @return Status code.
  */
-CXX_C_API turbo_chain_status_t turbo_chain_run(turbo_chain_t *chain, json_value_t *state);
+TURBO_AGENT_API turbo_chain_status_t turbo_chain_run(turbo_chain_t *chain, json_value_t *state);
 
 /**
  * @brief Execute all steps against a TurboParser JSON state boundary.
@@ -136,7 +136,7 @@ CXX_C_API turbo_chain_status_t turbo_chain_run(turbo_chain_t *chain, json_value_
  * @param out_state Output runtime state tree owned by caller.
  * @return Status code.
  */
-CXX_C_API turbo_chain_status_t
+TURBO_AGENT_API turbo_chain_status_t
 turbo_chain_run_json_value(turbo_chain_t *chain, const json_value_t *state,
                      json_value_t **out_state);
 
@@ -149,7 +149,7 @@ turbo_chain_run_json_value(turbo_chain_t *chain, const json_value_t *state,
  * @param out_state Output runtime state tree owned by caller.
  * @return Status code.
  */
-CXX_C_API turbo_chain_status_t turbo_chain_run_json_value_stream(
+TURBO_AGENT_API turbo_chain_status_t turbo_chain_run_json_value_stream(
     turbo_chain_t *chain, const json_value_t *state,
     turbo_event_sink_json_value_fn event_sink, void *event_sink_user_data,
     json_value_t **out_state);
@@ -162,7 +162,7 @@ CXX_C_API turbo_chain_status_t turbo_chain_run_json_value_stream(
  * @param out_state Output runtime state tree owned by caller.
  * @return Status code.
  */
-CXX_C_API turbo_chain_status_t
+TURBO_AGENT_API turbo_chain_status_t
 turbo_chain_run_json_value_log(turbo_chain_t *chain, const json_value_t *state,
                          turbo_event_log_t *log, json_value_t **out_state);
 
@@ -170,26 +170,26 @@ turbo_chain_run_json_value_log(turbo_chain_t *chain, const json_value_t *state,
  * @brief Stop chain execution successfully from inside a custom step.
  * @param ctx Execution context.
  */
-CXX_C_API void turbo_chain_ctx_stop(turbo_chain_exec_ctx_t *ctx);
+TURBO_AGENT_API void turbo_chain_ctx_stop(turbo_chain_exec_ctx_t *ctx);
 
 /**
  * @brief Create an empty chain state object with standard fields.
  * @return State object or NULL on allocation failure.
  */
-CXX_C_API json_value_t *turbo_chain_state_create(void);
+TURBO_AGENT_API json_value_t *turbo_chain_state_create(void);
 
 /**
  * @brief Create an empty chain state as a TurboParser JSON value tree.
  * @return State object or NULL on allocation failure.
  */
-CXX_C_API json_value_t *turbo_chain_state_create_json_value(void);
+TURBO_AGENT_API json_value_t *turbo_chain_state_create_json_value(void);
 
 /**
  * @brief Ensure and return the `input` object in chain state.
  * @param state Chain state object.
  * @return Input object or NULL on failure.
  */
-CXX_C_API json_value_t *turbo_chain_state_input(json_value_t *state);
+TURBO_AGENT_API json_value_t *turbo_chain_state_input(json_value_t *state);
 
 /**
  * @brief Set a string key under `state.input`.
@@ -198,7 +198,7 @@ CXX_C_API json_value_t *turbo_chain_state_input(json_value_t *state);
  * @param value String value.
  * @return Status code.
  */
-CXX_C_API turbo_chain_status_t
+TURBO_AGENT_API turbo_chain_status_t
 turbo_chain_state_input_set_string(json_value_t *state, const char *key, const char *value);
 
 /**
@@ -206,42 +206,42 @@ turbo_chain_state_input_set_string(json_value_t *state, const char *key, const c
  * @param state Chain state object.
  * @return Messages array or NULL on failure.
  */
-CXX_C_API json_value_t *turbo_chain_state_messages(json_value_t *state);
+TURBO_AGENT_API json_value_t *turbo_chain_state_messages(json_value_t *state);
 
 /**
  * @brief Ensure and return the `model_outputs` array in chain state.
  * @param state Chain state object.
  * @return Model outputs array or NULL on failure.
  */
-CXX_C_API json_value_t *turbo_chain_state_model_outputs(json_value_t *state);
+TURBO_AGENT_API json_value_t *turbo_chain_state_model_outputs(json_value_t *state);
 
 /**
  * @brief Ensure and return the `tool_requests` array in chain state.
  * @param state Chain state object.
  * @return Tool requests array or NULL on failure.
  */
-CXX_C_API json_value_t *turbo_chain_state_tool_requests(json_value_t *state);
+TURBO_AGENT_API json_value_t *turbo_chain_state_tool_requests(json_value_t *state);
 
 /**
  * @brief Ensure and return the `tool_results` array in chain state.
  * @param state Chain state object.
  * @return Tool results array or NULL on failure.
  */
-CXX_C_API json_value_t *turbo_chain_state_tool_results(json_value_t *state);
+TURBO_AGENT_API json_value_t *turbo_chain_state_tool_results(json_value_t *state);
 
 /**
  * @brief Get the last model output text stored in chain state.
  * @param state Chain state object.
  * @return Output text or NULL when absent.
  */
-CXX_C_API const char *turbo_chain_state_last_output_text(const json_value_t *state);
+TURBO_AGENT_API const char *turbo_chain_state_last_output_text(const json_value_t *state);
 
 /**
  * @brief Get the pending tool name stored in chain state.
  * @param state Chain state object.
  * @return Tool name or NULL when absent.
  */
-CXX_C_API const char *turbo_chain_state_pending_tool_name(const json_value_t *state);
+TURBO_AGENT_API const char *turbo_chain_state_pending_tool_name(const json_value_t *state);
 
 #ifdef __cplusplus
 }

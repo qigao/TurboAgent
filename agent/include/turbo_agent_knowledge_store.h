@@ -45,47 +45,47 @@ typedef struct turbo_agent_knowledge_directory_options_s {
   const char *include_extensions;
 } turbo_agent_knowledge_directory_options_t;
 
-CXX_C_API turbo_agent_knowledge_store_t *
+TURBO_AGENT_API turbo_agent_knowledge_store_t *
 turbo_agent_knowledge_store_sqlite_open(const char *db_path);
 
-CXX_C_API void
+TURBO_AGENT_API void
 turbo_agent_knowledge_store_close(turbo_agent_knowledge_store_t *store);
 
-CXX_C_API int turbo_agent_knowledge_store_upsert_text(
+TURBO_AGENT_API int turbo_agent_knowledge_store_upsert_text(
     turbo_agent_knowledge_store_t *store,
     const turbo_agent_knowledge_document_t *document, const char *text,
     size_t chunk_target_bytes);
 
-CXX_C_API int turbo_agent_knowledge_store_index_file(
+TURBO_AGENT_API int turbo_agent_knowledge_store_index_file(
     turbo_agent_knowledge_store_t *store, const char *path, const char *kind,
     size_t chunk_target_bytes);
 
-CXX_C_API int turbo_agent_knowledge_store_index_directory(
+TURBO_AGENT_API int turbo_agent_knowledge_store_index_directory(
     turbo_agent_knowledge_store_t *store, const char *root_dir, const char *kind,
     size_t chunk_target_bytes, int recursive, size_t max_files,
     json_value_t **out_summary_json);
 
-CXX_C_API int turbo_agent_knowledge_store_index_directory_ex(
+TURBO_AGENT_API int turbo_agent_knowledge_store_index_directory_ex(
     turbo_agent_knowledge_store_t *store, const char *root_dir,
     const turbo_agent_knowledge_directory_options_t *options,
     json_value_t **out_summary_json);
 
-CXX_C_API int turbo_agent_knowledge_store_delete_document(
+TURBO_AGENT_API int turbo_agent_knowledge_store_delete_document(
     turbo_agent_knowledge_store_t *store, const char *document_id);
 
-CXX_C_API int turbo_agent_knowledge_store_query(
+TURBO_AGENT_API int turbo_agent_knowledge_store_query(
     turbo_agent_knowledge_store_t *store, const char *query, size_t limit,
     json_value_t **out_results_json);
 
-CXX_C_API int turbo_agent_knowledge_store_query_ex(
+TURBO_AGENT_API int turbo_agent_knowledge_store_query_ex(
     turbo_agent_knowledge_store_t *store, const char *query, const char *kind,
     const char *uri_prefix, size_t limit, json_value_t **out_results_json);
 
-CXX_C_API int turbo_agent_knowledge_store_list_documents(
+TURBO_AGENT_API int turbo_agent_knowledge_store_list_documents(
     turbo_agent_knowledge_store_t *store, const char *kind,
     const char *uri_prefix, size_t limit, json_value_t **out_documents_json);
 
-CXX_C_API int turbo_agent_knowledge_store_get_document(
+TURBO_AGENT_API int turbo_agent_knowledge_store_get_document(
     turbo_agent_knowledge_store_t *store, const char *document_id,
     json_value_t **out_document_json);
 
@@ -119,7 +119,7 @@ CXX_C_API int turbo_agent_knowledge_store_get_document(
  * turbo_agent_knowledge_store_diagram(store, ids, 1, &view); check status;
  * turbo_diagram_mermaid(view, &text); check status; tstr_free(text); json_free(view).
  */
-CXX_C_API int turbo_agent_knowledge_store_diagram(turbo_agent_knowledge_store_t *store,
+TURBO_AGENT_API int turbo_agent_knowledge_store_diagram(turbo_agent_knowledge_store_t *store,
     const char *const *document_ids, size_t document_count, json_value_t **out_view);
 
 /** Same ownership, snapshot and error contract as diagram; flags=0 is identical.
@@ -140,37 +140,37 @@ CXX_C_API int turbo_agent_knowledge_store_diagram(turbo_agent_knowledge_store_t 
  * extra reconstruction requirements. Example: use URI_MENTIONS here, then an
  * incoming neighborhood around a code document to inspect indexed mentions.
  */
-CXX_C_API int turbo_agent_knowledge_store_diagram_ex(turbo_agent_knowledge_store_t *store,
+TURBO_AGENT_API int turbo_agent_knowledge_store_diagram_ex(turbo_agent_knowledge_store_t *store,
     const char *const *document_ids, size_t document_count, unsigned flags, json_value_t **out_view);
 
-CXX_C_API int turbo_agent_knowledge_store_load_context(
+TURBO_AGENT_API int turbo_agent_knowledge_store_load_context(
     turbo_agent_knowledge_store_t *store, json_value_t *state, const char *query,
     size_t limit);
 
-CXX_C_API int turbo_agent_knowledge_store_load_context_ex(
+TURBO_AGENT_API int turbo_agent_knowledge_store_load_context_ex(
     turbo_agent_knowledge_store_t *store, json_value_t *state, const char *query,
     const char *kind, const char *uri_prefix, size_t limit);
 
-CXX_C_API int turbo_agent_knowledge_store_build_context(
+TURBO_AGENT_API int turbo_agent_knowledge_store_build_context(
     turbo_agent_knowledge_store_t *store, const char *query, const char *kind,
     const char *uri_prefix, size_t limit, json_value_t **out_context_json);
 
-CXX_C_API int turbo_agent_knowledge_store_stats(
+TURBO_AGENT_API int turbo_agent_knowledge_store_stats(
     turbo_agent_knowledge_store_t *store, json_value_t **out_stats_json);
 
-CXX_C_API int turbo_agent_knowledge_store_tool_graph(
+TURBO_AGENT_API int turbo_agent_knowledge_store_tool_graph(
     json_value_t **out_graph_json);
 
-CXX_C_API int turbo_agent_knowledge_store_add_tools(
+TURBO_AGENT_API int turbo_agent_knowledge_store_add_tools(
     turbo_tool_registry_t *registry, turbo_agent_knowledge_store_t *store);
 
-CXX_C_API int turbo_agent_knowledge_store_add_action_tools(
+TURBO_AGENT_API int turbo_agent_knowledge_store_add_action_tools(
     turbo_action_tool_registry_t *registry, turbo_agent_knowledge_store_t *store);
 
-CXX_C_API int turbo_agent_knowledge_context_node(turbo_graph_exec_ctx_t *ctx,
+TURBO_AGENT_API int turbo_agent_knowledge_context_node(turbo_graph_exec_ctx_t *ctx,
                                                  void *user_data);
 
-CXX_C_API turbo_graph_exec_status_t
+TURBO_AGENT_API turbo_graph_exec_status_t
 turbo_agent_install_knowledge_engineering_loop(
     turbo_graph_t *graph, const turbo_agent_knowledge_context_config_t *knowledge_config,
     turbo_agent_t *planner_agent, turbo_agent_t *executor_agent,

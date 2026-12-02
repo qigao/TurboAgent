@@ -2,8 +2,8 @@
 #include "turbo_agent_tool_journal_internal.h"
 #include "turbo_agent_plan_step_origin_internal.h"
 #include <cmeta/pp.h>
-#include <cmeta_crypto.h>
-#include <fmt.h>
+#include <crypto/sha256.h>
+#include <core/fmt.h>
 #include <string.h>
 
 /* This is the exported string projection, not a second journal storage schema. */
@@ -81,8 +81,8 @@ static int add_journal(json_value_t *view, const json_value_t *record,
       (mode != TURBO_TOOL_EXECUTION_SEQUENTIAL && mode != TURBO_TOOL_EXECUTION_PARALLEL_SAFE && mode != TURBO_TOOL_EXECUTION_EXCLUSIVE) ||
       (idempotency != TURBO_TOOL_IDEMPOTENCY_NONE && idempotency != TURBO_TOOL_IDEMPOTENCY_KEYED && idempotency != TURBO_TOOL_IDEMPOTENCY_READ_ONLY) ||
       (strcmp(stored_phase, "planned") && strcmp(stored_phase, "started") && strcmp(stored_phase, "committed")) ||
-      strlen(stored_arguments_hash) != 2u * SALTS_SHA256_DIGEST_BYTES) return SALTS_EPROTO;
-  for (size_t i = 0; i < 2u * SALTS_SHA256_DIGEST_BYTES; ++i) {
+      strlen(stored_arguments_hash) != 2u * SALTS_CRYPTO_SHA256_DIGEST_SIZE) return SALTS_EPROTO;
+  for (size_t i = 0; i < 2u * SALTS_CRYPTO_SHA256_DIGEST_SIZE; ++i) {
     char c = stored_arguments_hash[i];
     if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return SALTS_EPROTO;
   }

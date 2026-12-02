@@ -110,71 +110,71 @@ typedef struct turbo_state_graph_run_result_s {
   size_t steps;
 } turbo_state_graph_run_result_t;
 
-CXX_C_API turbo_state_graph_t *turbo_state_graph_create(const char *name);
-CXX_C_API void turbo_state_graph_destroy(turbo_state_graph_t *graph);
+TURBO_RUNTIME_API turbo_state_graph_t *turbo_state_graph_create(const char *name);
+TURBO_RUNTIME_API void turbo_state_graph_destroy(turbo_state_graph_t *graph);
 
-CXX_C_API turbo_state_graph_status_t turbo_state_graph_add_channel(
+TURBO_RUNTIME_API turbo_state_graph_status_t turbo_state_graph_add_channel(
     turbo_state_graph_t *graph, const char *name,
     const turbo_state_graph_channel_config_t *config);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_add_json_value_node(turbo_state_graph_t *graph, const char *name,
                                 turbo_state_graph_json_value_node_fn fn, void *user_data);
 
-CXX_C_API turbo_state_graph_status_t turbo_state_graph_add_subgraph_node(
+TURBO_RUNTIME_API turbo_state_graph_status_t turbo_state_graph_add_subgraph_node(
     turbo_state_graph_t *graph, const char *name,
     const turbo_state_graph_subgraph_node_config_t *config);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_add_json_value_edge(turbo_state_graph_t *graph, const char *from, const char *to,
                                 turbo_state_graph_json_value_edge_predicate_fn predicate,
                                 void *user_data);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_set_entry(turbo_state_graph_t *graph, const char *name);
 
-CXX_C_API const char *turbo_state_graph_get_entry(const turbo_state_graph_t *graph);
-CXX_C_API size_t turbo_state_graph_channel_count(const turbo_state_graph_t *graph);
-CXX_C_API size_t turbo_state_graph_node_count(const turbo_state_graph_t *graph);
-CXX_C_API size_t turbo_state_graph_edge_count(const turbo_state_graph_t *graph);
-CXX_C_API size_t turbo_state_graph_snapshot_schema_version(void);
+TURBO_RUNTIME_API const char *turbo_state_graph_get_entry(const turbo_state_graph_t *graph);
+TURBO_RUNTIME_API size_t turbo_state_graph_channel_count(const turbo_state_graph_t *graph);
+TURBO_RUNTIME_API size_t turbo_state_graph_node_count(const turbo_state_graph_t *graph);
+TURBO_RUNTIME_API size_t turbo_state_graph_edge_count(const turbo_state_graph_t *graph);
+TURBO_RUNTIME_API size_t turbo_state_graph_snapshot_schema_version(void);
 
-CXX_C_API char *turbo_state_graph_serialize_snapshot(const turbo_state_graph_t *graph,
+TURBO_RUNTIME_API char *turbo_state_graph_serialize_snapshot(const turbo_state_graph_t *graph,
                                                      size_t *out_len);
 
-CXX_C_API turbo_state_graph_status_t turbo_state_graph_load_snapshot(
+TURBO_RUNTIME_API turbo_state_graph_status_t turbo_state_graph_load_snapshot(
     turbo_state_graph_t *graph, const char *json, size_t len);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_ctx_set_next(turbo_state_graph_exec_ctx_t *ctx, const char *next_node);
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_ctx_goto(turbo_state_graph_exec_ctx_t *ctx, const char *next_node);
-CXX_C_API turbo_state_graph_status_t turbo_state_graph_ctx_send(
+TURBO_RUNTIME_API turbo_state_graph_status_t turbo_state_graph_ctx_send(
     turbo_state_graph_exec_ctx_t *ctx, const char *target_node,
     const json_value_t *update);
-CXX_C_API void turbo_state_graph_ctx_stop(turbo_state_graph_exec_ctx_t *ctx);
+TURBO_RUNTIME_API void turbo_state_graph_ctx_stop(turbo_state_graph_exec_ctx_t *ctx);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_start(turbo_state_graph_t *graph, const char *thread_id,
                         const json_value_t *input_state,
                         const turbo_state_graph_run_options_t *options,
                         turbo_state_graph_run_result_t *out_result,
                         json_value_t **out_state);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_resume(turbo_state_graph_t *graph, const char *run_id,
                          const turbo_state_graph_run_options_t *options,
                          turbo_state_graph_run_result_t *out_result,
                          json_value_t **out_state);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_update_state(turbo_state_graph_t *graph, const char *run_id,
                                const json_value_t *update,
                                const turbo_state_graph_history_options_t *options,
                                turbo_state_graph_run_result_t *out_result,
                                json_value_t **out_state);
 
-CXX_C_API turbo_state_graph_status_t turbo_state_graph_resume_from_history(
+TURBO_RUNTIME_API turbo_state_graph_status_t turbo_state_graph_resume_from_history(
     turbo_state_graph_t *graph, const char *history_entry_id,
     const json_value_t *update,
     const turbo_state_graph_history_options_t *history_options,
@@ -182,7 +182,7 @@ CXX_C_API turbo_state_graph_status_t turbo_state_graph_resume_from_history(
     turbo_state_graph_run_result_t *out_result,
     json_value_t **out_state);
 
-CXX_C_API turbo_state_graph_status_t turbo_state_graph_fork_from_history(
+TURBO_RUNTIME_API turbo_state_graph_status_t turbo_state_graph_fork_from_history(
     turbo_state_graph_t *graph, const char *history_entry_id,
     const json_value_t *update,
     const turbo_state_graph_history_options_t *history_options,
@@ -190,62 +190,62 @@ CXX_C_API turbo_state_graph_status_t turbo_state_graph_fork_from_history(
     turbo_state_graph_run_result_t *out_result,
     json_value_t **out_state);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_get_state(turbo_state_graph_t *graph, const char *run_id,
                             json_value_t **out_state);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_get_run(turbo_state_graph_t *graph, const char *run_id,
                           json_value_t **out_run);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_get_thread(turbo_state_graph_t *graph, const char *thread_id,
                              json_value_t **out_thread);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_get_latest_run(turbo_state_graph_t *graph, const char *thread_id,
                                  json_value_t **out_run);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_get_pending_run(turbo_state_graph_t *graph, const char *thread_id,
                                   json_value_t **out_run);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_get_thread_state(turbo_state_graph_t *graph, const char *thread_id,
                                    json_value_t **out_state);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_get_history_entry(turbo_state_graph_t *graph,
                                     const char *history_entry_id,
                                     json_value_t **out_entry);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_get_history_entry_state(turbo_state_graph_t *graph,
                                           const char *history_entry_id,
                                           json_value_t **out_state);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_get_checkpoint(turbo_state_graph_t *graph, const char *checkpoint_id,
                                  json_value_t **out_checkpoint);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_list_state_history(turbo_state_graph_t *graph, const char *run_id,
                                      json_value_t **out_entries);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_list_checkpoints(turbo_state_graph_t *graph, const char *run_id,
                                    json_value_t **out_checkpoints);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_list_runs(turbo_state_graph_t *graph, const char *thread_id,
                             json_value_t **out_runs);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_get_checkpoint_context(turbo_state_graph_t *graph,
                                          const char *checkpoint_id,
                                          json_value_t **out_context);
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_get_branch_tree(turbo_state_graph_t *graph, const char *thread_id,
                                   json_value_t **out_tree);
 

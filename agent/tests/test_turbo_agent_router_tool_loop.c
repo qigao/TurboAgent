@@ -4,11 +4,11 @@
 #include "turbo_model_provider.h"
 #include "../src/turbo_agent_workflow_graph_internal.h"
 #include "../src/turbo_agent_runtime_internal.h"
-#include <salts/clock.h>
+#include <core/clock.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
-#include <tstr.h>
+#include <core/tstr.h>
 
 typedef struct loop_fixture_s {
   atomic_int model_calls, tool_calls, entered, open;
@@ -41,9 +41,9 @@ static int loop_transport(const char *request, char **out, void *user) {
   if (turn > 0 && strstr(request, "function_call_output")) f->saw_result = 1;
   if (turn > 0 && f->chat && strstr(request, "\"tool_call_id\"")) f->saw_result = 1;
   atomic_store_explicit(&f->entered, 1, memory_order_release);
-  uint64_t end = cmeta_monotonic_ms() + 3000;
-  while (!atomic_load_explicit(&f->open, memory_order_acquire) && cmeta_monotonic_ms() < end)
-    cmeta_thread_yield();
+  uint64_t end = monotonic_ms() + 3000;
+  while (!atomic_load_explicit(&f->open, memory_order_acquire) && monotonic_ms() < end)
+    sync_thread_yield();
   if (turn < f->proposals) {
     if (f->multi) response = "{\"id\":\"r\",\"output\":["
         "{\"type\":\"function_call\",\"call_id\":\"call-1\",\"name\":\"loop_effect\",\"arguments\":\"{\\\"value\\\":7}\"},"
@@ -79,9 +79,9 @@ static turbo_tool_status_t loop_tool(const char *args, const turbo_tool_executio
   if (ctx && ctx->thread_id)
     atomic_fetch_add(&f->thread_calls[!strcmp(ctx->thread_id, "loop-other")], 1);
   atomic_store_explicit(&f->entered, 1, memory_order_release);
-  uint64_t end = cmeta_monotonic_ms() + 3000;
-  while (!atomic_load_explicit(&f->open, memory_order_acquire) && cmeta_monotonic_ms() < end)
-    cmeta_thread_yield();
+  uint64_t end = monotonic_ms() + 3000;
+  while (!atomic_load_explicit(&f->open, memory_order_acquire) && monotonic_ms() < end)
+    sync_thread_yield();
   *out = loop_copy(f->invalid_result ? "{\"ok\":\"wrong\"}" : "{\"ok\":true}");
   return f->callback_fail ? TURBO_TOOL_ERROR : TURBO_TOOL_OK;
 }
@@ -151,14 +151,14 @@ static void loop_store_free(void *user) {
 static void loop_block(void *user) {
   loop_fixture_t *f = user;
   atomic_store_explicit(&f->entered, 1, memory_order_release);
-  uint64_t end = cmeta_monotonic_ms() + 3000;
-  while (!atomic_load_explicit(&f->open, memory_order_acquire) && cmeta_monotonic_ms() < end)
-    cmeta_thread_yield();
+  uint64_t end = monotonic_ms() + 3000;
+  while (!atomic_load_explicit(&f->open, memory_order_acquire) && monotonic_ms() < end)
+    sync_thread_yield();
 }
 static void loop_entered(loop_fixture_t *f) {
-  uint64_t end = cmeta_monotonic_ms() + 2000;
-  while (!atomic_load_explicit(&f->entered, memory_order_acquire) && cmeta_monotonic_ms() < end)
-    cmeta_thread_yield();
+  uint64_t end = monotonic_ms() + 2000;
+  while (!atomic_load_explicit(&f->entered, memory_order_acquire) && monotonic_ms() < end)
+    sync_thread_yield();
   check_true(atomic_load_explicit(&f->entered, memory_order_acquire));
 }
 static json_value_t *loop_journal(loop_fixture_t *f) {
@@ -170,29 +170,29 @@ static json_value_t *loop_journal(loop_fixture_t *f) {
 }
 
 static void loop_wait_host_lane(turbo_agent_router_task_t *task) {
-  uint64_t end = cmeta_monotonic_ms() + 2000;
+  uint64_t end = monotonic_ms() + 2000;
   int waiting = 0;
   do {
     json_value_t *view = NULL;
     check_equal(turbo_agent_router_task_inspect(task, &view), SALTS_OK);
     waiting = json_get_bool(view, "host_tool_waiting", 0);
     json_free(view);
-    if (!waiting) cmeta_thread_yield();
-  } while (!waiting && cmeta_monotonic_ms() < end);
+    if (!waiting) sync_thread_yield();
+  } while (!waiting && monotonic_ms() < end);
   check_true(waiting);
 }
 
-static cmeta_threadpool_t *loop_parallel_pool(cmeta_threadpool_t *old) {
-  cmeta_threadpool_config_t config = {.num_threads = 2, .queue_capacity = 2};
-  cmeta_threadpool_destroy(old);
-  cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&config);
+static threadpool_t *loop_parallel_pool(threadpool_t *old) {
+  threadpool_config_t config = {.num_threads = 2, .queue_capacity = 2};
+  threadpool_destroy(old);
+  threadpool_t *pool = threadpool_create_with_config(&config);
   check_not_null(pool);
   return pool;
 }
 
 typedef struct review_audit_s {
   turbo_agent_runtime_store_t base;
-  cmeta_threadpool_t *pool;
+  threadpool_t *pool;
   int creates, gets, puts, lists, write_error, lost_ack, read_error;
   int64_t submitted;
   unsigned delay_ms;
@@ -212,10 +212,10 @@ static int review_list(void *user, const char *collection, const char *key, cons
 }
 static int review_create(void *user, const char *collection, const char *id, const char *text) {
   review_audit_t *a = user;
-  cmeta_threadpool_stats_t stats = {0};
+  threadpool_stats_t stats = {0};
   int rc;
-  ++a->creates; cmeta_threadpool_get_stats(a->pool, &stats); a->submitted = stats.submitted_tasks;
-  if (a->delay_ms) cmeta_sleep_ms(a->delay_ms);
+  ++a->creates; threadpool_get_stats(a->pool, &stats); a->submitted = stats.submitted_tasks;
+  if (a->delay_ms) sleep_ms(a->delay_ms);
   if (a->write_error) return a->write_error;
   rc = a->base.create_if_absent(a->base.user_data, collection, id, text);
   return !rc && a->lost_ack ? SALTS_EIO : rc;
@@ -224,7 +224,7 @@ static void review_free(void *user) {
   review_audit_t *a = user; a->base.user_data_free(a->base.user_data);
   a->base = (turbo_agent_runtime_store_t){0};
 }
-static turbo_agent_runtime_t *review_runtime(review_audit_t *a, cmeta_threadpool_t *pool, int atomic) {
+static turbo_agent_runtime_t *review_runtime(review_audit_t *a, threadpool_t *pool, int atomic) {
   turbo_agent_runtime_store_t store = {review_put, review_get, review_list, a, review_free, atomic ? review_create : NULL};
   a->pool = pool; a->base = turbo_agent_runtime_store_memory_create(); check_not_null(a->base.put);
   turbo_agent_runtime_t *runtime = turbo_agent_runtime_create(&store); check_not_null(runtime);
@@ -243,7 +243,7 @@ spec("supervised tiered Router tool loop") {
   static turbo_tool_registry_t *tools;
   static turbo_agent_router_t *router;
   static turbo_agent_router_task_t *task, *other;
-  static cmeta_threadpool_t *pool;
+  static threadpool_t *pool;
   static json_value_t *input, *summary, *state, *view;
   static turbo_agent_runtime_t *audit_runtime;
   static review_audit_t audit;
@@ -253,7 +253,7 @@ spec("supervised tiered Router tool loop") {
     turbo_tool_definition_v6_t tool = {0};
     turbo_agent_guardrail_t guard = {0};
     turbo_agent_middleware_t middleware = {0};
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
     for (int i = 0; i < 3; ++i) {
       memset(&f[i], 0, sizeof(f[i]));
       atomic_init(&f[i].model_calls, 0); atomic_init(&f[i].tool_calls, 0);
@@ -317,7 +317,7 @@ spec("supervised tiered Router tool loop") {
     request.thread_id = "loop-thread";
     parent = (turbo_agent_runtime_parent_link_t){0}; parent.parent_agent_run_id = "host-run";
     request.parent_link = &parent;
-    pool = cmeta_threadpool_create_with_config(&pool_config); check_not_null(pool);
+    pool = threadpool_create_with_config(&pool_config); check_not_null(pool);
     input = turbo_agent_session_create_input_state_json_value("Execute one approved Host operation");
     check_not_null(input);
     task = other = NULL; summary = state = view = NULL;
@@ -336,7 +336,7 @@ spec("supervised tiered Router tool loop") {
       check_equal(turbo_agent_router_task_wait(task, 5000), SALTS_OK);
       check_equal(turbo_agent_router_task_release(task), SALTS_OK);
     }
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
     check_equal(turbo_agent_router_destroy(router), SALTS_OK);
     for (int i = 0; i < 2; ++i) turbo_agent_runtime_destroy(runtimes[i]);
     for (int i = 0; i < 3; ++i) turbo_agent_destroy(agents[i]);
@@ -592,15 +592,15 @@ spec("supervised tiered Router tool loop") {
     check_equal(turbo_agent_router_submit_tool_loop(router, pool, &request, input, 2, &task), SALTS_OK);
     check_equal(turbo_agent_router_task_wait(task, 5000), SALTS_OK);
     atomic_store(&f[1].open, 0);
-    check_equal(cmeta_threadpool_try_submit(pool, loop_block, &f[1]), SALTS_OK); loop_entered(&f[1]);
-    check_equal(cmeta_threadpool_try_submit(pool, loop_block, &f[1]), SALTS_OK);
+    check_equal(threadpool_try_submit(pool, loop_block, &f[1]), SALTS_OK); loop_entered(&f[1]);
+    check_equal(threadpool_try_submit(pool, loop_block, &f[1]), SALTS_OK);
     check_equal(turbo_agent_router_task_review_with_intent(task, pool, audit_runtime, "queue", 0), SALTS_ENOBUFS);
     check_equal(audit.submitted, 3);
     check_equal(turbo_agent_router_load_review_intent(audit_runtime, "queue", &view), SALTS_OK);
     check_equal(json_get_string(view, "decision"), "reject");
     check_equal(turbo_agent_router_task_take_result(task, &summary, &state), SALTS_OK);
     check_equal(json_get_string(summary, "status"), "interrupted");
-    atomic_store(&f[1].open, 1); cmeta_threadpool_wait(pool);
+    atomic_store(&f[1].open, 1); threadpool_wait(pool);
     check_equal(turbo_agent_router_task_review_with_intent(task, pool, audit_runtime, "queue", 1), SALTS_EALREADY);
     check_equal(atomic_load(&f[0].tool_calls), 0);
     check_equal(turbo_agent_router_task_review_with_intent(task, pool, audit_runtime, "after-queue", 1), SALTS_OK);
@@ -1064,7 +1064,7 @@ spec("supervised tiered Router tool loop") {
       if (stopped == 0)
         check_equal(turbo_agent_router_task_cancel(other, TURBO_CANCEL_USER), SALTS_OK);
       if (stopped == 2)
-        check_equal(turbo_agent_router_task_poll(other, cmeta_monotonic_ms() + 5000), SALTS_ECANCELED);
+        check_equal(turbo_agent_router_task_poll(other, monotonic_ms() + 5000), SALTS_ECANCELED);
       check_equal(turbo_agent_router_task_wait(other, 1500), SALTS_OK);
       check_equal(turbo_agent_router_task_inspect(other, &view), SALTS_OK);
       check_equal(turbo_runtime_json_value_as_int64(json_object_get(view, "execution_status"), -1),
@@ -1142,7 +1142,7 @@ spec("supervised tiered Router tool loop") {
     atomic_store(&f[0].open, 0);
     check_equal(turbo_agent_router_submit_tool_loop(router, pool, &request, input, 2, &task), SALTS_OK);
     loop_entered(&f[0]);
-    check_equal(cmeta_threadpool_submit(pool, loop_block, &f[1]), SALTS_OK);
+    check_equal(threadpool_submit(pool, loop_block, &f[1]), SALTS_OK);
     request.thread_id = "loop-other";
     check_equal(turbo_agent_router_submit_tool_loop(router, pool, &request, input, 2, &other), SALTS_ENOBUFS);
     check_null(other); check_equal(atomic_load(&f[1].model_calls), 0);
@@ -1286,11 +1286,11 @@ spec("supervised tiered Router tool loop") {
 
   it("rolls back initial queue rejection and releases the shared tool lane") {
     atomic_store(&f[0].open, 0);
-    check_equal(cmeta_threadpool_try_submit(pool, loop_block, &f[0]), SALTS_OK); loop_entered(&f[0]);
-    check_equal(cmeta_threadpool_try_submit(pool, loop_block, &f[0]), SALTS_OK);
+    check_equal(threadpool_try_submit(pool, loop_block, &f[0]), SALTS_OK); loop_entered(&f[0]);
+    check_equal(threadpool_try_submit(pool, loop_block, &f[0]), SALTS_OK);
     check_equal(turbo_agent_router_submit_tool_loop(router, pool, &request, input, 2, &task), SALTS_ENOBUFS);
     check_null(task);
-    atomic_store_explicit(&f[0].open, 1, memory_order_release); cmeta_threadpool_wait(pool);
+    atomic_store_explicit(&f[0].open, 1, memory_order_release); threadpool_wait(pool);
     check_equal(turbo_agent_router_submit_tool_loop(router, pool, &request, input, 2, &task), SALTS_OK);
     check_equal(turbo_agent_router_task_wait(task, 5000), SALTS_OK);
     check_equal(atomic_load(&f[0].tool_calls), 1);
@@ -1301,13 +1301,13 @@ spec("supervised tiered Router tool loop") {
     check_equal(turbo_agent_router_submit_tool_loop(router, pool, &request, input, 2, &task), SALTS_OK);
     check_equal(turbo_agent_router_task_wait(task, 5000), SALTS_OK);
     atomic_store(&f[0].entered, 0); atomic_store(&f[0].open, 0);
-    check_equal(cmeta_threadpool_try_submit(pool, loop_block, &f[0]), SALTS_OK); loop_entered(&f[0]);
-    check_equal(cmeta_threadpool_try_submit(pool, loop_block, &f[0]), SALTS_OK);
+    check_equal(threadpool_try_submit(pool, loop_block, &f[0]), SALTS_OK); loop_entered(&f[0]);
+    check_equal(threadpool_try_submit(pool, loop_block, &f[0]), SALTS_OK);
     check_equal(turbo_agent_router_task_review(task, pool, 1), SALTS_ENOBUFS);
     check_equal(turbo_agent_router_task_take_result(task, &summary, &state), SALTS_OK);
     check_equal(json_get_string(summary, "status"), "interrupted");
     check_equal(atomic_load(&f[0].tool_calls), 0);
-    atomic_store_explicit(&f[0].open, 1, memory_order_release); cmeta_threadpool_wait(pool);
+    atomic_store_explicit(&f[0].open, 1, memory_order_release); threadpool_wait(pool);
     check_equal(turbo_agent_router_task_review(task, pool, 1), SALTS_OK);
     check_equal(turbo_agent_router_task_wait(task, 5000), SALTS_OK);
     check_equal(atomic_load(&f[0].tool_calls), 1);
@@ -1317,8 +1317,8 @@ spec("supervised tiered Router tool loop") {
     f[0].approval = 1; request.timeout_ms = request.heartbeat_timeout_ms = 200;
     check_equal(turbo_agent_router_submit_tool_loop(router, pool, &request, input, 2, &task), SALTS_OK);
     check_equal(turbo_agent_router_task_wait(task, 5000), SALTS_OK);
-    uint64_t end = cmeta_monotonic_ms() + 250;
-    while (cmeta_monotonic_ms() < end) cmeta_thread_yield();
+    uint64_t end = monotonic_ms() + 250;
+    while (monotonic_ms() < end) sync_thread_yield();
     check_equal(turbo_agent_router_task_review(task, pool, 1), SALTS_ETIMEDOUT);
     check_equal(atomic_load(&f[0].tool_calls), 0);
   }

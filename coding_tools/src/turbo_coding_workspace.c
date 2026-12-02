@@ -3,17 +3,19 @@
 #include "workspace_native.h"
 #include "workspace_tool_schemas.h"
 
-#include <cmeta_fs.h>
-#include <cmeta_process.h>
-#include <cmeta_uuid.h>
-#include <salts/clock.h>
-#include <vstr.h>
+#include <file/fs.h>
+#include <core/process.h>
+#include <core/uuid.h>
+#include <core/clock.h>
+#include <core/vstr.h>
 #include <errno.h>
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 #ifdef _WIN32
 #include <windows.h>
+/* RPC headers define uuid_t as a macro for GUID. Use the Salts array type. */
+#undef uuid_t
 #endif
 
 enum { WORKSPACE_WRITE, WORKSPACE_EDIT, WORKSPACE_EXEC, WORKSPACE_ACTION_COUNT };
@@ -22,7 +24,7 @@ enum { WORKSPACE_IO_CHUNK = 4096, WORKSPACE_WAIT_MS = 25, WORKSPACE_DRAIN_MS = 5
 
 typedef struct workspace_binding_s {
   turbo_coding_workspace_config_t config;
-  cmeta_fs_root_t *root;
+  fs_root_t *root;
   tstr cwd;
   int action;
 } workspace_binding_t;
@@ -42,7 +44,7 @@ void turbo_coding_workspace_config_init(turbo_coding_workspace_config_t *config)
 static void workspace_binding_free(void *data) {
   workspace_binding_t *binding = data;
   if (!binding) return;
-  if (binding->root) cmeta_fs_root_close(binding->root);
+  if (binding->root) fs_root_close(binding->root);
   tstr_free(binding->cwd);
   free(binding);
 }
@@ -61,7 +63,7 @@ static int workspace_text(tstr text) {
 static turbo_tool_status_t workspace_read(workspace_binding_t *binding, const char *path,
                                          const turbo_tool_execution_context_t *context,
                                          tstr *out) {
-  cmeta_fs_root_file_t *file = NULL;
+  fs_root_file_t *file = NULL;
   tstr text = NULL;
   char chunk[WORKSPACE_IO_CHUNK];
   int count;
@@ -71,13 +73,13 @@ static turbo_tool_status_t workspace_read(workspace_binding_t *binding, const ch
   text = tstr_new();
   if (!text) return TURBO_TOOL_OUT_OF_MEMORY;
   status = TURBO_TOOL_ERROR;
-  if (cmeta_fs_root_file_open(binding->root, path, SALTS_FS_O_RDONLY, 0, &file) != 0) goto done;
+  if (fs_root_file_open(binding->root, path, SALTS_FS_O_RDONLY, 0, &file) != 0) goto done;
   for (;;) {
     tstr next;
     status = turbo_coding_check_control(context);
     if (status != TURBO_TOOL_OK) goto done;
     status = TURBO_TOOL_ERROR;
-    count = cmeta_fs_root_file_read(file, chunk, sizeof(chunk));
+    count = fs_root_file_read(file, chunk, sizeof(chunk));
     if (count <= 0) break;
     if ((size_t)count > binding->config.max_write_bytes - tstr_len(text)) goto done;
     next = tstr_cat_len(text, chunk, (size_t)count);
@@ -87,7 +89,7 @@ static turbo_tool_status_t workspace_read(workspace_binding_t *binding, const ch
   if (count < 0 || !workspace_text(text)) goto done;
   status = TURBO_TOOL_OK;
 done:
-  if (file && cmeta_fs_root_file_close(file) != 0 && status == TURBO_TOOL_OK)
+  if (file && fs_root_file_close(file) != 0 && status == TURBO_TOOL_OK)
     status = TURBO_TOOL_ERROR;
   if (status == TURBO_TOOL_OK) status = turbo_coding_check_control(context);
   if (status == TURBO_TOOL_OK) { *out = text; text = NULL; }
@@ -98,9 +100,9 @@ done:
 static turbo_tool_status_t workspace_publish(workspace_binding_t *binding, const char *path,
                                             tstr content, const turbo_tool_execution_context_t *context,
                                             json_value_t **out) {
-  cmeta_fs_stat_t metadata;
-  cmeta_fs_root_file_t *file = NULL;
-  cmeta_uuid_t id;
+  fs_stat_t metadata;
+  fs_root_file_t *file = NULL;
+  uuid_t id;
   char uuid[SALTS_UUID_STRING_SIZE];
   const char *separator = NULL, *cursor;
   tstr temporary = NULL, next;
@@ -109,14 +111,14 @@ static turbo_tool_status_t workspace_publish(workspace_binding_t *binding, const
   size_t offset = 0;
   if (!path[0] || strlen(path) > WORKSPACE_PATH_LIMIT)
     return workspace_result(out, 0, "rejected", "invalid workspace path");
-  rc = cmeta_fs_root_stat(binding->root, path, &metadata);
+  rc = fs_root_stat(binding->root, path, &metadata);
   if (rc == 0) {
     if (!metadata.is_file) return workspace_result(out, 0, "rejected", "target is not a regular file");
     mode = metadata.mode & 0777;
   } else if (rc != -ENOENT) {
     return workspace_result(out, 0, "rejected", "path cannot be admitted within the workspace");
   }
-  if (cmeta_uuid_v4_generate(&id) != 0 || cmeta_uuid_format(&id, uuid, sizeof(uuid)) != 0)
+  if (uuid_v4_generate(id) != 0 || uuid_format(id, uuid, sizeof(uuid)) != 0)
     return TURBO_TOOL_ERROR;
   for (cursor = path; *cursor; ++cursor) if (*cursor == '/' || *cursor == '\\') separator = cursor;
   temporary = tstr_dup_len(path, separator ? (size_t)(separator - path) + 1 : 0);
@@ -132,7 +134,7 @@ static turbo_tool_status_t workspace_publish(workspace_binding_t *binding, const
   if (status != TURBO_TOOL_OK) goto done;
   status = turbo_coding_check_control(context);
   if (status != TURBO_TOOL_OK) goto done;
-  rc = cmeta_fs_root_file_open(binding->root, temporary,
+  rc = fs_root_file_open(binding->root, temporary,
                              SALTS_FS_O_WRONLY | SALTS_FS_O_CREAT | SALTS_FS_ROOT_O_EXCL,
                              mode, &file);
   if (rc != 0) goto io_error;
@@ -142,24 +144,24 @@ static turbo_tool_status_t workspace_publish(workspace_binding_t *binding, const
     if (amount > WORKSPACE_IO_CHUNK) amount = WORKSPACE_IO_CHUNK;
     status = turbo_coding_check_control(context);
     if (status != TURBO_TOOL_OK) goto done;
-    rc = cmeta_fs_root_file_write(file, content + offset, amount);
+    rc = fs_root_file_write(file, content + offset, amount);
     if (rc <= 0) goto io_error;
     offset += (size_t)rc;
   }
-  rc = cmeta_fs_root_file_close(file);
+  rc = fs_root_file_close(file);
   file = NULL;
   if (rc != 0) goto io_error;
   status = turbo_coding_check_control(context);
   if (status != TURBO_TOOL_OK) goto done;
-  if (cmeta_fs_root_rename(binding->root, temporary, binding->root, path) != 0) goto io_error;
+  if (fs_root_rename(binding->root, temporary, binding->root, path) != 0) goto io_error;
   staged = 0;
   goto done;
 io_error:
   json_free(*out); *out = NULL;
   status = workspace_result(out, 0, "failed", "file replacement was not committed");
 done:
-  if (file) cmeta_fs_root_file_close(file);
-  if (staged && cmeta_fs_root_unlink(binding->root, temporary) != 0) {
+  if (file) fs_root_file_close(file);
+  if (staged && fs_root_unlink(binding->root, temporary) != 0) {
     json_free(*out); *out = NULL;
     status = workspace_result(out, 0, "cleanup_failed", "target unchanged; staging file cleanup failed");
   }
@@ -210,7 +212,7 @@ oom:
   return TURBO_TOOL_OUT_OF_MEMORY;
 }
 
-static int workspace_capture(cmeta_process_t *process, int stderr_stream, tstr *out) {
+static int workspace_capture(process_t *process, int stderr_stream, tstr *out) {
   char buffer[WORKSPACE_IO_CHUNK];
   size_t count;
   int rc;
@@ -218,8 +220,8 @@ static int workspace_capture(cmeta_process_t *process, int stderr_stream, tstr *
   if (!*out) return -1;
   do {
     tstr next;
-    rc = stderr_stream ? cmeta_process_read_stderr(process, buffer, sizeof(buffer), &count)
-                       : cmeta_process_read_stdout(process, buffer, sizeof(buffer), &count);
+    rc = stderr_stream ? process_read_stderr(process, buffer, sizeof(buffer), &count)
+                       : process_read_stdout(process, buffer, sizeof(buffer), &count);
     if (rc != 0 && rc != SALTS_EOF) return -1;
     if (!count) break;
     next = tstr_cat_len(*out, buffer, count);
@@ -248,40 +250,40 @@ static tstr workspace_system_shell(void) {
   return next;
 }
 
-/* cmeta_process quotes argv for the Windows CRT. cmd /c has a different quote
+/* process quotes argv for the Windows CRT. cmd /c has a different quote
  * grammar, so passing user text as one argv item corrupts quoted commands.
  * A private batch file preserves the command text and needs no quoted argv. */
 static int workspace_command_script(workspace_binding_t *binding, const char *command, tstr *out) {
-  cmeta_uuid_t id;
+  uuid_t id;
   char uuid[SALTS_UUID_STRING_SIZE];
-  cmeta_fs_root_file_t *file = NULL;
+  fs_root_file_t *file = NULL;
   tstr name = NULL, next;
   const char *parts[] = {"@echo off\r\n@chcp 65001>nul\r\n", command, "\r\n"};
   int rc = -1;
   *out = NULL;
-  if (cmeta_uuid_v4_generate(&id) != 0 || cmeta_uuid_format(&id, uuid, sizeof(uuid)) != 0) return -1;
+  if (uuid_v4_generate(id) != 0 || uuid_format(id, uuid, sizeof(uuid)) != 0) return -1;
   name = tstr_dup(uuid);
   if (!name) return -1;
   next = tstr_cat(name, ".cmd");
   if (!next) { tstr_free(name); return -1; }
   name = next;
-  if (cmeta_fs_root_file_open(binding->root, name,
+  if (fs_root_file_open(binding->root, name,
           SALTS_FS_O_CREAT | SALTS_FS_O_WRONLY | SALTS_FS_ROOT_O_EXCL, 0600, &file) != 0) goto done;
   for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); ++i) {
     size_t offset = 0, length = strlen(parts[i]);
     while (offset < length) {
-      int written = cmeta_fs_root_file_write(file, parts[i] + offset, length - offset);
+      int written = fs_root_file_write(file, parts[i] + offset, length - offset);
       if (written <= 0) goto failed;
       offset += (size_t)written;
     }
   }
-  rc = cmeta_fs_root_file_close(file); file = NULL;
+  rc = fs_root_file_close(file); file = NULL;
   if (rc != 0) goto failed;
   *out = name;
   return 0;
 failed:
-  if (file) cmeta_fs_root_file_close(file);
-  cmeta_fs_root_unlink(binding->root, name);
+  if (file) fs_root_file_close(file);
+  fs_root_unlink(binding->root, name);
 done:
   tstr_free(name);
   return -1;
@@ -291,13 +293,13 @@ done:
 static turbo_tool_status_t workspace_exec(workspace_binding_t *binding, const char *command,
                                           const turbo_tool_execution_context_t *context,
                                           json_value_t **out) {
-  cmeta_process_options_t options;
-  cmeta_process_result_t result;
-  cmeta_process_t *process = NULL;
+  process_options_t options;
+  process_result_t result;
+  process_t *process = NULL;
   turbo_tool_status_t status;
   turbo_tool_status_t interrupted = TURBO_TOOL_OK;
   tstr stdout_text = NULL, stderr_text = NULL;
-  uint64_t started = cmeta_monotonic_ms();
+  uint64_t started = monotonic_ms();
   int rc, text_output;
 #ifdef _WIN32
   tstr script = NULL;
@@ -307,7 +309,7 @@ static turbo_tool_status_t workspace_exec(workspace_binding_t *binding, const ch
   const char *args[] = {"-c", command, NULL};
   const char *shell = "/bin/sh";
 #endif
-  cmeta_process_options_init(&options);
+  process_options_init(&options);
 #ifndef _WIN32
   options.program = shell;
 #endif
@@ -330,16 +332,16 @@ static turbo_tool_status_t workspace_exec(workspace_binding_t *binding, const ch
 #endif
   status = turbo_coding_check_control(context);
   if (status != TURBO_TOOL_OK) goto done;
-  if (cmeta_process_spawn(&options, &process) != 0) {
+  if (process_spawn(&options, &process) != 0) {
     status = workspace_result(out, 0, "failed", "process could not be started");
     goto done;
   }
-  if (cmeta_process_close_stdin(process) != 0) {
+  if (process_close_stdin(process) != 0) {
     status = TURBO_TOOL_ERROR;
     goto done;
   }
   for (;;) {
-    rc = cmeta_process_wait_for(process, WORKSPACE_WAIT_MS, &result);
+    rc = process_wait_for(process, WORKSPACE_WAIT_MS, &result);
     if (rc == 0) break;
     if (rc != SALTS_ETIMEDOUT) {
       status = TURBO_TOOL_ERROR;
@@ -348,8 +350,8 @@ static turbo_tool_status_t workspace_exec(workspace_binding_t *binding, const ch
     status = turbo_coding_check_control(context);
     if (status != TURBO_TOOL_OK) {
       interrupted = status;
-      if (cmeta_process_terminate(process) != SALTS_OK ||
-          cmeta_process_wait_for(process, WORKSPACE_DRAIN_MS, &result) != SALTS_OK ||
+      if (process_terminate(process) != SALTS_OK ||
+          process_wait_for(process, WORKSPACE_DRAIN_MS, &result) != SALTS_OK ||
           result.state == SALTS_PROCESS_WAIT_FAILED) {
         status = TURBO_TOOL_ERROR;
         goto done;
@@ -368,7 +370,7 @@ static turbo_tool_status_t workspace_exec(workspace_binding_t *binding, const ch
                                 result.state == SALTS_PROCESS_EXITED && result.exit_code == 0,
                             interrupted == TURBO_TOOL_CANCELLED           ? "cancelled"
                             : interrupted == TURBO_TOOL_DEADLINE_EXCEEDED ? "deadline_exceeded"
-                            : text_output ? cmeta_process_state_name(result.state)
+                            : text_output ? process_state_name(result.state)
                                           : "binary_output",
                             !text_output ? "process output is not UTF-8 text"
                             : interrupted != TURBO_TOOL_OK
@@ -378,10 +380,10 @@ static turbo_tool_status_t workspace_exec(workspace_binding_t *binding, const ch
   if (turbo_runtime_json_object_set_string(*out, "stdout", text_output ? stdout_text : "") != 0 ||
       turbo_runtime_json_object_set_string(*out, "stderr", text_output ? stderr_text : "") != 0 ||
       turbo_runtime_json_object_set_string(*out, "process_state",
-                                           cmeta_process_state_name(result.state)) != 0 ||
+                                           process_state_name(result.state)) != 0 ||
       turbo_runtime_json_object_set_int64(*out, "exit_code", result.exit_code) != 0 ||
       turbo_runtime_json_object_set_int64(json_object_get(*out, "metrics"), "duration_ms",
-                                          (int64_t)(cmeta_monotonic_ms() - started)) != 0 ||
+                                          (int64_t)(monotonic_ms() - started)) != 0 ||
       turbo_runtime_json_object_set_int64(
           json_object_get(*out, "metrics"), "output_bytes",
           (int64_t)(tstr_len(stdout_text) + tstr_len(stderr_text))) != 0) {
@@ -396,9 +398,9 @@ static turbo_tool_status_t workspace_exec(workspace_binding_t *binding, const ch
     }
   }
 done:
-  cmeta_process_destroy(process);
+  process_destroy(process);
 #ifdef _WIN32
-  if (script && cmeta_fs_root_unlink(binding->root, script) != 0) {
+  if (script && fs_root_unlink(binding->root, script) != 0) {
     json_free(*out);
     *out = NULL;
     status =
@@ -531,7 +533,7 @@ turbo_tool_status_t turbo_coding_tools_add_workspace(turbo_tool_registry_t *regi
     binding->config.files.workspace_root = binding->cwd;
     binding->action = (int)added;
     if (!binding->cwd) { workspace_binding_free(binding); json_free(schema); goto rollback; }
-    if (cmeta_fs_root_open(binding->cwd, &binding->root) != 0) {
+    if (fs_root_open(binding->cwd, &binding->root) != 0) {
       workspace_binding_free(binding); json_free(schema); status = TURBO_TOOL_INVALID_ARGUMENT; goto rollback;
     }
     definition.struct_size = sizeof(definition);

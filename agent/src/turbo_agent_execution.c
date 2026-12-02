@@ -9,9 +9,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <cmeta_uuid.h>
-#include <salts/clock.h>
-#include <salts/thread_pool.h>
+#include <core/uuid.h>
+#include <core/clock.h>
+#include <threads/thread_pool.h>
 
 #define TURBO_EXECUTION_WAIT_SLICE_MS (UINT32_MAX - UINT64_C(1))
 #define TURBO_EXECUTION_MS_TO_NS UINT64_C(1000000)
@@ -24,8 +24,8 @@ typedef enum turbo_agent_execution_kind_e {
 
 struct turbo_agent_execution_s {
   atomic_size_t ref_count;
-  cmeta_mutex_t mutex;
-  cmeta_cond_t changed;
+  sync_mutex_t mutex;
+  sync_cond_t changed;
   turbo_agent_execution_status_t status;
   turbo_agent_execution_kind_t kind;
   int operation_rc;
@@ -215,8 +215,8 @@ static void turbo_agent_execution_destroy(turbo_agent_execution_t *execution) {
   turbo_cancel_source_destroy(execution->cancel_source);
   turbo_agent_execution_free_graph_options(&execution->graph_options);
   turbo_agent_execution_free_runtime_options(execution);
-  cmeta_cond_destroy(&execution->changed);
-  cmeta_mutex_destroy(&execution->mutex);
+  sync_cond_destroy(&execution->changed);
+  sync_mutex_destroy(&execution->mutex);
   free(execution);
 }
 
@@ -255,10 +255,10 @@ static void turbo_agent_execution_worker(void *arg) {
   json_value_t *state = NULL;
   int rc;
 
-  cmeta_mutex_lock(&execution->mutex);
+  sync_mutex_lock(&execution->mutex);
   execution->status = TURBO_AGENT_EXECUTION_RUNNING;
-  cmeta_cond_broadcast(&execution->changed);
-  cmeta_mutex_unlock(&execution->mutex);
+  sync_cond_broadcast(&execution->changed);
+  sync_mutex_unlock(&execution->mutex);
 
   if (execution->kind == TURBO_AGENT_EXECUTION_START) {
     rc = turbo_agent_runtime_exec_start_controlled(
@@ -280,14 +280,14 @@ static void turbo_agent_execution_worker(void *arg) {
                                    &summary, &state);
   }
 
-  cmeta_mutex_lock(&execution->mutex);
+  sync_mutex_lock(&execution->mutex);
   execution->operation_rc = rc;
   execution->summary = summary;
   execution->state = state;
   execution->status =
       rc == 0 ? turbo_agent_execution_status_from_summary(summary) : TURBO_AGENT_EXECUTION_FAILED;
-  cmeta_cond_broadcast(&execution->changed);
-  cmeta_mutex_unlock(&execution->mutex);
+  sync_cond_broadcast(&execution->changed);
+  sync_mutex_unlock(&execution->mutex);
   if (execution->hooks.terminal) {
     execution->hooks.terminal(execution->hooks.user_data, execution);
   }
@@ -300,7 +300,7 @@ static int turbo_agent_execution_options_valid(const turbo_agent_execution_optio
 }
 
 static int turbo_agent_execution_submit(turbo_agent_execution_kind_t kind,
-                                        cmeta_threadpool_t *executor,
+                                        threadpool_t *executor,
                                         turbo_agent_runtime_t *runtime, turbo_graph_t *graph,
                                         const json_value_t *input,
                                         const turbo_graph_run_options_t *graph_options,
@@ -311,7 +311,7 @@ static int turbo_agent_execution_submit(turbo_agent_execution_kind_t kind,
   turbo_agent_execution_t *execution = NULL;
   turbo_cancel_source_config_t cancel_config = {sizeof(cancel_config),
                                                 TURBO_RUNTIME_CONTROL_ABI_VERSION, 0, NULL, NULL};
-  cmeta_uuid_t uuid;
+  uuid_t uuid;
   int rc;
 
   if (!out_execution) {
@@ -336,8 +336,8 @@ static int turbo_agent_execution_submit(turbo_agent_execution_kind_t kind,
   if (hooks) {
     execution->hooks = *hooks;
   }
-  cmeta_mutex_init(&execution->mutex);
-  cmeta_cond_init(&execution->changed);
+  sync_mutex_init(&execution->mutex);
+  sync_cond_init(&execution->changed);
   if (!execution->mutex || !execution->changed) {
     turbo_agent_execution_destroy(execution);
     return SALTS_ENOMEM;
@@ -370,9 +370,9 @@ static int turbo_agent_execution_submit(turbo_agent_execution_kind_t kind,
     turbo_agent_execution_release(execution);
     return rc != SALTS_OK ? rc : SALTS_ENOMEM;
   }
-  rc = cmeta_uuid_v7_generate(&uuid);
+  rc = uuid_v7_generate(uuid);
   if (rc != SALTS_OK ||
-      cmeta_uuid_format(&uuid, execution->id, sizeof(execution->id)) != SALTS_OK) {
+      uuid_format(uuid, execution->id, sizeof(execution->id)) != SALTS_OK) {
     turbo_agent_execution_release(execution);
     return rc != SALTS_OK ? rc : SALTS_EIO;
   }
@@ -393,7 +393,7 @@ static int turbo_agent_execution_submit(turbo_agent_execution_kind_t kind,
       return rc;
     }
   }
-  rc = cmeta_threadpool_try_submit(executor, turbo_agent_execution_worker, execution);
+  rc = threadpool_try_submit(executor, turbo_agent_execution_worker, execution);
   if (rc != SALTS_OK) {
     turbo_agent_execution_release(execution);
     turbo_agent_execution_release(execution);
@@ -404,7 +404,7 @@ static int turbo_agent_execution_submit(turbo_agent_execution_kind_t kind,
   return SALTS_OK;
 }
 
-int turbo_agent_execution_start(cmeta_threadpool_t *executor, turbo_agent_runtime_t *runtime,
+int turbo_agent_execution_start(threadpool_t *executor, turbo_agent_runtime_t *runtime,
                                 turbo_graph_t *graph, const json_value_t *state,
                                 const turbo_graph_run_options_t *graph_options,
                                 const turbo_agent_runtime_exec_options_t *runtime_options,
@@ -415,7 +415,7 @@ int turbo_agent_execution_start(cmeta_threadpool_t *executor, turbo_agent_runtim
                                       out_execution);
 }
 
-int turbo_agent_execution_resume(cmeta_threadpool_t *executor, turbo_agent_runtime_t *runtime,
+int turbo_agent_execution_resume(threadpool_t *executor, turbo_agent_runtime_t *runtime,
                                  turbo_graph_t *graph, const json_value_t *input,
                                  const turbo_graph_run_options_t *graph_options,
                                  const turbo_agent_runtime_exec_options_t *runtime_options,
@@ -432,7 +432,7 @@ int turbo_agent_execution_resume(cmeta_threadpool_t *executor, turbo_agent_runti
                                       out_execution);
 }
 
-int turbo_agent_execution_fork(cmeta_threadpool_t *executor, turbo_agent_runtime_t *runtime,
+int turbo_agent_execution_fork(threadpool_t *executor, turbo_agent_runtime_t *runtime,
                                turbo_graph_t *graph, const json_value_t *input,
                                const turbo_graph_run_options_t *graph_options,
                                const turbo_agent_runtime_exec_options_t *runtime_options,
@@ -450,7 +450,7 @@ int turbo_agent_execution_fork(cmeta_threadpool_t *executor, turbo_agent_runtime
 }
 
 int turbo_agent_execution_start_internal(
-    cmeta_threadpool_t *executor, turbo_agent_runtime_t *runtime,
+    threadpool_t *executor, turbo_agent_runtime_t *runtime,
     turbo_graph_t *graph, const json_value_t *state,
     const turbo_graph_run_options_t *graph_options,
     const turbo_agent_runtime_exec_options_t *runtime_options,
@@ -463,7 +463,7 @@ int turbo_agent_execution_start_internal(
 }
 
 int turbo_agent_execution_resume_internal(
-    cmeta_threadpool_t *executor, turbo_agent_runtime_t *runtime,
+    threadpool_t *executor, turbo_agent_runtime_t *runtime,
     turbo_graph_t *graph, const json_value_t *input,
     const turbo_graph_run_options_t *graph_options,
     const turbo_agent_runtime_exec_options_t *runtime_options,
@@ -482,7 +482,7 @@ int turbo_agent_execution_resume_internal(
 }
 
 int turbo_agent_execution_fork_internal(
-    cmeta_threadpool_t *executor, turbo_agent_runtime_t *runtime,
+    threadpool_t *executor, turbo_agent_runtime_t *runtime,
     turbo_graph_t *graph, const json_value_t *input,
     const turbo_graph_run_options_t *graph_options,
     const turbo_agent_runtime_exec_options_t *runtime_options,
@@ -510,9 +510,9 @@ int turbo_agent_execution_cancel(turbo_agent_execution_t *execution, turbo_cance
   if (!execution) {
     return SALTS_EINVAL;
   }
-  cmeta_mutex_lock(&execution->mutex);
+  sync_mutex_lock(&execution->mutex);
   terminal = turbo_agent_execution_is_terminal(execution->status);
-  cmeta_mutex_unlock(&execution->mutex);
+  sync_mutex_unlock(&execution->mutex);
   return terminal ? SALTS_EALREADY : turbo_cancel_source_cancel(execution->cancel_source, reason);
 }
 
@@ -525,19 +525,19 @@ int turbo_agent_execution_wait(turbo_agent_execution_t *execution, uint64_t time
     return SALTS_EINVAL;
   }
   if (has_timeout) {
-    deadline_ms = turbo_agent_execution_saturating_add(cmeta_monotonic_ms(), timeout_ms);
+    deadline_ms = turbo_agent_execution_saturating_add(monotonic_ms(), timeout_ms);
   }
 
-  cmeta_mutex_lock(&execution->mutex);
+  sync_mutex_lock(&execution->mutex);
   while (!turbo_agent_execution_is_terminal(execution->status)) {
     uint64_t now_ms;
     uint64_t wait_ms;
 
     if (!has_timeout) {
-      cmeta_cond_wait(&execution->changed, &execution->mutex);
+      sync_cond_wait(&execution->changed, &execution->mutex);
       continue;
     }
-    now_ms = cmeta_monotonic_ms();
+    now_ms = monotonic_ms();
     if (now_ms >= deadline_ms) {
       rc = SALTS_ETIMEDOUT;
       break;
@@ -546,10 +546,10 @@ int turbo_agent_execution_wait(turbo_agent_execution_t *execution, uint64_t time
     if (wait_ms > TURBO_EXECUTION_WAIT_SLICE_MS) {
       wait_ms = TURBO_EXECUTION_WAIT_SLICE_MS;
     }
-    (void)cmeta_cond_timedwait(&execution->changed, &execution->mutex,
+    (void)sync_cond_timedwait(&execution->changed, &execution->mutex,
                                wait_ms * TURBO_EXECUTION_MS_TO_NS);
   }
-  cmeta_mutex_unlock(&execution->mutex);
+  sync_mutex_unlock(&execution->mutex);
   return rc;
 }
 
@@ -558,9 +558,9 @@ int turbo_agent_execution_get_status(const turbo_agent_execution_t *execution,
   if (!execution || !out_status) {
     return SALTS_EINVAL;
   }
-  cmeta_mutex_lock((cmeta_mutex_t *)&execution->mutex);
+  sync_mutex_lock((sync_mutex_t *)&execution->mutex);
   *out_status = execution->status;
-  cmeta_mutex_unlock((cmeta_mutex_t *)&execution->mutex);
+  sync_mutex_unlock((sync_mutex_t *)&execution->mutex);
   return SALTS_OK;
 }
 
@@ -569,13 +569,13 @@ int turbo_agent_execution_result_code(const turbo_agent_execution_t *execution,
   if (!execution || !out_result_code) {
     return SALTS_EINVAL;
   }
-  cmeta_mutex_lock((cmeta_mutex_t *)&execution->mutex);
+  sync_mutex_lock((sync_mutex_t *)&execution->mutex);
   if (!turbo_agent_execution_is_terminal(execution->status)) {
-    cmeta_mutex_unlock((cmeta_mutex_t *)&execution->mutex);
+    sync_mutex_unlock((sync_mutex_t *)&execution->mutex);
     return SALTS_EBUSY;
   }
   *out_result_code = execution->operation_rc;
-  cmeta_mutex_unlock((cmeta_mutex_t *)&execution->mutex);
+  sync_mutex_unlock((sync_mutex_t *)&execution->mutex);
   return SALTS_OK;
 }
 
@@ -585,11 +585,11 @@ int turbo_agent_execution_peek_result_internal(const turbo_agent_execution_t *ex
   if (out_summary) *out_summary = NULL;
   if (out_state) *out_state = NULL;
   if (!execution || !out_summary || !out_state) return SALTS_EINVAL;
-  cmeta_mutex_lock((cmeta_mutex_t *)&execution->mutex);
+  sync_mutex_lock((sync_mutex_t *)&execution->mutex);
   if (!turbo_agent_execution_is_terminal(execution->status)) rc = SALTS_EBUSY;
   else if (execution->result_taken) rc = SALTS_EALREADY;
   else { *out_summary = execution->summary; *out_state = execution->state; }
-  cmeta_mutex_unlock((cmeta_mutex_t *)&execution->mutex);
+  sync_mutex_unlock((sync_mutex_t *)&execution->mutex);
   return rc;
 }
 
@@ -598,13 +598,13 @@ int turbo_agent_execution_take_result(turbo_agent_execution_t *execution,
   if (!execution || !out_summary || !out_state) {
     return SALTS_EINVAL;
   }
-  cmeta_mutex_lock(&execution->mutex);
+  sync_mutex_lock(&execution->mutex);
   if (!turbo_agent_execution_is_terminal(execution->status)) {
-    cmeta_mutex_unlock(&execution->mutex);
+    sync_mutex_unlock(&execution->mutex);
     return SALTS_EBUSY;
   }
   if (execution->result_taken) {
-    cmeta_mutex_unlock(&execution->mutex);
+    sync_mutex_unlock(&execution->mutex);
     return SALTS_EALREADY;
   }
   *out_summary = NULL;
@@ -614,6 +614,6 @@ int turbo_agent_execution_take_result(turbo_agent_execution_t *execution,
   *out_state = execution->state;
   execution->summary = NULL;
   execution->state = NULL;
-  cmeta_mutex_unlock(&execution->mutex);
+  sync_mutex_unlock(&execution->mutex);
   return SALTS_OK;
 }

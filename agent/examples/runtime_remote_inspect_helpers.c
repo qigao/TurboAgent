@@ -1,3 +1,4 @@
+#include "runtime_remote_http_server.h"
 #include <http_server/http.h>
 #include "turbo_agent_graph.h"
 #include "turbo_agent_remote_app.h"
@@ -22,7 +23,7 @@ typedef struct {
 } runtime_remote_example_graph_registry_t;
 
 typedef struct {
-  chttp_server server;
+  runtime_remote_http_server server;
   int server_initialized;
   int server_started;
   int exit_code;
@@ -228,16 +229,13 @@ static int runtime_remote_example_server_start(runtime_remote_example_state_t *s
   if (!state || !state->remote || !endpoint_url || endpoint_capacity == 0u)
     return -1;
   config = runtime_remote_example_server_config();
-  status = chttp_server_init(&state->server, &config);
+  status = runtime_remote_http_server_init(&state->server, state->remote, &config, "/v1/runtime/jsonrpc");
   if (status != SALTS_OK) return -1;
   state->server_initialized = 1;
-  status = turbo_agent_runtime_remote_chttp_mount(
-      state->remote, &state->server, "/v1/runtime/jsonrpc");
-  if (status != SALTS_OK) return -1;
-  status = chttp_server_start(&state->server);
+  status = chttp_application_start(&state->server.app);
   if (status != SALTS_OK) return -1;
   state->server_started = 1;
-  status = chttp_server_port(&state->server, &port);
+  status = chttp_application_port(&state->server.app, &port);
   if (status != SALTS_OK || port == 0u) return -1;
   written = snprintf(endpoint_url, endpoint_capacity,
                      "http://127.0.0.1:%u/v1/runtime/jsonrpc",
@@ -260,11 +258,10 @@ static void runtime_remote_example_cleanup(runtime_remote_example_state_t *state
     state->client = NULL;
   }
   if (state->server_started) {
-    (void)chttp_server_stop(&state->server, RUNTIME_REMOTE_EXAMPLE_TIMEOUT_MS);
     state->server_started = 0;
   }
   if (state->server_initialized) {
-    (void)chttp_server_destroy(&state->server);
+    (void)chttp_application_close(&state->server.app, UINT32_MAX);
     state->server_initialized = 0;
   }
   if (state->remote) {

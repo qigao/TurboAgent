@@ -842,7 +842,7 @@ static int turbo_state_graph_store_file_delete(void *user_data, const char *snap
   return rc == 0 ? 0 : -1;
 }
 
-CXX_C_API turbo_state_graph_store_t turbo_state_graph_store_memory_create(void) {
+TURBO_RUNTIME_API turbo_state_graph_store_t turbo_state_graph_store_memory_create(void) {
   turbo_state_graph_store_t store = {0};
   turbo_state_graph_store_memory_backend_t *backend =
       (turbo_state_graph_store_memory_backend_t *)calloc(1, sizeof(*backend));
@@ -859,7 +859,7 @@ CXX_C_API turbo_state_graph_store_t turbo_state_graph_store_memory_create(void) 
   return store;
 }
 
-CXX_C_API turbo_state_graph_store_t turbo_state_graph_store_file_create(const char *root_dir) {
+TURBO_RUNTIME_API turbo_state_graph_store_t turbo_state_graph_store_file_create(const char *root_dir) {
   turbo_state_graph_store_t store = {0};
   turbo_state_graph_store_file_backend_t *backend = NULL;
   char *snapshots_dir = NULL;
@@ -890,7 +890,7 @@ CXX_C_API turbo_state_graph_store_t turbo_state_graph_store_file_create(const ch
   return store;
 }
 
-CXX_C_API void turbo_state_graph_store_destroy(turbo_state_graph_store_t *store) {
+TURBO_RUNTIME_API void turbo_state_graph_store_destroy(turbo_state_graph_store_t *store) {
   if (!store) {
     return;
   }
@@ -900,7 +900,7 @@ CXX_C_API void turbo_state_graph_store_destroy(turbo_state_graph_store_t *store)
   memset(store, 0, sizeof(*store));
 }
 
-CXX_C_API int turbo_state_graph_store_delete(const turbo_state_graph_store_t *store,
+TURBO_RUNTIME_API int turbo_state_graph_store_delete(const turbo_state_graph_store_t *store,
                                              const char *snapshot_id) {
   if (!store || !store->remove || !snapshot_id) {
     return -1;
@@ -908,7 +908,7 @@ CXX_C_API int turbo_state_graph_store_delete(const turbo_state_graph_store_t *st
   return store->remove(store->user_data, snapshot_id);
 }
 
-CXX_C_API int turbo_state_graph_store_list(const turbo_state_graph_store_t *store,
+TURBO_RUNTIME_API int turbo_state_graph_store_list(const turbo_state_graph_store_t *store,
                                            json_value_t **out_snapshot_ids_json) {
   char *serialized = NULL;
   json_value_t *json = NULL;
@@ -933,7 +933,7 @@ CXX_C_API int turbo_state_graph_store_list(const turbo_state_graph_store_t *stor
   return 0;
 }
 
-CXX_C_API int turbo_state_graph_store_get_snapshot_descriptor(
+TURBO_RUNTIME_API int turbo_state_graph_store_get_snapshot_descriptor(
     const turbo_state_graph_store_t *store, const char *snapshot_id,
     json_value_t **out_descriptor_json) {
   char *snapshot_json = NULL;
@@ -965,7 +965,7 @@ CXX_C_API int turbo_state_graph_store_get_snapshot_descriptor(
   return 0;
 }
 
-CXX_C_API int turbo_state_graph_store_list_snapshot_descriptors(
+TURBO_RUNTIME_API int turbo_state_graph_store_list_snapshot_descriptors(
     const turbo_state_graph_store_t *store, json_value_t **out_descriptors_json) {
   json_value_t *snapshot_ids = NULL;
   json_value_t *descriptors = NULL;
@@ -1002,7 +1002,7 @@ CXX_C_API int turbo_state_graph_store_list_snapshot_descriptors(
   return 0;
 }
 
-CXX_C_API int turbo_state_graph_store_list_snapshot_descriptors_filtered(
+TURBO_RUNTIME_API int turbo_state_graph_store_list_snapshot_descriptors_filtered(
     const turbo_state_graph_store_t *store,
     const turbo_state_graph_store_list_options_t *options,
     json_value_t **out_descriptors_json) {
@@ -1077,7 +1077,7 @@ CXX_C_API int turbo_state_graph_store_list_snapshot_descriptors_filtered(
   return 0;
 }
 
-CXX_C_API int turbo_state_graph_store_get_latest_snapshot_descriptor(
+TURBO_RUNTIME_API int turbo_state_graph_store_get_latest_snapshot_descriptor(
     const turbo_state_graph_store_t *store,
     const turbo_state_graph_store_list_options_t *options,
     json_value_t **out_descriptor_json) {
@@ -1115,7 +1115,7 @@ CXX_C_API int turbo_state_graph_store_get_latest_snapshot_descriptor(
   return 0;
 }
 
-CXX_C_API int turbo_state_graph_store_get_latest_snapshot_descriptor_for_thread(
+TURBO_RUNTIME_API int turbo_state_graph_store_get_latest_snapshot_descriptor_for_thread(
     const turbo_state_graph_store_t *store, const char *thread_id,
     json_value_t **out_descriptor_json) {
   turbo_state_graph_store_list_options_t options = {0};
@@ -1128,7 +1128,7 @@ CXX_C_API int turbo_state_graph_store_get_latest_snapshot_descriptor_for_thread(
                                                                out_descriptor_json);
 }
 
-CXX_C_API int turbo_state_graph_store_get_latest_snapshot_descriptor_for_run(
+TURBO_RUNTIME_API int turbo_state_graph_store_get_latest_snapshot_descriptor_for_run(
     const turbo_state_graph_store_t *store, const char *run_id,
     json_value_t **out_descriptor_json) {
   turbo_state_graph_store_list_options_t options = {0};
@@ -1141,7 +1141,7 @@ CXX_C_API int turbo_state_graph_store_get_latest_snapshot_descriptor_for_run(
                                                                out_descriptor_json);
 }
 
-CXX_C_API int turbo_state_graph_store_get_latest_snapshot_descriptor_for_history_entry(
+TURBO_RUNTIME_API int turbo_state_graph_store_get_latest_snapshot_descriptor_for_history_entry(
     const turbo_state_graph_store_t *store, const char *history_entry_id,
     json_value_t **out_descriptor_json) {
   turbo_state_graph_store_list_options_t options = {0};
@@ -1154,7 +1154,7 @@ CXX_C_API int turbo_state_graph_store_get_latest_snapshot_descriptor_for_history
                                                                out_descriptor_json);
 }
 
-CXX_C_API int turbo_state_graph_store_get_latest_snapshot_descriptor_for_checkpoint(
+TURBO_RUNTIME_API int turbo_state_graph_store_get_latest_snapshot_descriptor_for_checkpoint(
     const turbo_state_graph_store_t *store, const char *checkpoint_id,
     json_value_t **out_descriptor_json) {
   turbo_state_graph_store_list_options_t options = {0};
@@ -1167,7 +1167,7 @@ CXX_C_API int turbo_state_graph_store_get_latest_snapshot_descriptor_for_checkpo
                                                                out_descriptor_json);
 }
 
-CXX_C_API int turbo_state_graph_store_get_latest_snapshot_id(
+TURBO_RUNTIME_API int turbo_state_graph_store_get_latest_snapshot_id(
     const turbo_state_graph_store_t *store,
     const turbo_state_graph_store_list_options_t *options, char **out_snapshot_id) {
   json_value_t *descriptor = NULL;
@@ -1195,7 +1195,7 @@ CXX_C_API int turbo_state_graph_store_get_latest_snapshot_id(
   return 0;
 }
 
-CXX_C_API int turbo_state_graph_store_get_latest_snapshot_id_for_thread(
+TURBO_RUNTIME_API int turbo_state_graph_store_get_latest_snapshot_id_for_thread(
     const turbo_state_graph_store_t *store, const char *thread_id,
     char **out_snapshot_id) {
   turbo_state_graph_store_list_options_t options = {0};
@@ -1207,7 +1207,7 @@ CXX_C_API int turbo_state_graph_store_get_latest_snapshot_id_for_thread(
   return turbo_state_graph_store_get_latest_snapshot_id(store, &options, out_snapshot_id);
 }
 
-CXX_C_API int turbo_state_graph_store_get_latest_snapshot_id_for_run(
+TURBO_RUNTIME_API int turbo_state_graph_store_get_latest_snapshot_id_for_run(
     const turbo_state_graph_store_t *store, const char *run_id, char **out_snapshot_id) {
   turbo_state_graph_store_list_options_t options = {0};
 
@@ -1218,7 +1218,7 @@ CXX_C_API int turbo_state_graph_store_get_latest_snapshot_id_for_run(
   return turbo_state_graph_store_get_latest_snapshot_id(store, &options, out_snapshot_id);
 }
 
-CXX_C_API int turbo_state_graph_store_get_latest_snapshot_id_for_history_entry(
+TURBO_RUNTIME_API int turbo_state_graph_store_get_latest_snapshot_id_for_history_entry(
     const turbo_state_graph_store_t *store, const char *history_entry_id,
     char **out_snapshot_id) {
   turbo_state_graph_store_list_options_t options = {0};
@@ -1230,7 +1230,7 @@ CXX_C_API int turbo_state_graph_store_get_latest_snapshot_id_for_history_entry(
   return turbo_state_graph_store_get_latest_snapshot_id(store, &options, out_snapshot_id);
 }
 
-CXX_C_API int turbo_state_graph_store_get_latest_snapshot_id_for_checkpoint(
+TURBO_RUNTIME_API int turbo_state_graph_store_get_latest_snapshot_id_for_checkpoint(
     const turbo_state_graph_store_t *store, const char *checkpoint_id,
     char **out_snapshot_id) {
   turbo_state_graph_store_list_options_t options = {0};
@@ -1242,7 +1242,7 @@ CXX_C_API int turbo_state_graph_store_get_latest_snapshot_id_for_checkpoint(
   return turbo_state_graph_store_get_latest_snapshot_id(store, &options, out_snapshot_id);
 }
 
-CXX_C_API turbo_state_graph_status_t turbo_state_graph_store_load_latest_snapshot(
+TURBO_RUNTIME_API turbo_state_graph_status_t turbo_state_graph_store_load_latest_snapshot(
     const turbo_state_graph_store_t *store,
     const turbo_state_graph_store_list_options_t *options,
     turbo_state_graph_t *graph) {
@@ -1266,7 +1266,7 @@ CXX_C_API turbo_state_graph_status_t turbo_state_graph_store_load_latest_snapsho
   return status;
 }
 
-CXX_C_API turbo_state_graph_status_t turbo_state_graph_store_load_latest_snapshot_for_thread(
+TURBO_RUNTIME_API turbo_state_graph_status_t turbo_state_graph_store_load_latest_snapshot_for_thread(
     const turbo_state_graph_store_t *store, const char *thread_id,
     turbo_state_graph_t *graph) {
   turbo_state_graph_store_list_options_t options = {0};
@@ -1278,7 +1278,7 @@ CXX_C_API turbo_state_graph_status_t turbo_state_graph_store_load_latest_snapsho
   return turbo_state_graph_store_load_latest_snapshot(store, &options, graph);
 }
 
-CXX_C_API turbo_state_graph_status_t turbo_state_graph_store_load_latest_snapshot_for_run(
+TURBO_RUNTIME_API turbo_state_graph_status_t turbo_state_graph_store_load_latest_snapshot_for_run(
     const turbo_state_graph_store_t *store, const char *run_id,
     turbo_state_graph_t *graph) {
   turbo_state_graph_store_list_options_t options = {0};
@@ -1290,7 +1290,7 @@ CXX_C_API turbo_state_graph_status_t turbo_state_graph_store_load_latest_snapsho
   return turbo_state_graph_store_load_latest_snapshot(store, &options, graph);
 }
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_store_load_latest_snapshot_for_history_entry(
     const turbo_state_graph_store_t *store, const char *history_entry_id,
     turbo_state_graph_t *graph) {
@@ -1303,7 +1303,7 @@ turbo_state_graph_store_load_latest_snapshot_for_history_entry(
   return turbo_state_graph_store_load_latest_snapshot(store, &options, graph);
 }
 
-CXX_C_API turbo_state_graph_status_t
+TURBO_RUNTIME_API turbo_state_graph_status_t
 turbo_state_graph_store_load_latest_snapshot_for_checkpoint(
     const turbo_state_graph_store_t *store, const char *checkpoint_id,
     turbo_state_graph_t *graph) {
@@ -1316,7 +1316,7 @@ turbo_state_graph_store_load_latest_snapshot_for_checkpoint(
   return turbo_state_graph_store_load_latest_snapshot(store, &options, graph);
 }
 
-CXX_C_API turbo_state_graph_status_t turbo_state_graph_store_save_snapshot(
+TURBO_RUNTIME_API turbo_state_graph_status_t turbo_state_graph_store_save_snapshot(
     const turbo_state_graph_store_t *store, const char *snapshot_id,
     const turbo_state_graph_t *graph) {
   char *snapshot_json = NULL;
@@ -1336,7 +1336,7 @@ CXX_C_API turbo_state_graph_status_t turbo_state_graph_store_save_snapshot(
   return status;
 }
 
-CXX_C_API turbo_state_graph_status_t turbo_state_graph_store_load_snapshot(
+TURBO_RUNTIME_API turbo_state_graph_status_t turbo_state_graph_store_load_snapshot(
     const turbo_state_graph_store_t *store, const char *snapshot_id,
     turbo_state_graph_t *graph) {
   char *snapshot_json = NULL;

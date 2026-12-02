@@ -1,15 +1,15 @@
 #include "tinytest.h"
 #include "../src/turbo_agent_tool_executor_internal.h"
-#include <salts/clock.h>
-#include <salts/thread.h>
+#include <core/clock.h>
+#include <threads/threads.h>
 #include <stdatomic.h>
 
 /* Compile the actual gate with a test-only condition scheduler. Public symbols
  * are renamed after their headers are loaded, so the installed Agent and its
  * ABI stay untouched, including on Windows. No gate logic is copied here. */
 typedef struct wakeup_schedule_s {
-  cmeta_cond_t stopped;
-  cmeta_cond_t survivor;
+  sync_cond_t stopped;
+  sync_cond_t survivor;
   atomic_int stopped_waiting;
   atomic_int survivor_waiting;
   int stopped_ready;
@@ -19,14 +19,14 @@ typedef struct wakeup_schedule_s {
 
 static wakeup_schedule_t schedule;
 
-static void wakeup_wait(cmeta_cond_t *cond, cmeta_mutex_t *mutex) {
+static void wakeup_wait(sync_cond_t *cond, sync_mutex_t *mutex) {
   (void)cond;
   atomic_store(&schedule.survivor_waiting, 1);
   while (!schedule.survivor_ready)
-    cmeta_cond_wait(&schedule.survivor, mutex);
+    sync_cond_wait(&schedule.survivor, mutex);
 }
 
-static int wakeup_timedwait(cmeta_cond_t *cond, cmeta_mutex_t *mutex,
+static int wakeup_timedwait(sync_cond_t *cond, sync_mutex_t *mutex,
                             uint64_t timeout_ns) {
   (void)cond;
   (void)timeout_ns;
@@ -35,20 +35,20 @@ static int wakeup_timedwait(cmeta_cond_t *cond, cmeta_mutex_t *mutex,
    * after its token has stopped. Real conditions still release/reacquire the
    * production mutex; predicates exclude spurious wakeups from the schedule. */
   while (!schedule.stopped_ready)
-    cmeta_cond_wait(&schedule.stopped, mutex);
+    sync_cond_wait(&schedule.stopped, mutex);
   return SALTS_OK;
 }
 
-static void wakeup_signal(cmeta_cond_t *cond) {
+static void wakeup_signal(sync_cond_t *cond) {
   (void)cond;
   /* POSIX/Windows conditions need not choose a particular waiter. Force the
    * legal adverse choice: owner -> stopped waiter -> token-free survivor. */
   if (++schedule.signals == 1) {
     schedule.stopped_ready = 1;
-    cmeta_cond_signal(&schedule.stopped);
+    sync_cond_signal(&schedule.stopped);
   } else {
     schedule.survivor_ready = 1;
-    cmeta_cond_signal(&schedule.survivor);
+    sync_cond_signal(&schedule.survivor);
   }
 }
 
@@ -57,13 +57,13 @@ static void wakeup_signal(cmeta_cond_t *cond) {
 #define turbo_agent_tool_executor_destroy wakeup_executor_destroy
 #define turbo_agent_tool_executor_configure wakeup_executor_configure
 #define turbo_agent_tool_executor_execute wakeup_executor_execute
-#define cmeta_cond_wait wakeup_wait
-#define cmeta_cond_timedwait wakeup_timedwait
-#define cmeta_cond_signal wakeup_signal
+#define sync_cond_wait wakeup_wait
+#define sync_cond_timedwait wakeup_timedwait
+#define sync_cond_signal wakeup_signal
 #include "../src/turbo_agent_tool_executor.c"
-#undef cmeta_cond_signal
-#undef cmeta_cond_timedwait
-#undef cmeta_cond_wait
+#undef sync_cond_signal
+#undef sync_cond_timedwait
+#undef sync_cond_wait
 #undef turbo_agent_tool_executor_execute
 #undef turbo_agent_tool_executor_configure
 #undef turbo_agent_tool_executor_destroy
@@ -86,10 +86,10 @@ static void wakeup_acquire(void *user_data) {
 }
 
 static int wakeup_observe(atomic_int *value) {
-  uint64_t deadline = cmeta_monotonic_ms() + 2000;
+  uint64_t deadline = monotonic_ms() + 2000;
   while (!atomic_load(value)) {
-    if (cmeta_monotonic_ms() >= deadline) return 0;
-    cmeta_sleep_ms(1);
+    if (monotonic_ms() >= deadline) return 0;
+    sleep_ms(1);
   }
   return 1;
 }
@@ -108,19 +108,19 @@ spec("ToolExecutor stopped waiter wakeup handoff") {
       turbo_cancel_token_t *token = NULL;
       atomic_uint_fast64_t now;
       wakeup_caller_t callers[2] = {0};
-      cmeta_thread_t threads[2] = {0};
+      sync_thread_t threads[2] = {0};
       int completed_before_rescue;
 
-      atomic_init(&now, cmeta_monotonic_ms());
+      atomic_init(&now, monotonic_ms());
       atomic_init(&schedule.stopped_waiting, 0);
       atomic_init(&schedule.survivor_waiting, 0);
       schedule.stopped_ready = 0;
       schedule.survivor_ready = 0;
       schedule.signals = 0;
-      cmeta_cond_init(&schedule.stopped);
-      cmeta_cond_init(&schedule.survivor);
-      cmeta_mutex_init(&executor.batch_mutex);
-      cmeta_cond_init(&executor.batch_changed);
+      sync_cond_init(&schedule.stopped);
+      sync_cond_init(&schedule.survivor);
+      sync_mutex_init(&executor.batch_mutex);
+      sync_cond_init(&executor.batch_changed);
       check_not_null(schedule.stopped);
       check_not_null(schedule.survivor);
       check_not_null(executor.batch_mutex);
@@ -141,7 +141,7 @@ spec("ToolExecutor stopped waiter wakeup handoff") {
         callers[i].executor = &executor;
         callers[i].token = i == 0 ? token : NULL;
         atomic_init(&callers[i].done, 0);
-        check_equal(cmeta_thread_create(&threads[i], wakeup_acquire, &callers[i]),
+        check_equal(sync_thread_create(&threads[i], wakeup_acquire, &callers[i]),
                     SALTS_OK);
       }
       check_true(wakeup_observe(&schedule.stopped_waiting));
@@ -158,14 +158,14 @@ spec("ToolExecutor stopped waiter wakeup handoff") {
 
       /* A missing handoff fails a bounded assertion rather than hanging join.
        * This is cleanup only and cannot satisfy completed_before_rescue. */
-      cmeta_mutex_lock(&executor.batch_mutex);
+      sync_mutex_lock(&executor.batch_mutex);
       schedule.stopped_ready = 1;
       schedule.survivor_ready = 1;
-      cmeta_cond_signal(&schedule.stopped);
-      cmeta_cond_signal(&schedule.survivor);
-      cmeta_mutex_unlock(&executor.batch_mutex);
+      sync_cond_signal(&schedule.stopped);
+      sync_cond_signal(&schedule.survivor);
+      sync_mutex_unlock(&executor.batch_mutex);
       for (int i = 0; i < 2; ++i)
-        check_equal(cmeta_thread_join(&threads[i]), SALTS_OK);
+        check_equal(sync_thread_join(&threads[i]), SALTS_OK);
 
       check_true(completed_before_rescue);
       check_equal(callers[0].status, deadline_case ? TURBO_TOOL_DEADLINE_EXCEEDED
@@ -175,10 +175,10 @@ spec("ToolExecutor stopped waiter wakeup handoff") {
       check_equal(executor.batch_active, 0);
       turbo_cancel_token_release(token);
       turbo_cancel_source_destroy(source);
-      cmeta_cond_destroy(&executor.batch_changed);
-      cmeta_mutex_destroy(&executor.batch_mutex);
-      cmeta_cond_destroy(&schedule.survivor);
-      cmeta_cond_destroy(&schedule.stopped);
+      sync_cond_destroy(&executor.batch_changed);
+      sync_mutex_destroy(&executor.batch_mutex);
+      sync_cond_destroy(&schedule.survivor);
+      sync_cond_destroy(&schedule.stopped);
     }
   }
 }

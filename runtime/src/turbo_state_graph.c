@@ -1,6 +1,6 @@
 #include "turbo_state_graph.h"
 
-#include <tstr.h>
+#include <core/tstr.h>
 #include <json_parser.h>
 
 #include <stdio.h>

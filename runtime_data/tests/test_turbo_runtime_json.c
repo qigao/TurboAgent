@@ -111,10 +111,10 @@ spec("runtime json") {
     static const char yaml[] = "name: agent\ncount: 2\n";
     static const char xml[] = "<root><name>agent</name></root>";
     cyaml_doc_t *yaml_doc = NULL;
-    salts_xml_document xml_doc = {0};
+    xml_document xml_doc = {0};
     json_value_t *yaml_json = NULL;
-    salts_xml_node xml_root = {0};
-    salts_xml_node xml_name_node = {0};
+    xml_node xml_root = {0};
+    xml_node xml_name_node = {0};
     char *xml_name = NULL;
 
     yaml_doc = cyaml_parse(yaml, sizeof(yaml) - 1, NULL, NULL);
@@ -127,18 +127,18 @@ spec("runtime json") {
     check_true(turbo_runtime_json_value_as_int64(
                    json_object_get(yaml_json, "count"), 0) == INT64_C(2));
 
-    check_equal(salts_xml_parse(&xml_doc, xml, sizeof(xml) - 1, NULL, NULL),
+    check_equal(xml_parse(&xml_doc, xml, sizeof(xml) - 1, NULL, NULL),
                  SALTS_XML_OK);
-    xml_root = salts_xml_document_root(&xml_doc);
+    xml_root = xml_document_root(&xml_doc);
     check_true(xml_root.impl != NULL);
-    check_true(salts_xml_node_child_count(xml_root) > 0);
-    xml_name_node = salts_xml_node_child_at(xml_root, 0);
+    check_true(xml_node_child_count(xml_root) > 0);
+    xml_name_node = xml_node_child_at(xml_root, 0);
     check_true(xml_name_node.impl != NULL);
-    xml_name = salts_xml_node_text_dup(xml_name_node);
+    xml_name = xml_node_text_dup(xml_name_node);
     check_equal(xml_name, "agent");
 
-    salts_xml_owned_string_free(xml_name);
-    salts_xml_document_destroy(&xml_doc);
+    xml_owned_string_free(xml_name);
+    xml_document_destroy(&xml_doc);
     turbo_runtime_json_destroy(yaml_json);
     cyaml_free(yaml_doc);
   }

@@ -64,7 +64,7 @@ typedef struct turbo_agent_memory_store_s {
  * @brief Create one heap-backed namespaced long-term memory store.
  * @return Store callbacks with owned user_data, or a zeroed store on failure.
  */
-CXX_C_API turbo_agent_memory_store_t turbo_agent_memory_store_memory_create(void);
+TURBO_AGENT_API turbo_agent_memory_store_t turbo_agent_memory_store_memory_create(void);
 
 /**
  * @brief Create one file-backed namespaced long-term memory store.
@@ -75,7 +75,7 @@ CXX_C_API turbo_agent_memory_store_t turbo_agent_memory_store_memory_create(void
  * @param root_dir Root directory. Created on demand when missing.
  * @return Store callbacks with owned user_data, or a zeroed store on failure.
  */
-CXX_C_API turbo_agent_memory_store_t
+TURBO_AGENT_API turbo_agent_memory_store_t
 turbo_agent_memory_store_file_create(const char *root_dir);
 
 /**
@@ -86,7 +86,7 @@ turbo_agent_memory_store_file_create(const char *root_dir);
  *
  * @param store Store to clear. May be NULL.
  */
-CXX_C_API void turbo_agent_memory_store_destroy(turbo_agent_memory_store_t *store);
+TURBO_AGENT_API void turbo_agent_memory_store_destroy(turbo_agent_memory_store_t *store);
 
 /**
  * @brief Load one JSON value by namespace/key.
@@ -96,7 +96,7 @@ CXX_C_API void turbo_agent_memory_store_destroy(turbo_agent_memory_store_t *stor
  * @param out_value_json Serialized JSON value owned by caller on success.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_memory_get(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_get(const turbo_agent_memory_store_t *store,
                                      const char *memory_namespace, const char *key,
                                      char **out_value_json);
 
@@ -108,7 +108,7 @@ CXX_C_API int turbo_agent_memory_get(const turbo_agent_memory_store_t *store,
  * @param value_json Serialized JSON value.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_memory_put(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_put(const turbo_agent_memory_store_t *store,
                                      const char *memory_namespace, const char *key,
                                      const char *value_json);
 
@@ -119,7 +119,7 @@ CXX_C_API int turbo_agent_memory_put(const turbo_agent_memory_store_t *store,
  * @param key Stable key inside the namespace.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_memory_delete(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_delete(const turbo_agent_memory_store_t *store,
                                         const char *memory_namespace, const char *key);
 
 /**
@@ -135,7 +135,7 @@ CXX_C_API int turbo_agent_memory_delete(const turbo_agent_memory_store_t *store,
  * @param out_records_json JSON array owned by caller on success.
  * @return 0 on success, negative on error.
  */
-CXX_C_API int turbo_agent_memory_list(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_list(const turbo_agent_memory_store_t *store,
                                       const char *namespace_prefix,
                                       json_value_t **out_records_json);
 
@@ -154,7 +154,7 @@ CXX_C_API int turbo_agent_memory_list(const turbo_agent_memory_store_t *store,
  * `created_at` is currently `null` for legacy records that do not persist
  * timestamps yet.
  */
-CXX_C_API int turbo_agent_memory_list_records(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_list_records(const turbo_agent_memory_store_t *store,
                                               const char *namespace_prefix,
                                               json_value_t **out_records_json);
 
@@ -170,7 +170,7 @@ CXX_C_API int turbo_agent_memory_list_records(const turbo_agent_memory_store_t *
  * - `metadata`
  * - `created_at`
  */
-CXX_C_API int turbo_agent_memory_get_record(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_get_record(const turbo_agent_memory_store_t *store,
                                             const char *memory_namespace, const char *key,
                                             json_value_t **out_record_json);
 
@@ -180,14 +180,14 @@ CXX_C_API int turbo_agent_memory_get_record(const turbo_agent_memory_store_t *st
  * `context` records are reconstructed from canonical fields. Other record kinds
  * currently require one optional `value_json` string field on the input record.
  */
-CXX_C_API int turbo_agent_memory_put_record(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_put_record(const turbo_agent_memory_store_t *store,
                                             const json_value_t *record_json);
 
 /**
  * @brief Validate one canonical long-term memory record.
  * @return 0 when the record matches the public contract, negative on error.
  */
-CXX_C_API int turbo_agent_memory_validate_record(const json_value_t *record_json);
+TURBO_AGENT_API int turbo_agent_memory_validate_record(const json_value_t *record_json);
 
 /**
  * @brief Query canonical memory records with lightweight in-process filters.
@@ -212,7 +212,7 @@ CXX_C_API int turbo_agent_memory_validate_record(const json_value_t *record_json
  * Empty strings are treated the same as NULL for extended filters. The native
  * backend callback signature remains unchanged.
  */
-CXX_C_API int turbo_agent_memory_query_records(const turbo_agent_memory_store_t *store,
+TURBO_AGENT_API int turbo_agent_memory_query_records(const turbo_agent_memory_store_t *store,
                                                const char *namespace_prefix, const char *kind,
                                                const char *key_prefix,
                                                const char *text_substring,
@@ -221,7 +221,7 @@ CXX_C_API int turbo_agent_memory_query_records(const turbo_agent_memory_store_t 
 /**
  * @brief Query canonical memory records with one options struct.
  */
-CXX_C_API int turbo_agent_memory_query_records_ex(
+TURBO_AGENT_API int turbo_agent_memory_query_records_ex(
     const turbo_agent_memory_store_t *store, const turbo_agent_memory_query_options_t *options,
     json_value_t **out_records_json);
 

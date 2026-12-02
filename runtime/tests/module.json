@@ -1,0 +1,30 @@
+{
+  "forEach": [
+    {
+      "files": ["test_*.c"],
+      "target": {
+        "kind": "executable",
+        "private": {
+          "deps": ["turbo_runtime", "tinytest", "json_parser", "runtime_core", "runtime_data", "salts"]
+        },
+        "test": {},
+        "when": {
+          "native": true
+        }
+      },
+      "exclude": ["test_turbo_runtime_store_sqlite.c"]
+    }
+  ],
+  "targets": {
+    "test_turbo_runtime_store_sqlite": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_runtime_store_sqlite.c"]
+      },
+      "private": {
+        "deps": ["turbo_runtime", "tinytest", "sqlite3", "json_parser", "runtime_data", "salts"]
+      },
+      "test": {}
+    }
+  }
+}

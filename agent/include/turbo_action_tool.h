@@ -45,19 +45,19 @@ typedef struct turbo_action_tool_definition_s {
   void *user_data;
 } turbo_action_tool_definition_t;
 
-CXX_C_API turbo_action_tool_registry_t *turbo_action_tool_registry_create(void);
-CXX_C_API void turbo_action_tool_registry_destroy(turbo_action_tool_registry_t *registry);
-CXX_C_API turbo_action_tool_status_t
+TURBO_AGENT_API turbo_action_tool_registry_t *turbo_action_tool_registry_create(void);
+TURBO_AGENT_API void turbo_action_tool_registry_destroy(turbo_action_tool_registry_t *registry);
+TURBO_AGENT_API turbo_action_tool_status_t
 turbo_action_tool_registry_add(turbo_action_tool_registry_t *registry,
                                const turbo_action_tool_definition_t *definition);
-CXX_C_API size_t
+TURBO_AGENT_API size_t
 turbo_action_tool_registry_count(const turbo_action_tool_registry_t *registry);
-CXX_C_API const turbo_action_tool_definition_t *
+TURBO_AGENT_API const turbo_action_tool_definition_t *
 turbo_action_tool_registry_find(const turbo_action_tool_registry_t *registry, const char *name);
-CXX_C_API turbo_action_tool_status_t
+TURBO_AGENT_API turbo_action_tool_status_t
 turbo_action_tool_registry_execute(const turbo_action_tool_registry_t *registry, const char *name,
                                    const json_value_t *args, json_value_t **out_result);
-CXX_C_API json_value_t *
+TURBO_AGENT_API json_value_t *
 turbo_action_tool_registry_build_openai_chat_tools(const turbo_action_tool_registry_t *registry);
 /**
  * @brief Build a legacy tool registry bridge from the current action definitions.
@@ -66,17 +66,17 @@ turbo_action_tool_registry_build_openai_chat_tools(const turbo_action_tool_regis
  * registry may be destroyed after this call; handler user_data remains
  * caller-owned just like it is for the action registry itself.
  */
-CXX_C_API turbo_tool_registry_t *
+TURBO_AGENT_API turbo_tool_registry_t *
 turbo_action_tool_registry_build_tool_registry_bridge(
     const turbo_action_tool_registry_t *registry);
 
-CXX_C_API json_value_t *turbo_action_result_create(int ok, const char *summary);
-CXX_C_API int turbo_action_result_set_command_fields(json_value_t *result, int exit_code,
+TURBO_AGENT_API json_value_t *turbo_action_result_create(int ok, const char *summary);
+TURBO_AGENT_API int turbo_action_result_set_command_fields(json_value_t *result, int exit_code,
                                                      const char *stdout_text,
                                                      const char *stderr_text);
-CXX_C_API int turbo_action_result_add_changed_file(json_value_t *result, const char *path);
-CXX_C_API int turbo_action_result_set_retryable(json_value_t *result, int retryable);
-CXX_C_API int turbo_action_result_validate(const json_value_t *result);
+TURBO_AGENT_API int turbo_action_result_add_changed_file(json_value_t *result, const char *path);
+TURBO_AGENT_API int turbo_action_result_set_retryable(json_value_t *result, int retryable);
+TURBO_AGENT_API int turbo_action_result_validate(const json_value_t *result);
 
 #ifdef __cplusplus
 }

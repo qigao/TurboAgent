@@ -98,9 +98,9 @@ suite runs the offline `test_single_agent_report` integration scenarios. No live
 or paid request is used by those tests. For a configured Linux CI preset, for example:
 
 ```sh
-cmake --preset ci-linux-release
-cmake --build --preset ci-linux-release
-ctest --preset ci-linux-release --output-on-failure -R 'test_single_agent_report|test_turbo_agent_router'
+slate build --preset tests
+slate test --preset tests --filter test_single_agent_report
+slate test --preset tests --filter test_turbo_agent_router
 ```
 
 For a deliberate live invocation, configure the ordinary `OPENAI_*` provider settings

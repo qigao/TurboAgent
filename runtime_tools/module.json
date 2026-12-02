@@ -1,0 +1,39 @@
+{
+  "kind": "shared",
+  "sources": {
+    "files": ["src/turbo_tool_registry.c", "src/turbo_tool_runtime.c", "src/turbo_tool_schema.c"]
+  },
+  "public": {
+    "deps": ["runtime_core", "runtime_data", "json_parser", "cmeta_cmeta"],
+    "includeDirs": ["include", "$root/include"]
+  },
+  "name": "runtime_tools",
+  "private": {
+    "defines": {
+      "TURBO_RUNTIME_TOOLS_API": "TURBO_EXPORT"
+    }
+  },
+  "install": {
+    "headers": [
+      {
+        "from": "include",
+        "to": "include"
+      },
+      {
+        "from": "../include",
+        "to": "include"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "when": {
+        "os": ["linux", "macos", "android"]
+      },
+      "private": {
+        "libs": ["m"]
+      }
+    }
+  ],
+  "include": ["tests/module.json"]
+}

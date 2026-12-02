@@ -1,6 +1,6 @@
 #include "tinytest.h"
 #include <json_parser.h>
-#include <tstr.h>
+#include <core/tstr.h>
 #include "turbo_agent_app.h"
 #include "turbo_agent_policy.h"
 #include "turbo_agent_session.h"

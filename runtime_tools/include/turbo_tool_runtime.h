@@ -108,19 +108,19 @@ typedef struct turbo_tool_runtime_vtable_v4_s {
  * @param impl Backend implementation pointer owned by the runtime.
  * @return Runtime handle or NULL on allocation failure.
  */
-CXX_C_API turbo_tool_runtime_t *turbo_tool_runtime_create(const turbo_tool_runtime_vtable_t *vtable,
+TURBO_RUNTIME_TOOLS_API turbo_tool_runtime_t *turbo_tool_runtime_create(const turbo_tool_runtime_vtable_t *vtable,
                                                           void *impl);
 
 /** Create a runtime that can receive borrowed invocation context. */
-CXX_C_API turbo_tool_runtime_t *
+TURBO_RUNTIME_TOOLS_API turbo_tool_runtime_t *
 turbo_tool_runtime_create_v2(const turbo_tool_runtime_vtable_v2_t *vtable, void *impl);
 
 /** Create a runtime whose catalog can publish canonical result contracts. */
-CXX_C_API turbo_tool_runtime_t *
+TURBO_RUNTIME_TOOLS_API turbo_tool_runtime_t *
 turbo_tool_runtime_create_v3(const turbo_tool_runtime_vtable_v3_t *vtable, void *impl);
 
 /** Create a runtime whose catalog can publish canonical semantic effects. */
-CXX_C_API turbo_tool_runtime_t *
+TURBO_RUNTIME_TOOLS_API turbo_tool_runtime_t *
 turbo_tool_runtime_create_v4(const turbo_tool_runtime_vtable_v4_t *vtable, void *impl);
 
 /**
@@ -128,20 +128,20 @@ turbo_tool_runtime_create_v4(const turbo_tool_runtime_vtable_v4_t *vtable, void 
  * @param runtime Runtime handle.
  * @return Same runtime handle, or NULL.
  */
-CXX_C_API turbo_tool_runtime_t *turbo_tool_runtime_retain(turbo_tool_runtime_t *runtime);
+TURBO_RUNTIME_TOOLS_API turbo_tool_runtime_t *turbo_tool_runtime_retain(turbo_tool_runtime_t *runtime);
 
 /**
  * @brief Release and destroy a runtime when the last reference drops.
  * @param runtime Runtime handle, may be NULL.
  */
-CXX_C_API void turbo_tool_runtime_destroy(turbo_tool_runtime_t *runtime);
+TURBO_RUNTIME_TOOLS_API void turbo_tool_runtime_destroy(turbo_tool_runtime_t *runtime);
 
 /**
  * @brief Return the number of exported tools in a runtime.
  * @param runtime Runtime handle.
  * @return Tool count.
  */
-CXX_C_API size_t turbo_tool_runtime_count(const turbo_tool_runtime_t *runtime);
+TURBO_RUNTIME_TOOLS_API size_t turbo_tool_runtime_count(const turbo_tool_runtime_t *runtime);
 
 /**
  * @brief Read one exported tool descriptor by index.
@@ -150,7 +150,7 @@ CXX_C_API size_t turbo_tool_runtime_count(const turbo_tool_runtime_t *runtime);
  * @param out_tool Borrowed descriptor view populated on success.
  * @return Status code.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_runtime_get_tool(const turbo_tool_runtime_t *runtime,
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_runtime_get_tool(const turbo_tool_runtime_t *runtime,
                                                           size_t index,
                                                           turbo_tool_runtime_tool_t *out_tool);
 
@@ -158,7 +158,7 @@ CXX_C_API turbo_tool_status_t turbo_tool_runtime_get_tool(const turbo_tool_runti
  * Read the additive result-aware catalog view.
  * Legacy runtimes return the base descriptor with an opaque result contract.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_runtime_get_tool_v2(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_runtime_get_tool_v2(
     const turbo_tool_runtime_t *runtime, size_t index,
     turbo_tool_runtime_tool_v2_t *out_tool);
 
@@ -166,7 +166,7 @@ CXX_C_API turbo_tool_status_t turbo_tool_runtime_get_tool_v2(
  * Read the additive result/effect-aware catalog view.
  * Legacy runtimes surface TURBO_TOOL_EFFECT_UNKNOWN.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_runtime_get_tool_v3(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_runtime_get_tool_v3(
     const turbo_tool_runtime_t *runtime, size_t index,
     turbo_tool_runtime_tool_v3_t *out_tool);
 
@@ -178,13 +178,13 @@ CXX_C_API turbo_tool_status_t turbo_tool_runtime_get_tool_v3(
  * @param out_output Output string allocated with malloc/free on success.
  * @return Status code.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_runtime_invoke(turbo_tool_runtime_t *runtime,
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_runtime_invoke(turbo_tool_runtime_t *runtime,
                                                         const char *name,
                                                         const char *arguments_json,
                                                         char **out_output);
 
 /** Invoke with generic execution context; v1 runtimes fall back to invoke(). */
-CXX_C_API turbo_tool_status_t turbo_tool_runtime_invoke_with_context(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_runtime_invoke_with_context(
     turbo_tool_runtime_t *runtime, const char *name, const char *arguments_json,
     const turbo_tool_execution_context_t *context, char **out_output);
 
@@ -196,13 +196,13 @@ CXX_C_API turbo_tool_status_t turbo_tool_runtime_invoke_with_context(
  * @param out_result Output runtime value owned by caller.
  * @return Status code.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_runtime_invoke_json_value(turbo_tool_runtime_t *runtime,
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_runtime_invoke_json_value(turbo_tool_runtime_t *runtime,
                                                                    const char *name,
                                                                    const json_value_t *arguments,
                                                                    json_value_t **out_result);
 
 /** JSON-native context-aware invoke; v1 runtimes fall back compatibly. */
-CXX_C_API turbo_tool_status_t turbo_tool_runtime_invoke_json_value_with_context(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_runtime_invoke_json_value_with_context(
     turbo_tool_runtime_t *runtime, const char *name, const json_value_t *arguments,
     const turbo_tool_execution_context_t *context, json_value_t **out_result);
 
@@ -216,7 +216,7 @@ CXX_C_API turbo_tool_status_t turbo_tool_runtime_invoke_json_value_with_context(
  * @param runtime Runtime handle.
  * @return Registry owned by caller, or NULL on failure.
  */
-CXX_C_API turbo_tool_registry_t *
+TURBO_RUNTIME_TOOLS_API turbo_tool_registry_t *
 turbo_tool_runtime_build_registry_bridge(turbo_tool_runtime_t *runtime);
 
 /**
@@ -233,7 +233,7 @@ turbo_tool_runtime_build_registry_bridge(turbo_tool_runtime_t *runtime);
  * @param execution_policy Policy applied to every tool in this runtime.
  * @return Status code; duplicate names return TURBO_TOOL_DUPLICATE.
  */
-CXX_C_API turbo_tool_status_t
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t
 turbo_tool_runtime_add_to_registry(turbo_tool_runtime_t *runtime, turbo_tool_registry_t *registry,
                                    const turbo_tool_execution_policy_t *execution_policy);
 
@@ -241,7 +241,7 @@ turbo_tool_runtime_add_to_registry(turbo_tool_runtime_t *runtime, turbo_tool_reg
  * @brief Create an in-process native runtime backed by function tool callbacks.
  * @return Runtime handle or NULL on allocation failure.
  */
-CXX_C_API turbo_tool_runtime_t *turbo_tool_runtime_native_create(void);
+TURBO_RUNTIME_TOOLS_API turbo_tool_runtime_t *turbo_tool_runtime_native_create(void);
 
 /**
  * @brief Add one native callback tool to a native runtime.
@@ -249,15 +249,15 @@ CXX_C_API turbo_tool_runtime_t *turbo_tool_runtime_native_create(void);
  * @param definition Tool definition copied into the owned backend registry.
  * @return Status code.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_runtime_native_add_tool(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_runtime_native_add_tool(
     turbo_tool_runtime_t *runtime, const turbo_tool_definition_t *definition);
 
 /** Add one native callback tool with the canonical v5 result contract surface. */
-CXX_C_API turbo_tool_status_t turbo_tool_runtime_native_add_tool_v5(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_runtime_native_add_tool_v5(
     turbo_tool_runtime_t *runtime, const turbo_tool_definition_v5_t *definition);
 
 /** Add one native callback tool with canonical result + semantic effects. */
-CXX_C_API turbo_tool_status_t turbo_tool_runtime_native_add_tool_v6(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_runtime_native_add_tool_v6(
     turbo_tool_runtime_t *runtime, const turbo_tool_definition_v6_t *definition);
 
 /**
@@ -265,12 +265,12 @@ CXX_C_API turbo_tool_status_t turbo_tool_runtime_native_add_tool_v6(
  *
  * The native runtime does not retain descriptor/provider/module lifetime.
  */
-CXX_C_API turbo_tool_status_t turbo_tool_runtime_native_publish_native_projection(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_runtime_native_publish_native_projection(
     turbo_tool_runtime_t *runtime, const char *name,
     const turbo_tool_native_projection_t *projection);
 
 /** Read one native projection from a native runtime. */
-CXX_C_API turbo_tool_status_t turbo_tool_runtime_native_get_native_projection(
+TURBO_RUNTIME_TOOLS_API turbo_tool_status_t turbo_tool_runtime_native_get_native_projection(
     const turbo_tool_runtime_t *runtime, const char *name,
     turbo_tool_native_projection_t *out_projection);
 

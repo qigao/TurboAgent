@@ -1,10 +1,10 @@
 #include "tinytest.h"
 #include "turbo_runtime_store.h"
-#include <cmeta_fs.h>
-#include <cmeta_uuid.h>
-#include <fmt.h>
-#include <salts/thread.h>
-#include <salts/error_codes.h>
+#include <file/fs.h>
+#include <core/uuid.h>
+#include <core/fmt.h>
+#include <threads/threads.h>
+#include <core/error_codes.h>
 
 #include <stdatomic.h>
 #include <stdlib.h>
@@ -36,7 +36,7 @@ typedef struct store_test_probe_s {
 
 static void store_test_enter(store_test_probe_t *probe) {
   if (atomic_fetch_add(&probe->active, 1) != 0) atomic_fetch_add(&probe->overlaps, 1);
-  cmeta_thread_yield();
+  sync_thread_yield();
   atomic_fetch_add(&probe->calls, 1);
 }
 
@@ -97,7 +97,7 @@ static void store_test_worker(void *data) {
   int i;
   worker->result = -1;
   if (!record) return;
-  while (!atomic_load(&worker->probe->go)) cmeta_thread_yield();
+  while (!atomic_load(&worker->probe->go)) sync_thread_yield();
   for (i = 0; i < STORE_TEST_ROUNDS; ++i) {
     if (turbo_agent_runtime_store_put_json(worker->runtime, "items", "one", record) != 0 ||
         turbo_agent_runtime_store_get_json(worker->runtime, "items", "one", &output) != 0)
@@ -129,7 +129,7 @@ spec("File store enumeration failure") {
     free(directory); directory = NULL;
   }
   it("distinguishes an empty collection from a non-directory collection") {
-    cmeta_fs_buf_t bytes = {"{}", 2};
+    fs_buf_t bytes = {"{}", 2};
     directory = tt_make_temp_dir("turbo-file-errors");
     check_not_null(directory);
     store = turbo_agent_runtime_store_file_create(directory);
@@ -139,7 +139,7 @@ spec("File store enumeration failure") {
     free(text); text = NULL;
     path = tstr_format("{}/items", directory);
     check_not_null(path);
-    check_equal(cmeta_fs_write_file(path, &bytes), 0);
+    check_equal(fs_write_file(path, &bytes), 0);
     check_equal(store.list(store.user_data, "items", NULL, NULL, &text), -1);
     check_null(text);
   }
@@ -152,7 +152,7 @@ spec("Runtime record store without Agent") {
   static tstr root;
   static tstr record_path;
   static store_test_probe_t probe;
-  static cmeta_thread_t threads[STORE_TEST_WORKERS];
+  static sync_thread_t threads[STORE_TEST_WORKERS];
   static store_test_worker_t workers[STORE_TEST_WORKERS];
   static int started;
 
@@ -177,7 +177,7 @@ spec("Runtime record store without Agent") {
   after_each() {
     int i;
     atomic_store(&probe.go, 1);
-    for (i = 0; i < started; ++i) cmeta_thread_join(&threads[i]);
+    for (i = 0; i < started; ++i) sync_thread_join(&threads[i]);
     turbo_agent_runtime_destroy(runtime);
     json_free(output);
     json_free(record);
@@ -188,12 +188,12 @@ spec("Runtime record store without Agent") {
       for (i = 0; i < 5; ++i) {
         tstr path = tstr_format("{}/{}", root, paths[i]);
         if (path) {
-          if (i == 0) cmeta_fs_unlink(path);
-          else cmeta_fs_rmdir(path);
+          if (i == 0) fs_unlink(path);
+          else fs_rmdir(path);
           tstr_free(path);
         }
       }
-      cmeta_fs_rmdir(root);
+      fs_rmdir(root);
       tstr_free(root);
     }
   }
@@ -335,12 +335,12 @@ spec("Runtime record store without Agent") {
     for (i = 0; i < STORE_TEST_WORKERS; ++i) {
       workers[i].runtime = runtime;
       workers[i].probe = &probe;
-      check_equal(cmeta_thread_create(&threads[i], store_test_worker, &workers[i]), SALTS_OK);
+      check_equal(sync_thread_create(&threads[i], store_test_worker, &workers[i]), SALTS_OK);
       ++started;
     }
     atomic_store(&probe.go, 1);
     for (i = 0; i < STORE_TEST_WORKERS; ++i)
-      check_equal(cmeta_thread_join(&threads[i]), SALTS_OK);
+      check_equal(sync_thread_join(&threads[i]), SALTS_OK);
     started = 0;
     for (i = 0; i < STORE_TEST_WORKERS; ++i) check_equal(workers[i].result, 0);
     check_equal(atomic_load(&probe.calls), STORE_TEST_WORKERS * STORE_TEST_ROUNDS * 3);
@@ -352,14 +352,14 @@ spec("Runtime record store without Agent") {
 
   it("reopens legacy file records and rejects corrupt JSON even outside the filter") {
     static char legacy_record[] = "{\"group\":\"persisted\",\"exact\":9007199254740993}";
-    cmeta_fs_buf_t legacy_bytes = {legacy_record, sizeof(legacy_record) - 1};
+    fs_buf_t legacy_bytes = {legacy_record, sizeof(legacy_record) - 1};
     char temp_dir[4096];
     char uuid_text[SALTS_UUID_STRING_SIZE];
-    cmeta_uuid_t uuid;
+    uuid_t uuid;
     turbo_agent_runtime_store_t store;
-    check_equal(cmeta_fs_get_tmpdir(temp_dir, sizeof(temp_dir)), SALTS_OK);
-    check_equal(cmeta_uuid_v4_generate(&uuid), SALTS_OK);
-    check_equal(cmeta_uuid_format(&uuid, uuid_text, sizeof(uuid_text)), SALTS_OK);
+    check_equal(fs_get_tmpdir(temp_dir, sizeof(temp_dir)), SALTS_OK);
+    check_equal(uuid_v4_generate(uuid), SALTS_OK);
+    check_equal(uuid_format(uuid, uuid_text, sizeof(uuid_text)), SALTS_OK);
     root = tstr_format("{}/turbo-runtime-store-{}", temp_dir, uuid_text);
     check_not_null(root);
     store = turbo_agent_runtime_store_file_create(root);
@@ -372,7 +372,7 @@ spec("Runtime record store without Agent") {
     turbo_agent_runtime_destroy(runtime); runtime = NULL;
     record_path = tstr_format("{}/items/one.json", root);
     check_not_null(record_path);
-    check_equal(cmeta_fs_write_file(record_path, &legacy_bytes), SALTS_OK);
+    check_equal(fs_write_file(record_path, &legacy_bytes), SALTS_OK);
     store = turbo_agent_runtime_store_file_create(root);
     runtime = turbo_agent_runtime_create(&store);
     check_not_null(runtime);

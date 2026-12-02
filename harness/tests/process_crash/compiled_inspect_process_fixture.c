@@ -4,9 +4,9 @@
 #include "turbo_runtime_json.h"
 #include "turbo_runtime_store_sqlite.h"
 #include "turbo_tool_schema.h"
-#include <salts/thread_pool.h>
-#include <fmt.h>
-#include <tstr.h>
+#include <threads/thread_pool.h>
+#include <core/fmt.h>
+#include <core/tstr.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -45,7 +45,7 @@ typedef struct fixture_s {
   turbo_agent_runtime_t *runtime, *oracle;
   turbo_tool_registry_t *registry;
   turbo_agent_harness_t *harness;
-  cmeta_threadpool_t *pool;
+  threadpool_t *pool;
   int inject, callbacks, transports, attempt_reads, attempt_writes, reference_writes;
 } fixture_t;
 
@@ -172,7 +172,7 @@ static int fixture_open(fixture_t *f, const char *directory, int create) {
   turbo_runtime_sqlite_config_t sqlite;
   turbo_agent_runtime_store_t oracle = {0}, callbacks = {0};
   turbo_tool_definition_v6_t tool = {0};
-  cmeta_threadpool_config_t pool = {.num_threads = 1, .queue_capacity = 1};
+  threadpool_config_t pool = {.num_threads = 1, .queue_capacity = 1};
   turbo_agent_session_config_t session = {0};
   turbo_agent_app_config_t app = {0};
   turbo_agent_harness_config_t harness;
@@ -188,7 +188,7 @@ static int fixture_open(fixture_t *f, const char *directory, int create) {
   f->oracle = turbo_agent_runtime_create(&oracle);
   if (!f->oracle) { oracle.user_data_free(oracle.user_data); rc = SALTS_ENOMEM; goto done; }
   f->registry = turbo_tool_registry_create();
-  f->pool = cmeta_threadpool_create_with_config(&pool);
+  f->pool = threadpool_create_with_config(&pool);
   if (!f->registry || !f->pool) { rc = SALTS_ENOMEM; goto done; }
   tool.struct_size = sizeof(tool); tool.abi_version = TURBO_TOOL_DEFINITION_V6_ABI_VERSION;
   tool.definition.name = "repo.inspect"; tool.definition.description = "Read-only compiled crash fixture";
@@ -222,7 +222,7 @@ static void fixture_close(fixture_t *f) {
   if (f->harness) turbo_agent_harness_release(f->harness);
   store_free(f); /* Cleared by Session destruction if it consumed the store. */
   turbo_tool_registry_destroy(f->registry);
-  if (f->pool) cmeta_threadpool_destroy(f->pool);
+  if (f->pool) threadpool_destroy(f->pool);
   turbo_agent_runtime_destroy(f->oracle);
 }
 static turbo_agent_t *fixture_agent(fixture_t *f) {

@@ -7,12 +7,12 @@
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
-#include <tstr.h>
-#include <salts/thread.h>
-#include <salts/thread_pool.h>
+#include <core/tstr.h>
+#include <threads/threads.h>
+#include <threads/thread_pool.h>
 
 typedef struct harness_server_factory_s {
-  cmeta_threadpool_t *executor;
+  threadpool_t *executor;
   turbo_agent_transport_fn transport;
   void *transport_user_data;
   turbo_agent_session_workflow_kind_t workflow_kind;
@@ -137,7 +137,7 @@ static int harness_server_gated_transport(const char *request_json, char **out_r
   (void)request_json;
   atomic_store_explicit(&gate->entered, 1, memory_order_release);
   while (!atomic_load_explicit(&gate->open, memory_order_acquire)) {
-    cmeta_thread_yield();
+    sync_thread_yield();
   }
   return harness_server_success_transport(NULL, out_response_json, NULL);
 }
@@ -269,7 +269,7 @@ static int harness_server_wait_for_event(turbo_agent_harness_connection_t *conne
     }
     turbo_runtime_json_destroy(response);
     if (found) return 1;
-    cmeta_thread_yield();
+    sync_thread_yield();
   }
   return 0;
 }
@@ -314,7 +314,7 @@ static int harness_server_wait_for_events(turbo_agent_harness_connection_t *conn
       *inout_sequence = next;
     }
     turbo_runtime_json_destroy(response);
-    if (next_method < method_count) cmeta_thread_yield();
+    if (next_method < method_count) sync_thread_yield();
   }
   return next_method == method_count;
 }
@@ -361,7 +361,7 @@ static tstr harness_server_wait_for_approval(turbo_agent_harness_connection_t *c
     }
     turbo_runtime_json_destroy(response);
     if (request_id) return request_id;
-    cmeta_thread_yield();
+    sync_thread_yield();
   }
   return NULL;
 }
@@ -370,8 +370,8 @@ spec("turbo agent harness server") {
   it("enforces the connection handshake and streams one completed turn") {
     static const char *const expected_events[] = {"thread/started", "turn/started",
                                                   "turn/completed"};
-    cmeta_threadpool_config_t pool_config = {.num_threads = 2, .queue_capacity = 8};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 2, .queue_capacity = 8};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     harness_server_factory_t factory = {pool, harness_server_success_transport, NULL,
                                         TURBO_AGENT_SESSION_WORKFLOW_LOOP};
     turbo_agent_harness_server_t *server = harness_server_create(&factory);
@@ -433,12 +433,12 @@ spec("turbo agent harness server") {
     tstr_free(thread_id);
     turbo_agent_harness_connection_close(connection);
     turbo_agent_harness_server_destroy(server);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("serializes turns and accepts steer before cooperative interruption") {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 4};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 4};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     harness_server_gate_t gate;
     harness_server_factory_t factory = {pool, harness_server_gated_transport, &gate,
                                         TURBO_AGENT_SESSION_WORKFLOW_LOOP};
@@ -469,7 +469,7 @@ spec("turbo agent harness server") {
         json_object_get(json_object_get(response, "result"), "turn"), "id"));
     turbo_runtime_json_destroy(response);
     while (!atomic_load_explicit(&gate.entered, memory_order_acquire)) {
-      cmeta_thread_yield();
+      sync_thread_yield();
     }
 
     observer = turbo_agent_harness_server_open_connection(server);
@@ -534,13 +534,13 @@ spec("turbo agent harness server") {
     turbo_agent_harness_connection_close(observer);
     turbo_agent_harness_connection_close(connection);
     turbo_agent_harness_server_destroy(server);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("resolves review approval and resumes the same logical turn") {
     static const char *const expected_events[] = {"serverRequest/resolved", "turn/completed"};
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 4};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 4};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     harness_server_factory_t factory = {pool, harness_server_review_transport, NULL,
                                         TURBO_AGENT_SESSION_WORKFLOW_REVIEW};
     turbo_agent_harness_server_t *server = harness_server_create(&factory);
@@ -683,12 +683,12 @@ spec("turbo agent harness server") {
     tstr_free(thread_id);
     turbo_agent_harness_connection_close(connection);
     turbo_agent_harness_server_destroy(server);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("cancels and joins an active turn when its owner connection closes") {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 4};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 4};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     harness_server_gate_t gate;
     harness_server_factory_t factory = {pool, harness_server_gated_transport, &gate,
                                         TURBO_AGENT_SESSION_WORKFLOW_LOOP};
@@ -696,7 +696,7 @@ spec("turbo agent harness server") {
     turbo_agent_harness_connection_t *owner = turbo_agent_harness_server_open_connection(server);
     turbo_agent_harness_connection_t *observer = turbo_agent_harness_server_open_connection(server);
     harness_server_close_task_t close_task = {0};
-    cmeta_thread_t closer = NULL;
+    sync_thread_t closer = NULL;
     json_value_t *response;
     json_value_t *params;
     const json_value_t *turn_json;
@@ -719,20 +719,20 @@ spec("turbo agent harness server") {
         json_object_get(json_object_get(response, "result"), "turn"), "id"));
     turbo_runtime_json_destroy(response);
     while (!atomic_load_explicit(&gate.entered, memory_order_acquire)) {
-      cmeta_thread_yield();
+      sync_thread_yield();
     }
 
     close_task.connection = owner;
     atomic_init(&close_task.entered, 0);
     atomic_init(&close_task.done, 0);
-    check_equal(cmeta_thread_create(&closer, harness_server_close_connection_task, &close_task),
+    check_equal(sync_thread_create(&closer, harness_server_close_connection_task, &close_task),
                  0);
     while (!atomic_load_explicit(&close_task.entered, memory_order_acquire)) {
-      cmeta_thread_yield();
+      sync_thread_yield();
     }
     atomic_store_explicit(&gate.open, 1, memory_order_release);
-    check_equal(cmeta_thread_join(&closer), 0);
-    cmeta_thread_destroy(&closer);
+    check_equal(sync_thread_join(&closer), 0);
+    sync_thread_destroy(&closer);
     check_true(atomic_load_explicit(&close_task.done, memory_order_acquire));
 
     params = json_create_object();
@@ -747,19 +747,19 @@ spec("turbo agent harness server") {
     tstr_free(thread_id);
     turbo_agent_harness_connection_close(observer);
     turbo_agent_harness_server_destroy(server);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("wakes a blocking journal consumer and releases only acknowledged events") {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 4};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 4};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     harness_server_factory_t factory = {pool, harness_server_success_transport, NULL,
                                         TURBO_AGENT_SESSION_WORKFLOW_LOOP};
     turbo_agent_harness_server_t *server = harness_server_create(&factory);
     turbo_agent_harness_connection_t *connection =
         turbo_agent_harness_server_open_connection(server);
     harness_server_event_wait_task_t wait_task = {0};
-    cmeta_thread_t waiter = NULL;
+    sync_thread_t waiter = NULL;
     json_value_t *response;
     json_value_t *event = NULL;
     uint64_t sequence = 0;
@@ -770,15 +770,15 @@ spec("turbo agent harness server") {
     harness_server_ready(connection);
     wait_task.connection = connection;
     atomic_init(&wait_task.entered, 0);
-    check_equal(cmeta_thread_create(&waiter, harness_server_wait_event_task, &wait_task), 0);
+    check_equal(sync_thread_create(&waiter, harness_server_wait_event_task, &wait_task), 0);
     while (!atomic_load_explicit(&wait_task.entered, memory_order_acquire))
-      cmeta_thread_yield();
+      sync_thread_yield();
 
     response = harness_server_rpc(connection, 50, "thread/start", json_create_object());
     check_not_null(json_object_get(response, "result"));
     turbo_runtime_json_destroy(response);
-    check_equal(cmeta_thread_join(&waiter), 0);
-    cmeta_thread_destroy(&waiter);
+    check_equal(sync_thread_join(&waiter), 0);
+    sync_thread_destroy(&waiter);
     check_equal(wait_task.rc, SALTS_OK);
     check_not_null(wait_task.event);
     check_equal(json_get_string(wait_task.event, "method"), "thread/started");
@@ -804,7 +804,7 @@ spec("turbo agent harness server") {
 
     turbo_agent_harness_connection_close(connection);
     turbo_agent_harness_server_destroy(server);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("frames JSONL responses and replays an event after writer failure") {
@@ -813,8 +813,8 @@ spec("turbo agent harness server") {
         "\"name\":\"tinytest\",\"title\":\"TinyTest\",\"version\":\"1.0\"}}}";
     static const char initialized_line[] = "{\"method\":\"initialized\",\"params\":{}}";
     static const char thread_start_line[] = "{\"id\":2,\"method\":\"thread/start\",\"params\":{}}";
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 4};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 4};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     harness_server_factory_t factory = {pool, harness_server_success_transport, NULL,
                                         TURBO_AGENT_SESSION_WORKFLOW_LOOP};
     turbo_agent_harness_server_t *server = harness_server_create(&factory);
@@ -896,6 +896,6 @@ spec("turbo agent harness server") {
     turbo_agent_harness_jsonl_transport_destroy(transport);
     harness_server_capture_destroy(&capture);
     turbo_agent_harness_server_destroy(server);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 }

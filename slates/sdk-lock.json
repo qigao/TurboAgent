@@ -1,0 +1,139 @@
+{
+  "salts-base": {
+    "tag": "v0.1.14",
+    "assets": {
+      "windows-llvm-mingw-x64": {
+        "file": "salts-base-0.1.14-windows-llvm-mingw-x64.tar",
+        "sha256": "534100bbe0c53bdbb1a35edf98a62f1848969d2c669ba7b5c3068a564b0ee3a0"
+      },
+      "linux-clang-x64": {
+        "file": "salts-base-0.1.14-linux-clang-x64.tar",
+        "sha256": "f34f669a24c76b7e417202d9ff307fc2bb3a52fcef8ef3fd62e128797599b82b"
+      },
+      "macos-clang-arm64": {
+        "file": "salts-base-0.1.14-macos-clang-arm64.tar",
+        "sha256": "0fba02ef87e34e06b7b5bf64eaf45aeae3223a36d3ff7d6d24707f62d9f19e99"
+      },
+      "android-arm64": {
+        "file": "salts-base-0.1.14-android-arm64.tar",
+        "sha256": "7bb0dc6a14d1e0a480f8bb8d178c5e8d837aa45414ee54d7b12fbf851aadd01c"
+      }
+    }
+  },
+  "salts-utils": {
+    "tag": "v0.1.12",
+    "assets": {
+      "windows-llvm-mingw-x64": {
+        "file": "salts-utils-0.1.12-windows-llvm-mingw-x64.tar",
+        "sha256": "5fd5560d257b0aff3dd1907e904bdc9053e526c3976ed76dbd48bb474c00ade6"
+      },
+      "linux-clang-x64": {
+        "file": "salts-utils-0.1.12-linux-clang-x64.tar",
+        "sha256": "078b492931ec16fc503bffdfce40a1e1d706531804aa2fc719e9723a58cea28d"
+      },
+      "macos-clang-arm64": {
+        "file": "salts-utils-0.1.12-macos-clang-arm64.tar",
+        "sha256": "0245f346b1ef3dec852769d0ab4e47b8fb1214fa1028ff6baf5cdcb7a1d12905"
+      },
+      "android-arm64": {
+        "file": "salts-utils-0.1.12-android-arm64.tar",
+        "sha256": "480c8da28af00c95d953274838f4b72ed4c060cb0a832422e6fe855a2d45dcad"
+      }
+    },
+    "source": "5b76cd991bb765f8431d09bbcf1f7be64f1aba4d"
+  },
+  "cmeta": {
+    "tag": "v0.1.13",
+    "assets": {
+      "windows-llvm-mingw-x64": {
+        "file": "cmeta-0.1.13-windows-llvm-mingw-x64.tar",
+        "sha256": "18120f387b097ee65cb659634ece48e0bf7304bee5a842f45d8116f08d878c6b"
+      },
+      "linux-clang-x64": {
+        "file": "cmeta-0.1.13-linux-clang-x64.tar",
+        "sha256": "776434d04ffd3a8887136f86e439590626c1ce6f4f1ce62d284163fc78f9bba1"
+      },
+      "macos-clang-arm64": {
+        "file": "cmeta-0.1.13-macos-clang-arm64.tar",
+        "sha256": "2a424e798713e4e21b31aea371bdc045b2ef9f16e2ab57d60ad3de9caba77abe"
+      },
+      "android-arm64": {
+        "file": "cmeta-0.1.13-android-arm64.tar",
+        "sha256": "7941d9d4d7e5b08fff6775e9f91d0c34c1e875c58ec34a30726682137c64aa39"
+      }
+    }
+  },
+  "salts-cnet": {
+    "tag": "v0.1.26",
+    "assets": {
+      "windows-llvm-mingw-x64": {
+        "file": "salts-cnet-0.1.26-windows-x64.tar",
+        "sha256": "202b81f8b12daf64f0de3d7fc772e0bf70d361ac9080c2138f777ad5449ec7b9"
+      },
+      "linux-clang-x64": {
+        "file": "salts-cnet-0.1.26-linux-x64.tar",
+        "sha256": "f5fcb17f81f914a570dec2fd827ea7f8168251223b8defa97c517960ce5d8f20"
+      },
+      "macos-clang-arm64": {
+        "file": "salts-cnet-0.1.26-macos-arm64.tar",
+        "sha256": "120ffc7666823d8f4f820763c4d6d653d0d1ad305931f53932b850827ce07ea7"
+      },
+      "android-arm64": {
+        "file": "salts-cnet-0.1.26-android-arm64.tar",
+        "sha256": "968f2b25efae6c2e22c5c2d59a5e57c862179b20271518a625c42444dda981f7"
+      }
+    }
+  },
+  "chttp": {
+    "tag": "v0.2.0",
+    "assets": {
+      "windows-llvm-mingw-x64": {
+        "file": "chttp-0.2.0-windows-llvm-mingw-x64.tar",
+        "sha256": "34bea9ca3a70bfb73addf9147cb7a1a325cf37563541e76bd67ddceee4141eb3"
+      },
+      "linux-clang-x64": {
+        "file": "chttp-0.2.0-linux-clang-x64.tar",
+        "sha256": "66ac5fc098cd6428b510100ed7a71eaa542191dd03fd7947202f2811f0ae98ef"
+      },
+      "macos-clang-arm64": {
+        "file": "chttp-0.2.0-macos-clang-arm64.tar",
+        "sha256": "80629e22a1d4fb9d1f90e17835c1a3474e869fe751502474b17367adb03b2e4c"
+      },
+      "android-arm64": {
+        "file": "chttp-0.2.0-android-arm64.tar",
+        "sha256": "d87eb3b1e3646a8f6e419d15696af35a32aab16c3797c85c0ffa0c6a5b24246a"
+      }
+    }
+  },
+  "turbowasm": {
+    "tag": "v0.4.0",
+    "assets": {
+      "windows-llvm-mingw-x64": {
+        "file": "TurboWasm-0.4.0-windows-llvm-mingw-x64.zip",
+        "sha256": "cdb98f81bbc178931eedf40b44e47825271eb1d37787f25b317a39042cd7fea4"
+      },
+      "linux-clang-x64": {
+        "file": "TurboWasm-0.4.0-linux-clang-x64.zip",
+        "sha256": "9a253cf3ccb3fb4835e4a9d802987154a2accbd3efbd2c433a1f6bfa23ea02c5"
+      },
+      "macos-clang-arm64": {
+        "file": "TurboWasm-0.4.0-macos-clang-arm64.zip",
+        "sha256": "3279155269d027bc2020ff4b25c0209518a3ebaa0e514ad449e8cc4540f24431"
+      },
+      "android-arm64": {
+        "file": "TurboWasm-0.4.0-android-arm64.zip",
+        "sha256": "9df4376e9f11ff49a76d31a02f053eae5c91bc8c6252e6906319bb27026e11cb"
+      }
+    }
+  },
+  "praktor": {
+    "tag": "v0.5.0",
+    "assets": {
+      "windows-llvm-mingw-x64": {
+        "file": "praktor-0.5.0-windows-llvm-mingw-x64.zip",
+        "sha256": "e7d7f8ed3c935ccdf872889f3f85281701e7302f918752370f5774a5f65c335c"
+      }
+    },
+    "source": "856ce2c20e29df8ad0c182e6d994bac1b9f9aaaf"
+  }
+}

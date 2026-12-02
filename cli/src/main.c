@@ -1,7 +1,7 @@
 #include "turbo_cli.h"
 #ifdef _WIN32
 #include <windows.h>
-#include <tstr.h>
+#include <core/tstr.h>
 #include <stdlib.h>
 #endif
 

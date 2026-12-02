@@ -31,7 +31,7 @@ typedef struct turbo_event_stream_filter_s {
 /**
  * @brief Return the canonical event kind string for one TurboParser JSON-native event.
  */
-CXX_C_API const char *turbo_event_kind_json_value(const json_value_t *event);
+TURBO_RUNTIME_API const char *turbo_event_kind_json_value(const json_value_t *event);
 
 /**
  * @brief Return whether one canonical event should be emitted for a stream mode.
@@ -43,7 +43,7 @@ CXX_C_API const char *turbo_event_kind_json_value(const json_value_t *event);
  * - `TOOLS`: tool-result events
  * - `DEBUG`: trace events
  */
-CXX_C_API int turbo_event_stream_mode_accepts_json_value(
+TURBO_RUNTIME_API int turbo_event_stream_mode_accepts_json_value(
     turbo_event_stream_mode_t mode, const json_value_t *event);
 
 /**
@@ -53,78 +53,78 @@ CXX_C_API int turbo_event_stream_mode_accepts_json_value(
  * receives the original event object during the callback; it must clone if it
  * needs to retain the event after returning.
  */
-CXX_C_API void turbo_event_stream_filter_sink_json_value(
+TURBO_RUNTIME_API void turbo_event_stream_filter_sink_json_value(
     const json_value_t *event, void *user_data);
 
 /**
  * @brief Validate one canonical TurboParser JSON-native event by dispatching on its kind.
  */
-CXX_C_API int turbo_event_validate_json_value(const json_value_t *event);
+TURBO_RUNTIME_API int turbo_event_validate_json_value(const json_value_t *event);
 
 /**
  * @brief Return the canonical TurboParser JSON-native schema for model events.
  */
-CXX_C_API json_value_t *turbo_event_model_schema_json_value(void);
+TURBO_RUNTIME_API json_value_t *turbo_event_model_schema_json_value(void);
 
 /**
  * @brief Validate one TurboParser JSON-native model event against the canonical shape.
  */
-CXX_C_API int turbo_event_model_validate_json_value(const json_value_t *event);
+TURBO_RUNTIME_API int turbo_event_model_validate_json_value(const json_value_t *event);
 
 /**
  * @brief Create one canonical TurboParser JSON-native model event.
  */
-CXX_C_API json_value_t *
+TURBO_RUNTIME_API json_value_t *
 turbo_event_model_create_json_value(const char *response_id, const char *output_text,
                               const json_value_t *tool_calls);
 
 /**
  * @brief Return the canonical TurboParser JSON-native schema for trace events.
  */
-CXX_C_API json_value_t *turbo_event_trace_schema_json_value(void);
+TURBO_RUNTIME_API json_value_t *turbo_event_trace_schema_json_value(void);
 
 /**
  * @brief Validate one TurboParser JSON-native trace event.
  */
-CXX_C_API int turbo_event_trace_validate_json_value(const json_value_t *event);
+TURBO_RUNTIME_API int turbo_event_trace_validate_json_value(const json_value_t *event);
 
 /**
  * @brief Create one canonical TurboParser JSON-native trace event.
  */
-CXX_C_API json_value_t *turbo_event_trace_create_json_value(
+TURBO_RUNTIME_API json_value_t *turbo_event_trace_create_json_value(
     const char *name, const char *detail, const char *payload, int64_t status);
 
 /**
  * @brief Return the canonical TurboParser JSON-native schema for tool result events.
  */
-CXX_C_API json_value_t *turbo_event_tool_result_schema_json_value(void);
+TURBO_RUNTIME_API json_value_t *turbo_event_tool_result_schema_json_value(void);
 
 /**
  * @brief Validate one TurboParser JSON-native tool result event.
  */
-CXX_C_API int turbo_event_tool_result_validate_json_value(const json_value_t *event);
+TURBO_RUNTIME_API int turbo_event_tool_result_validate_json_value(const json_value_t *event);
 
 /**
  * @brief Create one canonical TurboParser JSON-native tool result event.
  */
-CXX_C_API json_value_t *turbo_event_tool_result_create_json_value(
+TURBO_RUNTIME_API json_value_t *turbo_event_tool_result_create_json_value(
     const char *name, const char *arguments_json, const char *output,
     const json_value_t *output_value, int64_t status);
 
 /**
  * @brief Return the canonical TurboParser JSON-native schema for supervisor handoff events.
  */
-CXX_C_API json_value_t *turbo_event_handoff_schema_json_value(void);
+TURBO_RUNTIME_API json_value_t *turbo_event_handoff_schema_json_value(void);
 
 /**
  * @brief Validate one TurboParser JSON-native supervisor handoff event.
  */
-CXX_C_API int turbo_event_handoff_validate_json_value(const json_value_t *event);
+TURBO_RUNTIME_API int turbo_event_handoff_validate_json_value(const json_value_t *event);
 
 /**
  * @brief Create one canonical TurboParser JSON-native supervisor handoff event.
  */
-CXX_C_API json_value_t *turbo_event_handoff_create_json_value(
+TURBO_RUNTIME_API json_value_t *turbo_event_handoff_create_json_value(
     const char *phase, const char *from_agent, const char *target_agent, const char *reason,
     const char *active_agent, int64_t status);
 

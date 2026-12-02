@@ -1,5 +1,7 @@
 #ifndef TURBO_AGENT_EVIDENCE_DIAGRAM_H
 #define TURBO_AGENT_EVIDENCE_DIAGRAM_H
+
+#include <turbo_agent_api.h>
 #include "turbo_runtime_diagram.h"
 #ifdef __cplusplus
 extern "C" {
@@ -37,7 +39,7 @@ extern "C" {
  * check status; turbo_diagram_mermaid(view, &text); check status;
  * tstr_free(text); json_free(view).
  */
-CXX_C_API int turbo_agent_thread_tool_diagram(turbo_agent_runtime_t *runtime,
+TURBO_AGENT_API int turbo_agent_thread_tool_diagram(turbo_agent_runtime_t *runtime,
     const char *thread_id, const char *const *journal_ids, size_t journal_count,
     json_value_t **out_view);
 
@@ -61,7 +63,7 @@ CXX_C_API int turbo_agent_thread_tool_diagram(turbo_agent_runtime_t *runtime,
  * Example: pass TURBO_AGENT_DIAGRAM_CALL_ORIGINS to opt in; zero matches the
  * original function's behavior. All output remains independently owned.
  */
-CXX_C_API int turbo_agent_thread_tool_diagram_ex(turbo_agent_runtime_t *runtime,
+TURBO_AGENT_API int turbo_agent_thread_tool_diagram_ex(turbo_agent_runtime_t *runtime,
     const char *thread_id, const char *const *journal_ids, size_t journal_count,
     unsigned flags, json_value_t **out_view);
 

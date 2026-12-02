@@ -48,20 +48,20 @@ typedef int (*turbo_agent_transport_v2_fn)(const char *request_json,
                                            void *user_data);
 typedef void (*turbo_agent_transport_v2_user_data_free_fn)(void *user_data);
 
-CXX_C_API void turbo_agent_retry_policy_init(turbo_agent_retry_policy_t *policy);
+TURBO_AGENT_API void turbo_agent_retry_policy_init(turbo_agent_retry_policy_t *policy);
 
 /**
  * Configure retry. max_attempts=1 preserves single-attempt behavior.
  * This control-plane operation requires the agent to be quiescent.
  */
-CXX_C_API int turbo_agent_retry_configure(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_retry_configure(turbo_agent_t *agent,
                                           const turbo_agent_retry_policy_t *policy);
 
 /**
  * Attach structured transport metadata without changing the v1 config ABI.
  * Reconfiguration requires the agent to be quiescent.
  */
-CXX_C_API int
+TURBO_AGENT_API int
 turbo_agent_transport_v2_set(turbo_agent_t *agent, turbo_agent_transport_v2_fn transport,
                              void *user_data,
                              turbo_agent_transport_v2_user_data_free_fn user_data_free);

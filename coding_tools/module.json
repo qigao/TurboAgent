@@ -1,0 +1,79 @@
+{
+  "kind": "shared",
+  "sources": {
+    "files": ["src/turbo_coding_search.c", "src/turbo_coding_tools.c", "src/turbo_coding_workspace.c"]
+  },
+  "public": {
+    "deps": ["runtime_tools", "json_parser", "salts"],
+    "includeDirs": ["include", "$root/include"]
+  },
+  "private": {
+    "deps": ["turbo_workspace_contract_native", "runtime_core", "runtime_data", "cmeta_cmeta"],
+    "defines": {
+      "TURBO_CODING_TOOLS_API": "TURBO_EXPORT"
+    },
+    "includeDirs": ["$builddir/gen/workspace/"]
+  },
+  "name": "coding_tools",
+  "install": {
+    "headers": [
+      {
+        "from": "include",
+        "to": "include"
+      },
+      {
+        "from": "../include",
+        "to": "include"
+      }
+    ]
+  },
+  "include": ["tests/module.json"],
+  "targets": {
+    "turbo_workspace_contract_native": {
+      "kind": "static",
+      "sources": {
+        "files": ["$builddir/gen/workspace/workspace_native.c"]
+      },
+      "public": {
+        "deps": ["data_bind", "cserde", "cmeta_cmeta"],
+        "includeDirs": ["$builddir/gen/workspace/"]
+      },
+      "preTasks": [
+        {
+          "name": "workspace-native",
+          "tool": "idlc",
+          "inputs": ["$moduledir/contracts/workspace.schema", "${envPath:TURBOAGENT_HOST_SDK_DIR}/salts-utils/bin/salts-idlc${host:exe}"],
+          "outputs": ["$builddir/gen/workspace/workspace_native.h", "$builddir/gen/workspace/workspace_native.c"],
+          "args": [
+            "$moduledir/contracts/workspace.schema",
+            "--lang",
+            "c",
+            "--binary-codec",
+            "--output",
+            "$builddir/gen/workspace/workspace_native.h",
+            "--source-output",
+            "$builddir/gen/workspace/workspace_native.c"
+          ]
+        }
+      ]
+    }
+  },
+  "preTasks": [
+    {
+      "name": "workspace-schemas",
+      "tool": "idlc",
+      "inputs": ["$moduledir/contracts/workspace.schema", "$moduledir/contracts/tool_schema.mustache", "${envPath:TURBOAGENT_HOST_SDK_DIR}/salts-utils/bin/salts-idlc${host:exe}"],
+      "outputs": ["$builddir/gen/workspace/workspace_tool_schemas.h"],
+      "args": [
+        "$moduledir/contracts/workspace.schema",
+        "--lang",
+        "c",
+        "--binary-codec",
+        "--template",
+        "$moduledir/contracts/tool_schema.mustache",
+        "--output",
+        "$builddir/gen/workspace/workspace_tool_schemas.h"
+      ]
+    }
+  ]
+}

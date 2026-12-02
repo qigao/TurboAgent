@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-CXX_C_API int turbo_document_loader_load_text_file(
+TURBO_AGENT_API int turbo_document_loader_load_text_file(
     const char *path, const char *kind, json_value_t **out_document_json);
 
 #ifdef __cplusplus

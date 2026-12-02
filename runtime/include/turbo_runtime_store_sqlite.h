@@ -1,6 +1,8 @@
 #ifndef TURBO_RUNTIME_STORE_SQLITE_H
 #define TURBO_RUNTIME_STORE_SQLITE_H
 
+#include <turbo_agent_api.h>
+
 #include "turbo_runtime_store.h"
 #include <stdint.h>
 
@@ -24,7 +26,7 @@ typedef struct turbo_runtime_sqlite_config_s {
 
 /** Defaults: 16 MiB/record, 64 MiB/list, 4096 scanned rows, 256 MiB database,
  * 250 ms lock wait, create enabled, NULL path. All byte limits must be nonzero. */
-CXX_C_API void turbo_runtime_sqlite_config_init(turbo_runtime_sqlite_config_t *config);
+TURBO_RUNTIME_API void turbo_runtime_sqlite_config_init(turbo_runtime_sqlite_config_t *config);
 
 /**
  * Open a bounded SQLite record store. Clear out_store on entry. Return SALTS_OK
@@ -48,7 +50,7 @@ CXX_C_API void turbo_runtime_sqlite_config_init(turbo_runtime_sqlite_config_t *c
  * Example: config_init(&cfg); cfg.path = "session.db"; open(&cfg, &store);
  * check the status before passing store to Runtime or Session (no memory fallback).
  */
-CXX_C_API int turbo_runtime_store_sqlite_open(
+TURBO_RUNTIME_API int turbo_runtime_store_sqlite_open(
     const turbo_runtime_sqlite_config_t *config, turbo_agent_runtime_store_t *out_store);
 
 #ifdef __cplusplus

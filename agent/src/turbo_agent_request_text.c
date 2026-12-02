@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-CXX_C_API char *turbo_agent_request_join_text_blocks(const char *left, const char *separator,
+TURBO_AGENT_API char *turbo_agent_request_join_text_blocks(const char *left, const char *separator,
                                                      const char *right) {
   size_t left_len = left ? strlen(left) : 0;
   size_t separator_len = separator ? strlen(separator) : 0;
@@ -28,7 +28,7 @@ CXX_C_API char *turbo_agent_request_join_text_blocks(const char *left, const cha
   return joined;
 }
 
-CXX_C_API char *turbo_agent_build_effective_instructions(const turbo_agent_t *agent,
+TURBO_AGENT_API char *turbo_agent_build_effective_instructions(const turbo_agent_t *agent,
                                                          const json_value_t *state) {
   const char *base = agent ? agent->instructions : NULL;
   char *memory_text = turbo_agent_state_memory_context_text(state);

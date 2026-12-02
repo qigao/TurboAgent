@@ -31,7 +31,7 @@ static json_value_t *turbo_agent_state_snapshot_to_json_object(
   return json_state;
 }
 
-CXX_C_API json_value_t *turbo_agent_state_ensure_versioned_substate(
+TURBO_AGENT_API json_value_t *turbo_agent_state_ensure_versioned_substate(
     json_value_t *root_state, const char *state_key, const char *legacy_input_key,
     const char *event_versions_key) {
   json_value_t *substate;
@@ -97,7 +97,7 @@ CXX_C_API json_value_t *turbo_agent_state_ensure_versioned_substate(
   return turbo_agent_state_get_current_object_version(root_state, state_key);
 }
 
-CXX_C_API int turbo_agent_substate_copy_memory(json_value_t *substate, const json_value_t *parent) {
+TURBO_AGENT_API int turbo_agent_substate_copy_memory(json_value_t *substate, const json_value_t *parent) {
   const json_value_t *memory = turbo_agent_state_memory_context(parent);
   json_value_t *copy;
   if (!substate || !parent) return -1;
@@ -111,7 +111,7 @@ CXX_C_API int turbo_agent_substate_copy_memory(json_value_t *substate, const jso
   return 0;
 }
 
-CXX_C_API json_value_t *turbo_agent_substate_create(json_value_t *input, json_value_t *events) {
+TURBO_AGENT_API json_value_t *turbo_agent_substate_create(json_value_t *input, json_value_t *events) {
   json_value_t *substate;
 
   if (!input || !events || json_type(input) != JSON_ARRAY ||
@@ -129,7 +129,7 @@ CXX_C_API json_value_t *turbo_agent_substate_create(json_value_t *input, json_va
   return substate;
 }
 
-CXX_C_API int turbo_agent_append_last_substate_event(json_value_t *root_state,
+TURBO_AGENT_API int turbo_agent_append_last_substate_event(json_value_t *root_state,
                                                      const char *event_versions_key,
                                                      const json_value_t *substate) {
   json_value_t *version_events;

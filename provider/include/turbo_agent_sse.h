@@ -16,7 +16,7 @@ extern "C" {
  * @param out_response_json Allocated JSON string on success; free with json_serialize_free().
  * @return 0 on success, non-zero on parse/aggregation failure.
  */
-CXX_C_API int turbo_agent_chat_sse_to_json(const char *sse_data, size_t sse_len,
+TURBO_PROVIDER_API int turbo_agent_chat_sse_to_json(const char *sse_data, size_t sse_len,
                                             char **out_response_json);
 
 /**
@@ -26,7 +26,7 @@ CXX_C_API int turbo_agent_chat_sse_to_json(const char *sse_data, size_t sse_len,
  * @param out_response_json Allocated JSON string on success; free with json_serialize_free().
  * @return 0 on success, non-zero on parse/aggregation failure.
  */
-CXX_C_API int turbo_agent_responses_sse_to_json(const char *sse_data, size_t sse_len,
+TURBO_PROVIDER_API int turbo_agent_responses_sse_to_json(const char *sse_data, size_t sse_len,
                                                  char **out_response_json);
 
 /**
@@ -36,7 +36,7 @@ CXX_C_API int turbo_agent_responses_sse_to_json(const char *sse_data, size_t sse
  * @param out_response_json Allocated JSON string on success; free with json_serialize_free().
  * @return 0 on success, non-zero on parse/aggregation failure.
  */
-CXX_C_API int turbo_agent_anthropic_messages_sse_to_json(const char *sse_data, size_t sse_len,
+TURBO_PROVIDER_API int turbo_agent_anthropic_messages_sse_to_json(const char *sse_data, size_t sse_len,
                                                           char **out_response_json);
 
 #ifdef __cplusplus

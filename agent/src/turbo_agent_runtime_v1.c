@@ -1139,7 +1139,7 @@ cleanup:
   return rc;
 }
 
-CXX_C_API int turbo_agent_runtime_fork_json_value_graph(
+TURBO_AGENT_API int turbo_agent_runtime_fork_json_value_graph(
     turbo_agent_runtime_t *runtime, turbo_graph_t *graph, const char *checkpoint_id,
     const json_value_t *state_override, const turbo_graph_run_options_t *options,
     json_value_t **out_summary_json, json_value_t **out_state) {
@@ -1229,7 +1229,7 @@ static int turbo_agent_runtime_trace_events_from_state_json_value(json_value_t *
   return 0;
 }
 
-CXX_C_API int turbo_agent_runtime_get_checkpoint_trace_events_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_get_checkpoint_trace_events_json_value(
     turbo_agent_runtime_t *runtime, const char *checkpoint_id, json_value_t **out_events) {
   json_value_t *state = NULL;
   int rc;
@@ -1247,7 +1247,7 @@ CXX_C_API int turbo_agent_runtime_get_checkpoint_trace_events_json_value(
   return rc;
 }
 
-CXX_C_API int turbo_agent_runtime_get_run_trace_events_json_value(turbo_agent_runtime_t *runtime,
+TURBO_AGENT_API int turbo_agent_runtime_get_run_trace_events_json_value(turbo_agent_runtime_t *runtime,
                                                                   const char *run_id,
                                                                   json_value_t **out_events) {
   json_value_t *state = NULL;
@@ -1266,7 +1266,7 @@ CXX_C_API int turbo_agent_runtime_get_run_trace_events_json_value(turbo_agent_ru
   return rc;
 }
 
-CXX_C_API int turbo_agent_runtime_get_thread_trace_events_json_value(turbo_agent_runtime_t *runtime,
+TURBO_AGENT_API int turbo_agent_runtime_get_thread_trace_events_json_value(turbo_agent_runtime_t *runtime,
                                                                      const char *thread_id,
                                                                      json_value_t **out_events) {
   json_value_t *state = NULL;
@@ -1285,7 +1285,7 @@ CXX_C_API int turbo_agent_runtime_get_thread_trace_events_json_value(turbo_agent
   return rc;
 }
 
-CXX_C_API int turbo_agent_runtime_get_thread_head_trace_events_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_get_thread_head_trace_events_json_value(
     turbo_agent_runtime_t *runtime, const char *thread_id, json_value_t **out_events) {
   json_value_t *state = NULL;
   int rc;
@@ -1303,7 +1303,7 @@ CXX_C_API int turbo_agent_runtime_get_thread_head_trace_events_json_value(
   return rc;
 }
 
-CXX_C_API int turbo_agent_runtime_list_thread_lineage(turbo_agent_runtime_t *runtime,
+TURBO_AGENT_API int turbo_agent_runtime_list_thread_lineage(turbo_agent_runtime_t *runtime,
                                                       const char *thread_id,
                                                       json_value_t **out_lineage_json) {
   json_value_t *runs_json = NULL;
@@ -1541,7 +1541,7 @@ turbo_agent_runtime_branch_tree_find_branch_by_run_id(const json_value_t *branch
   return NULL;
 }
 
-CXX_C_API int turbo_agent_runtime_get_branch_tree(turbo_agent_runtime_t *runtime,
+TURBO_AGENT_API int turbo_agent_runtime_get_branch_tree(turbo_agent_runtime_t *runtime,
                                                   const char *thread_id,
                                                   json_value_t **out_branch_tree_json) {
   json_value_t *lineage_json = NULL;
@@ -1664,7 +1664,7 @@ cleanup:
   return *out_branch_tree_json ? 0 : -1;
 }
 
-CXX_C_API int turbo_agent_runtime_get_checkpoint_context(turbo_agent_runtime_t *runtime,
+TURBO_AGENT_API int turbo_agent_runtime_get_checkpoint_context(turbo_agent_runtime_t *runtime,
                                                          const char *checkpoint_id,
                                                          json_value_t **out_context_json) {
   json_value_t *checkpoint_json = NULL;
@@ -1807,7 +1807,7 @@ turbo_agent_runtime_observe_events_json_value(const json_value_t *events_json_va
   return 0;
 }
 
-CXX_C_API int turbo_agent_runtime_replay_history_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_replay_history_json_value(
     turbo_agent_runtime_t *runtime, const char *run_id, const char *checkpoint_id,
     turbo_event_sink_json_value_fn event_sink, void *event_sink_user_data) {
   json_value_t *events_json_value = NULL;
@@ -1828,7 +1828,7 @@ CXX_C_API int turbo_agent_runtime_replay_history_json_value(
   return rc;
 }
 
-CXX_C_API int turbo_agent_runtime_replay_thread_history_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_replay_thread_history_json_value(
     turbo_agent_runtime_t *runtime, const char *thread_id,
     turbo_event_sink_json_value_fn event_sink, void *event_sink_user_data) {
   json_value_t *events_json_value = NULL;
@@ -1849,7 +1849,7 @@ CXX_C_API int turbo_agent_runtime_replay_thread_history_json_value(
   return rc;
 }
 
-CXX_C_API int
+TURBO_AGENT_API int
 turbo_agent_runtime_observe_history_json_value(turbo_agent_runtime_t *runtime, const char *run_id,
                                                const char *checkpoint_id,
                                                const turbo_agent_observer_json_value_sink_t *sink) {
@@ -1882,7 +1882,7 @@ turbo_agent_runtime_observe_history_json_value(turbo_agent_runtime_t *runtime, c
   return rc;
 }
 
-CXX_C_API int turbo_agent_runtime_observe_thread_history_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_observe_thread_history_json_value(
     turbo_agent_runtime_t *runtime, const char *thread_id,
     const turbo_agent_observer_json_value_sink_t *sink) {
   json_value_t *events_json_value = NULL;
@@ -1924,7 +1924,7 @@ CXX_C_API int turbo_agent_runtime_observe_thread_history_json_value(
   return rc;
 }
 
-CXX_C_API int turbo_agent_runtime_get_thread_timeline_json_value(turbo_agent_runtime_t *runtime,
+TURBO_AGENT_API int turbo_agent_runtime_get_thread_timeline_json_value(turbo_agent_runtime_t *runtime,
                                                                  const char *thread_id,
                                                                  json_value_t **out_timeline) {
   json_value_t *timeline_json = NULL;
@@ -2583,7 +2583,7 @@ static int (*turbo_agent_runtime_observability_sort_compare(const char *sort_by,
              : turbo_agent_runtime_observability_summary_latest_run_updated_at_compare_desc;
 }
 
-CXX_C_API int turbo_agent_runtime_get_thread_observability_index(turbo_agent_runtime_t *runtime,
+TURBO_AGENT_API int turbo_agent_runtime_get_thread_observability_index(turbo_agent_runtime_t *runtime,
                                                                  const char *thread_id,
                                                                  json_value_t **out_index_json) {
   json_value_t *index_json = NULL;
@@ -2893,7 +2893,7 @@ cleanup:
   return -1;
 }
 
-CXX_C_API int
+TURBO_AGENT_API int
 turbo_agent_runtime_list_observability_indexes_filtered(turbo_agent_runtime_t *runtime,
                                                         const json_value_t *filters_json,
                                                         json_value_t **out_indexes_json) {
@@ -3018,12 +3018,12 @@ cleanup:
   return -1;
 }
 
-CXX_C_API int turbo_agent_runtime_list_observability_indexes(turbo_agent_runtime_t *runtime,
+TURBO_AGENT_API int turbo_agent_runtime_list_observability_indexes(turbo_agent_runtime_t *runtime,
                                                              json_value_t **out_indexes_json) {
   return turbo_agent_runtime_list_observability_indexes_filtered(runtime, NULL, out_indexes_json);
 }
 
-CXX_C_API int turbo_agent_runtime_apply_command_json_value(turbo_agent_runtime_t *runtime,
+TURBO_AGENT_API int turbo_agent_runtime_apply_command_json_value(turbo_agent_runtime_t *runtime,
                                                            const char *checkpoint_id,
                                                            const json_value_t *command,
                                                            json_value_t **out_state_override) {
@@ -3031,7 +3031,7 @@ CXX_C_API int turbo_agent_runtime_apply_command_json_value(turbo_agent_runtime_t
       runtime, checkpoint_id, command, out_state_override);
 }
 
-CXX_C_API int turbo_agent_runtime_prepare_checkpoint_command_override_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_prepare_checkpoint_command_override_json_value(
     turbo_agent_runtime_t *runtime, const char *checkpoint_id, const json_value_t *command,
     json_value_t **out_state_override) {
   json_value_t *state = NULL;
@@ -3070,7 +3070,7 @@ cleanup:
   return rc;
 }
 
-CXX_C_API int turbo_agent_runtime_prepare_thread_command_override_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_prepare_thread_command_override_json_value(
     turbo_agent_runtime_t *runtime, const char *thread_id, const json_value_t *command,
     json_value_t **out_state_override) {
   char *checkpoint_id = NULL;
@@ -3090,7 +3090,7 @@ CXX_C_API int turbo_agent_runtime_prepare_thread_command_override_json_value(
   return rc;
 }
 
-CXX_C_API int turbo_agent_runtime_apply_state_patch_json_value(turbo_agent_runtime_t *runtime,
+TURBO_AGENT_API int turbo_agent_runtime_apply_state_patch_json_value(turbo_agent_runtime_t *runtime,
                                                                const char *checkpoint_id,
                                                                const json_value_t *state_patch,
                                                                json_value_t **out_state_override) {
@@ -3098,7 +3098,7 @@ CXX_C_API int turbo_agent_runtime_apply_state_patch_json_value(turbo_agent_runti
       runtime, checkpoint_id, state_patch, out_state_override);
 }
 
-CXX_C_API int turbo_agent_runtime_prepare_checkpoint_state_override_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_prepare_checkpoint_state_override_json_value(
     turbo_agent_runtime_t *runtime, const char *checkpoint_id, const json_value_t *state_patch,
     json_value_t **out_state_override) {
   json_value_t *state = NULL;
@@ -3118,7 +3118,7 @@ CXX_C_API int turbo_agent_runtime_prepare_checkpoint_state_override_json_value(
   return rc;
 }
 
-CXX_C_API int turbo_agent_runtime_prepare_thread_state_override_json_value(
+TURBO_AGENT_API int turbo_agent_runtime_prepare_thread_state_override_json_value(
     turbo_agent_runtime_t *runtime, const char *thread_id, const json_value_t *state_patch,
     json_value_t **out_state_override) {
   char *checkpoint_id = NULL;
@@ -3191,7 +3191,7 @@ static int turbo_agent_runtime_exec_resolve_override(
   return 0;
 }
 
-CXX_C_API int turbo_agent_runtime_exec_start(turbo_agent_runtime_t *runtime, turbo_graph_t *graph,
+TURBO_AGENT_API int turbo_agent_runtime_exec_start(turbo_agent_runtime_t *runtime, turbo_graph_t *graph,
                                              const json_value_t *state,
                                              const turbo_graph_run_options_t *options,
                                              const turbo_agent_runtime_exec_options_t *exec_options,
@@ -3201,7 +3201,7 @@ CXX_C_API int turbo_agent_runtime_exec_start(turbo_agent_runtime_t *runtime, tur
                                                    NULL, out_summary_json, out_state);
 }
 
-CXX_C_API int turbo_agent_runtime_exec_start_controlled(
+TURBO_AGENT_API int turbo_agent_runtime_exec_start_controlled(
     turbo_agent_runtime_t *runtime, turbo_graph_t *graph, const json_value_t *state,
     const turbo_graph_run_options_t *options,
     const turbo_agent_runtime_exec_options_t *exec_options,
@@ -3224,7 +3224,7 @@ CXX_C_API int turbo_agent_runtime_exec_start_controlled(
       event_sink_user_data, out_summary_json, out_state);
 }
 
-CXX_C_API int
+TURBO_AGENT_API int
 turbo_agent_runtime_exec_resume(turbo_agent_runtime_t *runtime, turbo_graph_t *graph,
                                 const json_value_t *input, const turbo_graph_run_options_t *options,
                                 const turbo_agent_runtime_exec_options_t *exec_options,
@@ -3233,7 +3233,7 @@ turbo_agent_runtime_exec_resume(turbo_agent_runtime_t *runtime, turbo_graph_t *g
                                                     NULL, out_summary_json, out_state);
 }
 
-CXX_C_API int turbo_agent_runtime_exec_resume_controlled(
+TURBO_AGENT_API int turbo_agent_runtime_exec_resume_controlled(
     turbo_agent_runtime_t *runtime, turbo_graph_t *graph, const json_value_t *input,
     const turbo_graph_run_options_t *options,
     const turbo_agent_runtime_exec_options_t *exec_options,
@@ -3267,7 +3267,7 @@ CXX_C_API int turbo_agent_runtime_exec_resume_controlled(
   return rc;
 }
 
-CXX_C_API int turbo_agent_runtime_exec_fork(turbo_agent_runtime_t *runtime, turbo_graph_t *graph,
+TURBO_AGENT_API int turbo_agent_runtime_exec_fork(turbo_agent_runtime_t *runtime, turbo_graph_t *graph,
                                             const json_value_t *input,
                                             const turbo_graph_run_options_t *options,
                                             const turbo_agent_runtime_exec_options_t *exec_options,
@@ -3277,7 +3277,7 @@ CXX_C_API int turbo_agent_runtime_exec_fork(turbo_agent_runtime_t *runtime, turb
                                                   NULL, out_summary_json, out_state);
 }
 
-CXX_C_API int turbo_agent_runtime_exec_fork_controlled(
+TURBO_AGENT_API int turbo_agent_runtime_exec_fork_controlled(
     turbo_agent_runtime_t *runtime, turbo_graph_t *graph, const json_value_t *input,
     const turbo_graph_run_options_t *options,
     const turbo_agent_runtime_exec_options_t *exec_options,

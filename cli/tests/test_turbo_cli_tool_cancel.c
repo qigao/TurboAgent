@@ -2,11 +2,11 @@
 #include "turbo_agent_policy.h"
 #include "turbo_cli.h"
 #include "turbo_coding_tools.h"
-#include <cmeta_fs.h>
-#include <cmeta_process.h>
-#include <cmeta_uuid.h>
-#include <fmt.h>
-#include <salts/clock.h>
+#include <file/fs.h>
+#include <core/process.h>
+#include <core/uuid.h>
+#include <core/fmt.h>
+#include <core/clock.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -66,12 +66,12 @@ static void tool_cancel_count_detail(const json_value_t *detail, void *user) {
   ++*(int *)user;
 }
 
-static void tool_cancel_wait(cmeta_threadpool_t *pool, turbo_agent_harness_execution_t *execution,
+static void tool_cancel_wait(threadpool_t *pool, turbo_agent_harness_execution_t *execution,
                              turbo_agent_execution_status_t expected) {
   turbo_agent_execution_status_t status;
   int run_rc = -1;
   check_equal(turbo_agent_harness_execution_wait(execution, TOOL_CANCEL_WAIT_MS), SALTS_OK);
-  cmeta_threadpool_wait(pool);
+  threadpool_wait(pool);
   check_equal(turbo_agent_harness_execution_get_status(execution, &status), SALTS_OK);
   check_equal(status, expected);
   check_equal(turbo_agent_harness_execution_result_code(execution, &run_rc), SALTS_OK);
@@ -81,7 +81,7 @@ static void tool_cancel_wait(cmeta_threadpool_t *pool, turbo_agent_harness_execu
 spec("coding execution cancellation and resume") {
   static tstr root, marker, command;
   static turbo_tool_registry_t *registry;
-  static cmeta_threadpool_t *pool;
+  static threadpool_t *pool;
   static turbo_agent_harness_t *harness;
   static turbo_agent_harness_execution_t *execution;
   static tool_cancel_model_t model;
@@ -89,20 +89,20 @@ spec("coding execution cancellation and resume") {
 
   before_each() {
     char temp[SALTS_FS_MAX_PATH], uuid[SALTS_UUID_STRING_SIZE];
-    cmeta_uuid_t id;
+    uuid_t id;
     turbo_coding_workspace_config_t workspace;
     turbo_agent_session_config_t session = {0};
     turbo_agent_app_config_t app = {0};
     turbo_agent_harness_config_t config;
     turbo_agent_policy_t policy = {0};
-    cmeta_threadpool_config_t workers = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_config_t workers = {.num_threads = 1, .queue_capacity = 1};
     model = (tool_cancel_model_t){0};
-    check_equal(cmeta_fs_get_tmpdir(temp, sizeof(temp)), 0);
-    check_equal(cmeta_uuid_v4_generate(&id), 0);
-    check_equal(cmeta_uuid_format(&id, uuid, sizeof(uuid)), 0);
+    check_equal(fs_get_tmpdir(temp, sizeof(temp)), 0);
+    check_equal(uuid_v4_generate(id), 0);
+    check_equal(uuid_format(id, uuid, sizeof(uuid)), 0);
     root = tstr_format("{}/{}", temp, uuid);
     check_not_null(root);
-    check_equal(cmeta_fs_mkdir(root, 0700), 0);
+    check_equal(fs_mkdir(root, 0700), 0);
     marker = tstr_format("{}/started.txt", root);
     check_not_null(marker);
     registry = turbo_tool_registry_create();
@@ -110,7 +110,7 @@ spec("coding execution cancellation and resume") {
     turbo_coding_workspace_config_init(&workspace);
     workspace.files.workspace_root = root;
     check_equal(turbo_coding_tools_add_workspace(registry, &workspace), TURBO_TOOL_OK);
-    pool = cmeta_threadpool_create_with_config(&workers);
+    pool = threadpool_create_with_config(&workers);
     check_not_null(pool);
     session.agent_config.model = "test-model";
     session.agent_config.transport_fn = tool_cancel_model;
@@ -132,17 +132,17 @@ spec("coding execution cancellation and resume") {
   }
 
   after_each() {
-    cmeta_fs_stat_t metadata;
+    fs_stat_t metadata;
     if (execution) {
       turbo_agent_harness_execution_cancel(execution, TURBO_CANCEL_SHUTDOWN);
       turbo_agent_harness_execution_wait(execution, UINT64_MAX);
       turbo_agent_harness_execution_release(execution);
       execution = NULL;
     }
-    if (pool) cmeta_threadpool_wait(pool);
+    if (pool) threadpool_wait(pool);
     turbo_agent_harness_release(harness);
     harness = NULL;
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
     pool = NULL;
     turbo_tool_registry_destroy(registry);
     registry = NULL;
@@ -155,8 +155,8 @@ spec("coding execution cancellation and resume") {
     model.arguments = NULL;
     tstr_free(command);
     command = NULL;
-    if (marker && cmeta_fs_stat(marker, &metadata) == 0) check_equal(cmeta_fs_unlink(marker), 0);
-    if (root) check_equal(cmeta_fs_rmdir(root), 0);
+    if (marker && fs_stat(marker, &metadata) == 0) check_equal(fs_unlink(marker), 0);
+    if (root) check_equal(fs_rmdir(root), 0);
     tstr_free(marker);
     tstr_free(root);
     marker = root = NULL;
@@ -167,7 +167,7 @@ spec("coding execution cancellation and resume") {
     int details = 0, pid = 0;
     context.struct_size = sizeof(context);
     context.abi_version = TURBO_TOOL_EXECUTION_CONTEXT_ABI_VERSION;
-    context.deadline_mono_ms = cmeta_monotonic_ms();
+    context.deadline_mono_ms = monotonic_ms();
     context.detail_sink = tool_cancel_count_detail;
     context.detail_sink_user_data = &details;
     command = tstr_format("\"{}\" partial", CODING_PROCESS_FIXTURE);
@@ -215,18 +215,18 @@ spec("coding execution cancellation and resume") {
       check_not_null(model.arguments);
       turbo_agent_harness_run_options_init(&options);
       if (cases[i].reason == TURBO_CANCEL_DEADLINE)
-        options.deadline_mono_ms = cmeta_monotonic_ms() + TOOL_CANCEL_DEADLINE_MS;
+        options.deadline_mono_ms = monotonic_ms() + TOOL_CANCEL_DEADLINE_MS;
       check_equal(turbo_agent_harness_start_text(harness, "run command", &options, &execution),
                   SALTS_OK);
-      deadline = cmeta_monotonic_ms() + TOOL_CANCEL_WAIT_MS;
-      while (!(count = tool_cancel_marker(marker, &pid)) && cmeta_monotonic_ms() < deadline)
-        cmeta_sleep_ms(5);
+      deadline = monotonic_ms() + TOOL_CANCEL_WAIT_MS;
+      while (!(count = tool_cancel_marker(marker, &pid)) && monotonic_ms() < deadline)
+        sleep_ms(5);
       check_equal(count, 1);
       check_greater(pid, 0);
       if (cases[i].reason != TURBO_CANCEL_DEADLINE)
         check_equal(turbo_agent_harness_execution_cancel(execution, cases[i].reason), SALTS_OK);
       tool_cancel_wait(pool, execution, cases[i].execution_status);
-      check_equal(cmeta_process_is_pid_alive(pid, &alive), SALTS_OK);
+      check_equal(process_is_pid_alive(pid, &alive), SALTS_OK);
       check_false(alive);
       check_equal(turbo_agent_harness_execution_take_result(execution, &summary, &state), SALTS_OK);
       check_not_null(json_get_string(summary, "checkpoint_id"));

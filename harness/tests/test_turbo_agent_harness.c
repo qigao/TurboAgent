@@ -6,8 +6,8 @@
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
-#include <salts/clock.h>
-#include <salts/thread_pool.h>
+#include <core/clock.h>
+#include <threads/thread_pool.h>
 
 typedef struct harness_transport_gate_s {
   atomic_int entered;
@@ -80,13 +80,13 @@ static int harness_gated_transport(const char *request_json, char **out_response
   (void)request_json;
   atomic_store_explicit(&gate->entered, 1, memory_order_release);
   while (!atomic_load_explicit(&gate->open, memory_order_acquire)) {
-    cmeta_thread_yield();
+    sync_thread_yield();
   }
   return harness_copy_response(out_response_json);
 }
 
 static turbo_agent_harness_t *
-harness_create_kind(cmeta_threadpool_t *executor, turbo_agent_transport_fn transport,
+harness_create_kind(threadpool_t *executor, turbo_agent_transport_fn transport,
                     void *transport_user_data, turbo_agent_session_workflow_kind_t workflow_kind) {
   turbo_agent_session_config_t session_config = {0};
   turbo_agent_app_config_t app_config = {0};
@@ -104,7 +104,7 @@ harness_create_kind(cmeta_threadpool_t *executor, turbo_agent_transport_fn trans
   return turbo_agent_harness_create(&harness_config);
 }
 
-static turbo_agent_harness_t *harness_create(cmeta_threadpool_t *executor,
+static turbo_agent_harness_t *harness_create(threadpool_t *executor,
                                              turbo_agent_transport_fn transport,
                                              void *transport_user_data) {
   return harness_create_kind(executor, transport, transport_user_data,
@@ -113,8 +113,8 @@ static turbo_agent_harness_t *harness_create(cmeta_threadpool_t *executor,
 
 spec("turbo agent harness") {
   it("keeps App and graph alive when the caller releases an active execution") {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     harness_transport_gate_t gate;
     turbo_agent_harness_t *harness;
     turbo_agent_harness_execution_t *execution = NULL;
@@ -131,18 +131,18 @@ spec("turbo agent harness") {
     options.event_sink = harness_count_event;
     options.event_sink_user_data = &event_count;
     check_equal(turbo_agent_harness_start_text(harness, "retained run", &options, &execution), SALTS_OK);
-    while (!atomic_load_explicit(&gate.entered, memory_order_acquire)) cmeta_thread_yield();
+    while (!atomic_load_explicit(&gate.entered, memory_order_acquire)) sync_thread_yield();
     turbo_agent_harness_execution_release(execution);
     turbo_agent_harness_release(harness);
     atomic_store_explicit(&gate.open, 1, memory_order_release);
-    cmeta_threadpool_wait(pool);
+    threadpool_wait(pool);
     check_greater(atomic_load_explicit(&event_count, memory_order_relaxed), 0);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("reports startup diagnostics and completes one asynchronous text run") {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_agent_harness_t *harness = harness_create(pool, harness_success_transport, NULL);
     turbo_agent_harness_execution_t *execution = NULL;
     turbo_agent_harness_execution_t *next_execution = NULL;
@@ -196,12 +196,12 @@ spec("turbo agent harness") {
     turbo_agent_harness_execution_release(execution);
     turbo_agent_harness_execution_release(next_execution);
     turbo_agent_harness_release(harness);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("rejects a concurrent run and supports cooperative cancellation") {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     harness_transport_gate_t gate;
     turbo_agent_harness_t *harness;
     turbo_agent_harness_execution_t *execution = NULL;
@@ -217,7 +217,7 @@ spec("turbo agent harness") {
     check_not_null(harness);
     check_equal(turbo_agent_harness_start_text(harness, "first", NULL, &execution), SALTS_OK);
     while (!atomic_load_explicit(&gate.entered, memory_order_acquire)) {
-      cmeta_thread_yield();
+      sync_thread_yield();
     }
     check_equal(turbo_agent_harness_start_text(harness, "second", NULL, &second), SALTS_EBUSY);
     check_null(second);
@@ -233,12 +233,12 @@ spec("turbo agent harness") {
     turbo_runtime_json_destroy(summary);
     turbo_agent_harness_execution_release(execution);
     turbo_agent_harness_release(harness);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("resumes and forks the default workflow with explicit command semantics") {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_agent_harness_t *harness = harness_create_kind(pool, harness_review_transport, NULL,
                                                          TURBO_AGENT_SESSION_WORKFLOW_REVIEW);
     turbo_agent_harness_execution_t *start_execution = NULL;
@@ -314,12 +314,12 @@ spec("turbo agent harness") {
     turbo_agent_harness_execution_release(resume_execution);
     turbo_agent_harness_execution_release(start_execution);
     turbo_agent_harness_release(harness);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("propagates an execution deadline to the controlled runtime") {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_agent_harness_t *harness = harness_create(pool, harness_success_transport, NULL);
     turbo_agent_harness_run_options_t options;
     turbo_agent_harness_execution_t *execution = NULL;
@@ -330,7 +330,7 @@ spec("turbo agent harness") {
     check_not_null(pool);
     check_not_null(harness);
     turbo_agent_harness_run_options_init(&options);
-    options.deadline_mono_ms = cmeta_monotonic_ms();
+    options.deadline_mono_ms = monotonic_ms();
     check_equal(turbo_agent_harness_start_text(harness, "too late", &options, &execution),
                  SALTS_OK);
     check_equal(turbo_agent_harness_execution_wait(execution, UINT64_MAX), SALTS_OK);
@@ -343,6 +343,6 @@ spec("turbo agent harness") {
     turbo_runtime_json_destroy(summary);
     turbo_agent_harness_execution_release(execution);
     turbo_agent_harness_release(harness);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 }

@@ -80,7 +80,7 @@ static int turbo_agent_session_execute_sync(
   return rc;
 }
 
-CXX_C_API int turbo_agent_session_start_graph(
+TURBO_AGENT_API int turbo_agent_session_start_graph(
     turbo_agent_session_t *session, turbo_graph_t *graph, const json_value_t *state,
     const turbo_graph_run_options_t *options, turbo_event_sink_json_value_fn event_sink,
     void *event_sink_user_data, json_value_t **out_summary_json, json_value_t **out_state) {
@@ -88,7 +88,7 @@ CXX_C_API int turbo_agent_session_start_graph(
       options, NULL, event_sink, event_sink_user_data, out_summary_json, out_state);
 }
 
-CXX_C_API int turbo_agent_session_resume_graph(
+TURBO_AGENT_API int turbo_agent_session_resume_graph(
     turbo_agent_session_t *session, turbo_graph_t *graph, const json_value_t *input,
     const turbo_graph_run_options_t *options,
     const turbo_agent_session_exec_options_t *exec_options,
@@ -98,7 +98,7 @@ CXX_C_API int turbo_agent_session_resume_graph(
       options, exec_options, event_sink, event_sink_user_data, out_summary_json, out_state);
 }
 
-CXX_C_API int turbo_agent_session_fork_graph(
+TURBO_AGENT_API int turbo_agent_session_fork_graph(
     turbo_agent_session_t *session, turbo_graph_t *graph, const json_value_t *input,
     const turbo_graph_run_options_t *options,
     const turbo_agent_session_exec_options_t *exec_options,
@@ -142,7 +142,7 @@ void turbo_agent_session_submit_options_init(turbo_agent_session_submit_options_
   options->operation = TURBO_AGENT_SESSION_START;
 }
 
-int turbo_agent_session_submit(cmeta_threadpool_t *executor,
+int turbo_agent_session_submit(threadpool_t *executor,
     turbo_agent_session_t *session, turbo_graph_t *graph, const json_value_t *input,
     const turbo_agent_session_submit_options_t *options,
     turbo_agent_execution_t **out_execution) {
@@ -162,7 +162,7 @@ int turbo_agent_session_submit(cmeta_threadpool_t *executor,
     turbo_agent_session_submit_options_init(&defaults);
     options = &defaults;
   }
-  if (!executor || !session || !graph || cmeta_threadpool_capacity(executor) == 0 ||
+  if (!executor || !session || !graph || threadpool_capacity(executor) == 0 ||
       options->struct_size < sizeof(*options) ||
       options->abi_version != TURBO_AGENT_SESSION_SUBMIT_ABI_VERSION ||
       options->operation < TURBO_AGENT_SESSION_START || options->operation > TURBO_AGENT_SESSION_FORK ||
@@ -209,7 +209,7 @@ int turbo_agent_session_submit(cmeta_threadpool_t *executor,
 
 /* === Preset execution =============================================== */
 
-CXX_C_API int turbo_agent_session_start_preset(
+TURBO_AGENT_API int turbo_agent_session_start_preset(
     turbo_agent_session_t *session, turbo_agent_session_workflow_kind_t kind,
     const json_value_t *state, const turbo_graph_run_options_t *options,
     turbo_event_sink_json_value_fn event_sink, void *event_sink_user_data,
@@ -227,7 +227,7 @@ CXX_C_API int turbo_agent_session_start_preset(
   return rc;
 }
 
-CXX_C_API int turbo_agent_session_resume_preset(
+TURBO_AGENT_API int turbo_agent_session_resume_preset(
     turbo_agent_session_t *session, turbo_agent_session_workflow_kind_t kind,
     const json_value_t *input, const turbo_graph_run_options_t *options,
     const turbo_agent_session_exec_options_t *exec_options,
@@ -246,7 +246,7 @@ CXX_C_API int turbo_agent_session_resume_preset(
   return rc;
 }
 
-CXX_C_API int turbo_agent_session_fork_preset(
+TURBO_AGENT_API int turbo_agent_session_fork_preset(
     turbo_agent_session_t *session, turbo_agent_session_workflow_kind_t kind,
     const json_value_t *input, const turbo_graph_run_options_t *options,
     const turbo_agent_session_exec_options_t *exec_options,

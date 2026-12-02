@@ -12,7 +12,7 @@ static int session_child_take(json_value_t *object, const char *key, json_value_
   return 0;
 }
 
-CXX_C_API int turbo_agent_session_get_child_run(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_child_run(turbo_agent_session_t *session,
                                                 const json_value_t *output_item,
                                                 json_value_t **out_run_json) {
   turbo_agent_runtime_t *runtime = turbo_agent_session_runtime(session);
@@ -24,7 +24,7 @@ CXX_C_API int turbo_agent_session_get_child_run(turbo_agent_session_t *session,
   return turbo_agent_runtime_get_run(runtime, child_run_id, out_run_json);
 }
 
-CXX_C_API int turbo_agent_session_get_child_checkpoint(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_child_checkpoint(turbo_agent_session_t *session,
                                                        const json_value_t *output_item,
                                                        json_value_t **out_checkpoint_json) {
   turbo_agent_runtime_t *runtime = turbo_agent_session_runtime(session);
@@ -37,7 +37,7 @@ CXX_C_API int turbo_agent_session_get_child_checkpoint(turbo_agent_session_t *se
   return turbo_agent_runtime_get_checkpoint(runtime, child_checkpoint_id, out_checkpoint_json);
 }
 
-CXX_C_API int turbo_agent_session_get_child_checkpoint_context(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_child_checkpoint_context(turbo_agent_session_t *session,
                                                                const json_value_t *output_item,
                                                                json_value_t **out_context_json) {
   turbo_agent_runtime_t *runtime = turbo_agent_session_runtime(session);
@@ -50,7 +50,7 @@ CXX_C_API int turbo_agent_session_get_child_checkpoint_context(turbo_agent_sessi
   return turbo_agent_runtime_get_checkpoint_context(runtime, child_checkpoint_id, out_context_json);
 }
 
-CXX_C_API int turbo_agent_session_get_child_thread_timeline_json_value(
+TURBO_AGENT_API int turbo_agent_session_get_child_thread_timeline_json_value(
     turbo_agent_session_t *session, const json_value_t *output_item, json_value_t **out_timeline) {
   turbo_agent_runtime_t *runtime = turbo_agent_session_runtime(session);
   const char *child_thread_id = turbo_agent_state_tool_result_child_thread_id(output_item);
@@ -61,7 +61,7 @@ CXX_C_API int turbo_agent_session_get_child_thread_timeline_json_value(
   return turbo_agent_runtime_get_thread_timeline_json_value(runtime, child_thread_id, out_timeline);
 }
 
-CXX_C_API int turbo_agent_session_get_child_branch_tree(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_child_branch_tree(turbo_agent_session_t *session,
                                                         const json_value_t *output_item,
                                                         json_value_t **out_branch_tree_json) {
   turbo_agent_runtime_t *runtime = turbo_agent_session_runtime(session);
@@ -74,7 +74,7 @@ CXX_C_API int turbo_agent_session_get_child_branch_tree(turbo_agent_session_t *s
   return turbo_agent_runtime_get_branch_tree(runtime, child_thread_id, out_branch_tree_json);
 }
 
-CXX_C_API int turbo_agent_session_get_child_inspect(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_child_inspect(turbo_agent_session_t *session,
                                                     const json_value_t *output_item,
                                                     json_value_t **out_inspect_json) {
   turbo_agent_runtime_t *runtime = turbo_agent_session_runtime(session);
@@ -134,7 +134,7 @@ cleanup:
   return -1;
 }
 
-CXX_C_API int turbo_agent_session_get_child_orchestration_inspect(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_child_orchestration_inspect(turbo_agent_session_t *session,
                                                                   const json_value_t *output_item,
                                                                   json_value_t **out_inspect_json) {
   int rc = -1;
@@ -159,7 +159,7 @@ cleanup:
   return rc;
 }
 
-CXX_C_API int turbo_agent_session_get_child_multi_agent_inspect(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_child_multi_agent_inspect(turbo_agent_session_t *session,
                                                                 const json_value_t *output_item,
                                                                 json_value_t **out_inspect_json) {
   json_value_t *inspect_json = NULL;
@@ -214,7 +214,7 @@ cleanup:
   return -1;
 }
 
-CXX_C_API int turbo_agent_session_list_child_checkpoints(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_list_child_checkpoints(turbo_agent_session_t *session,
                                                          const json_value_t *output_item,
                                                          json_value_t **out_checkpoints_json) {
   turbo_agent_runtime_t *runtime = turbo_agent_session_runtime(session);
@@ -226,7 +226,7 @@ CXX_C_API int turbo_agent_session_list_child_checkpoints(turbo_agent_session_t *
   return turbo_agent_runtime_list_checkpoints(runtime, child_run_id, out_checkpoints_json);
 }
 
-CXX_C_API int turbo_agent_session_load_child_history_events_json_value(
+TURBO_AGENT_API int turbo_agent_session_load_child_history_events_json_value(
     turbo_agent_session_t *session, const json_value_t *output_item, json_value_t **out_events) {
   turbo_agent_runtime_t *runtime = turbo_agent_session_runtime(session);
   const char *child_checkpoint_id;
@@ -250,7 +250,7 @@ CXX_C_API int turbo_agent_session_load_child_history_events_json_value(
                                                             out_events);
 }
 
-CXX_C_API int turbo_agent_session_get_child_trace_events_json_value(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_get_child_trace_events_json_value(turbo_agent_session_t *session,
                                                                     const json_value_t *output_item,
                                                                     json_value_t **out_events) {
   turbo_agent_runtime_t *runtime = turbo_agent_session_runtime(session);

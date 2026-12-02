@@ -4,7 +4,7 @@
 #include "document_render_tool.h"
 #include "turbo_agent_router.h"
 #include "turbo_agent_session.h"
-#include <salts/clock.h>
+#include <core/clock.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -60,7 +60,7 @@ typedef struct single_agent_report_diagnostics_s {
 typedef struct single_agent_report_config_s {
   turbo_agent_router_t *router;
   turbo_agent_router_t *tool_router; /* Separate reviewed endpoint pool, same Host. */
-  cmeta_threadpool_t *pool;
+  threadpool_t *pool;
   turbo_agent_t *authority;
   const turbo_tool_registry_t *tools;
   const char *parent_run_id; /* Host-supplied lineage, not a fabricated Runtime run */
@@ -231,7 +231,7 @@ static int single_agent_report_stop(const single_agent_report_config_t *config,
     const single_agent_report_trace_t *trace, turbo_agent_router_task_t *const workers[2],
     turbo_agent_router_task_t *task, const char *task_role, const char *phase, int operation) {
   json_value_t *record = NULL, *tasks = NULL, *gates = NULL, *value = NULL;
-  char id[64]; uint64_t now = cmeta_monotonic_ms();
+  char id[64]; uint64_t now = monotonic_ms();
   int rc = SALTS_ENOMEM;
   if (now > UINT64_C(9007199254740991)) return SALTS_ERANGE;
   record = json_create_object(); tasks = json_create_array(); gates = json_create_array();
@@ -378,7 +378,7 @@ static int single_agent_report_bind_context(json_value_t *input, const json_valu
 
 static int single_agent_report_request(turbo_agent_router_request_t *request,
     uint64_t deadline, const char *thread, turbo_agent_runtime_parent_link_t *parent) {
-  uint64_t now = cmeta_monotonic_ms();
+  uint64_t now = monotonic_ms();
   if (now >= deadline) return SALTS_ETIMEDOUT;
   request->timeout_ms = (unsigned)(deadline - now);
   /* This local synchronous example uses its single absolute deadline as the
@@ -392,7 +392,7 @@ static int single_agent_report_request(turbo_agent_router_request_t *request,
 static int single_agent_report_wait(turbo_agent_router_task_t *task, uint64_t deadline) {
   int rc;
   for (;;) {
-    uint64_t now = cmeta_monotonic_ms();
+    uint64_t now = monotonic_ms();
     if (now >= deadline) return SALTS_ETIMEDOUT;
     rc = turbo_agent_router_task_poll(task, now);
     if (rc) return rc;
@@ -504,7 +504,7 @@ static int single_agent_report_run(const single_agent_report_config_t *config,
   if (budget > config->reserved_budget_micros) return SALTS_ENOBUFS;
   rc = turbo_agent_tool_authority_snapshot_get(config->authority, &authority);
   if (rc) return rc;
-  started = deadline = cmeta_monotonic_ms();
+  started = deadline = monotonic_ms();
   if (UINT64_MAX - deadline < config->timeout_ms) return SALTS_ERANGE;
   deadline += config->timeout_ms;
   parent.parent_agent_run_id = config->parent_run_id;
@@ -542,7 +542,7 @@ static int single_agent_report_run(const single_agent_report_config_t *config,
   rc = turbo_agent_router_group_adopt(single_agent_report_thread(config, "analysis", "report-analysis", thread), workers, 2, &group);
   if (rc) goto done;
   for (;;) {
-    uint64_t now = cmeta_monotonic_ms();
+    uint64_t now = monotonic_ms();
     if (now >= deadline) { rc = SALTS_ETIMEDOUT; goto done; }
     rc = turbo_agent_router_group_poll(group, now);
     if (rc) goto done;
@@ -551,7 +551,7 @@ static int single_agent_report_run(const single_agent_report_config_t *config,
   }
   /* wait() establishes terminal ownership, not success. Observe failures before
    * entering the persistence gate, whose errors must remain ambiguous. */
-  if (!rc) rc = turbo_agent_router_group_poll(group, cmeta_monotonic_ms());
+  if (!rc) rc = turbo_agent_router_group_poll(group, monotonic_ms());
   if (!rc && config->audit_runtime) {
     rc = single_agent_report_key(config, "fan-in", id);
     if (!rc) rc = turbo_agent_router_group_build_input_with_observation(group,
@@ -625,7 +625,7 @@ static int single_agent_report_run(const single_agent_report_config_t *config,
     *out_phase = "approval";
     rc = single_agent_report_result(config, &trace, task, "pending", &summary, &state);
     if (rc) goto done;
-    if (cmeta_monotonic_ms() >= deadline) { rc = SALTS_ETIMEDOUT; goto done; }
+    if (monotonic_ms() >= deadline) { rc = SALTS_ETIMEDOUT; goto done; }
     /* The callback runs on the serialized Host after every execution segment
      * is terminal. Borrowed review data expires when the callback returns. */
     int approved = config->review(summary, state, config->review_user);
@@ -636,7 +636,7 @@ static int single_agent_report_run(const single_agent_report_config_t *config,
     }
     /* A synchronous UI may return late. Reject that decision before resume
      * admission, independently of the Router's relative admission clock. */
-    if (cmeta_monotonic_ms() >= deadline) { rc = SALTS_ETIMEDOUT; goto done; }
+    if (monotonic_ms() >= deadline) { rc = SALTS_ETIMEDOUT; goto done; }
     if (config->audit_runtime) {
       rc = single_agent_report_key(config, "review", id);
       if (!rc) rc = turbo_agent_router_task_review_with_intent(task, config->pool, config->audit_runtime, id, approved);
@@ -661,13 +661,13 @@ static int single_agent_report_run(const single_agent_report_config_t *config,
   }
   rc = single_agent_report_take(config, &trace, task, "execute-final", config->parent_run_id, &summary, &state);
   if (!rc) rc = single_agent_report_deliver(config->tools, state, &delivery);
-  if (!rc && cmeta_monotonic_ms() >= deadline) rc = SALTS_ETIMEDOUT;
+  if (!rc && monotonic_ms() >= deadline) rc = SALTS_ETIMEDOUT;
   if (!rc) {
     if (config->audit_runtime) *out_phase = "delivery-audit";
     rc = single_agent_report_ready(config, task, summary);
     if (config->audit_runtime) rc = single_agent_report_gate(&trace, "ready", rc);
   }
-  if (!rc && cmeta_monotonic_ms() >= deadline) rc = SALTS_ETIMEDOUT;
+  if (!rc && monotonic_ms() >= deadline) rc = SALTS_ETIMEDOUT;
   if (!rc) { *out_phase = "delivery"; *out_delivery = delivery; delivery = NULL; }
 done:
   if (config->diagnostics) {

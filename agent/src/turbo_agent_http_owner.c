@@ -1,8 +1,8 @@
 #include "turbo_agent_http_owner_internal.h"
-#include <salts/clock.h>
+#include <core/clock.h>
 #include <stdlib.h>
 #include <string.h>
-#include <tlog.h>
+#include <core/tlog.h>
 
 enum { HTTP_OWNER_POLL_MS = 50, HTTP_OWNER_DRAIN_MS = 5000 };
 
@@ -90,7 +90,7 @@ int turbo_agent_http_owner_post(turbo_agent_http_owner_t *owner, const chttp_opt
   }
   owner->done = 0;
   owner->error = (chttp_error){0};
-  started_ms = cmeta_monotonic_ms();
+  started_ms = monotonic_ms();
   status = chttp_async_client_init(&owner->client, &owner->config);
   if (status != SALTS_OK) {
     *out_error = (chttp_error){.status = status, .stage = "client_init"};
@@ -132,7 +132,7 @@ int turbo_agent_http_owner_post(turbo_agent_http_owner_t *owner, const chttp_opt
       status = owner->error.status;
       break;
     }
-    elapsed = cmeta_monotonic_ms() - started_ms;
+    elapsed = monotonic_ms() - started_ms;
     if (options->timeout_ms != UINT32_MAX) {
       if (elapsed >= options->timeout_ms) {
         status = SALTS_ETIMEDOUT;

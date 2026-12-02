@@ -1854,7 +1854,7 @@ static int turbo_agent_runtime_remote_dispatch_method(
   return TURBO_AGENT_RUNTIME_REMOTE_RPC_METHOD_NOT_FOUND;
 }
 
-CXX_C_API turbo_agent_runtime_remote_t *turbo_agent_runtime_remote_create(
+TURBO_AGENT_API turbo_agent_runtime_remote_t *turbo_agent_runtime_remote_create(
     const turbo_agent_runtime_remote_config_t *config) {
   turbo_agent_runtime_remote_t *remote;
 
@@ -1872,11 +1872,11 @@ CXX_C_API turbo_agent_runtime_remote_t *turbo_agent_runtime_remote_create(
   return remote;
 }
 
-CXX_C_API void turbo_agent_runtime_remote_destroy(turbo_agent_runtime_remote_t *remote) {
+TURBO_AGENT_API void turbo_agent_runtime_remote_destroy(turbo_agent_runtime_remote_t *remote) {
   free(remote);
 }
 
-CXX_C_API int turbo_agent_runtime_remote_dispatch_jsonrpc(
+TURBO_AGENT_API int turbo_agent_runtime_remote_dispatch_jsonrpc(
     turbo_agent_runtime_remote_t *remote, const json_value_t *request_json,
     json_value_t **out_response_json) {
   const json_value_t *params_json = NULL;
@@ -1929,7 +1929,7 @@ CXX_C_API int turbo_agent_runtime_remote_dispatch_jsonrpc(
   return 0;
 }
 
-CXX_C_API int turbo_agent_runtime_remote_dispatch_jsonrpc_text(
+TURBO_AGENT_API int turbo_agent_runtime_remote_dispatch_jsonrpc_text(
     turbo_agent_runtime_remote_t *remote, const char *request_json_text,
     char **out_response_json_text) {
   json_value_t *request_json = NULL;

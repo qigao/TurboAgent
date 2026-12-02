@@ -1,0 +1,55 @@
+{
+  "targets": {
+    "test_turbo_agent_speech_concurrent": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_agent_speech_concurrent.c"]
+      },
+      "private": {
+        "deps": ["turbo_agent_speech_input"],
+        "flags": ["-pthread"],
+        "linkFlags": ["-pthread"]
+      },
+      "test": {
+        "name": "turbo_agent_speech_input_concurrent",
+        "timeout": 20
+      },
+      "when": {
+        "config": ["speech", "capture"],
+        "os": ["linux", "macos"]
+      }
+    },
+    "test_turbo_agent_speech_cpp17": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_agent_speech_cpp17.cpp"]
+      },
+      "private": {
+        "deps": ["turbo_agent_speech_input"]
+      },
+      "test": {
+        "name": "turbo_agent_speech_input_cpp17",
+        "timeout": 20
+      },
+      "when": {
+        "config": ["speech", "capture"]
+      }
+    },
+    "test_turbo_agent_speech_input": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_agent_speech_input.c"]
+      },
+      "private": {
+        "deps": ["turbo_agent_speech_input"]
+      },
+      "test": {
+        "name": "turbo_agent_speech_input_core",
+        "timeout": 20
+      },
+      "when": {
+        "config": ["speech", "capture"]
+      }
+    }
+  }
+}

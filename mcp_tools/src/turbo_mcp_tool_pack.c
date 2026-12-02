@@ -6,9 +6,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <tstr.h>
+#include <core/tstr.h>
 #include <cstl/vec.h>
-#include <salts/clock.h>
+#include <core/clock.h>
 
 static const char *const turbo_mcp_tool_required_capabilities[] = {"runtime_tools", "network"};
 
@@ -387,7 +387,7 @@ static turbo_tool_status_t turbo_mcp_context_status(const turbo_tool_execution_c
     if (rc != SALTS_OK) return rc == SALTS_ETIMEDOUT ? TURBO_TOOL_DEADLINE_EXCEEDED
         : rc == SALTS_ECANCELED ? TURBO_TOOL_CANCELLED : TURBO_TOOL_ERROR;
   }
-  return context->deadline_mono_ms && cmeta_monotonic_ms() >= context->deadline_mono_ms
+  return context->deadline_mono_ms && monotonic_ms() >= context->deadline_mono_ms
       ? TURBO_TOOL_DEADLINE_EXCEEDED : TURBO_TOOL_OK;
 }
 

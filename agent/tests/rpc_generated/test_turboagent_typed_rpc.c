@@ -1,14 +1,14 @@
 #include "tinytest.h"
 #include "turbo_agent_http_test_support.h"
 #include <http_client/rpc_service.h>
-#include <http_server/rpc_service.h>
-#include <cmeta_cmeta_fixed_width.h>
+#include <chttp_app/application.h>
+#include <cmeta/core_fixed_width.h>
 #include "turboagent_typed_rpc.rpc.h"
 #include "turboagent_rpc_provider_dso.h"
-#include <salts/plugin.h>
+#include <cmeta/plugin.h>
 #include <stdatomic.h>
-#include <salts/clock.h>
-#include <salts/thread.h>
+#include <core/clock.h>
+#include <threads/threads.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -18,6 +18,36 @@ enum { TYPED_TIMEOUT_MS = 5000 };
 
 /* Native binding is owned independently by this external TurboAgent consumer.
  * Only published CHttp.Native / Salts.Native / SaltsUtils.Native are linked. */
+typedef struct {
+  chttp_application app;
+  chttp_application_config config;
+  agent_http_test_server receiver;
+} typed_rpc_server;
+
+static void typed_rpc_configure(typed_rpc_server *server, const chttp_server_config *http,
+                                const chttp_server_rpc_config *rpc) {
+  server->config = chttp_application_config_default();
+  server->config.http = *http;
+  server->config.rpc = *rpc;
+  agent_http_test_server *bean = &server->receiver;
+  bean->provider = (salts_configurator_provider_binding){sizeof(bean->provider),
+      SALTS_CONFIGURATOR_PROVIDER_BINDING_ABI_VERSION, cmeta_component_meta(TurboTestController),
+      bean, NULL, agent_http_test_receiver, NULL, NULL};
+  bean->component = (salts_configurator_deployment){&bean->provider, NULL, NULL};
+  bean->controller = (chttp_controller){.component_id = "TurboTestController",
+      .receiver = cmeta_reflected_data(agent_http_test_server)};
+  server->config.components = &bean->component;
+  server->config.component_count = 1;
+  server->config.controllers = &bean->controller;
+  server->config.controller_count = 1;
+}
+
+static int typed_rpc_init(typed_rpc_server *server, const chttp_rpc_method *methods, size_t count) {
+  server->receiver.controller.rpc_methods = methods;
+  server->receiver.controller.rpc_method_count = count;
+  return chttp_application_init(&server->app, &server->config);
+}
+
 typedef struct AddRequest {
   uint32_t left;
   uint32_t right;
@@ -470,10 +500,10 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
         (DataBindNativeExecution)DATA_BIND_NATIVE_EXECUTION_INIT;
     DataBindNativeExecution wrong_function =
         (DataBindNativeExecution)DATA_BIND_NATIVE_EXECUTION_INIT;
-    chttp_server server = {0};
+    typed_rpc_server server = {0};
     chttp_server_config server_config = agent_http_test_server_config();
     chttp_server_rpc_config rpc_config = CHTTP_SERVER_RPC_CONFIG_INIT;
-    chttp_server_rpc_mount_options mount = CHTTP_SERVER_RPC_MOUNT_OPTIONS_INIT;
+    chttp_rpc_method mount = {0};
     chttp_client_config client_config = typed_client_config();
     chttp_client client = {0};
     chttp_async_client async_client = {0};
@@ -512,22 +542,22 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
     rpc_config.max_inflight_calls = 2u;
     rpc_config.native_max_items = 64u;
     rpc_config.native_max_owned_bytes = 1024u;
-    mount.target = "/rpc";
-    mount.method_plan = plan;
-    mount.native_binding = &binding;
+    mount.path = "/rpc";
+    mount.codec = contract;
+    mount.plan = plan;
+    mount.binding = &binding;
     mount.execution = &execution;
-    check_equal(chttp_server_init(&server, &server_config), SALTS_OK);
-    check_equal(chttp_server_rpc_configure(&server, &rpc_config), SALTS_OK);
+    typed_rpc_configure(&server, &server_config, &rpc_config);
     /* Invalid native execution is rejected before method admission. */
     missing_invoke = execution;
     missing_invoke.invoke = NULL;
     mount.execution = &missing_invoke;
-    check_equal(chttp_server_rpc_mount(&server, &mount), SALTS_EINVAL);
+    check_equal(typed_rpc_init(&server, &mount, 1), SALTS_EINVAL);
     wrong_function.function = FunctionMeta(turboagent_typed_other);
     wrong_function.abi = FunctionAbi(turboagent_typed_other);
     wrong_function.invoke = turboagent_typed_other_invoke;
     mount.execution = &wrong_function;
-    check_equal(chttp_server_rpc_mount(&server, &mount), SALTS_EINVAL);
+    check_equal(typed_rpc_init(&server, &mount, 1), SALTS_EINVAL);
     mount.execution = &execution;
     /* DataBind permits a reflected native signature whose pointer lifetime
      * flags differ from the CHttp RPC Owner's strict borrowed-value contract.
@@ -542,7 +572,7 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
       DataBindServiceNativeBinding altered_binding = binding;
       DataBindNativeExecution altered_execution = execution;
       DataBindRpcMethodPlan *altered_plan = NULL;
-      chttp_server_rpc_mount_options denied = mount;
+      chttp_rpc_method denied = mount;
       size_t n;
 
       altered_function.params = altered_params;
@@ -550,7 +580,7 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
       altered_binding.function = &altered_function;
       altered_execution.function = &altered_function;
       altered_execution.abi = &altered_abi;
-      denied.native_binding = &altered_binding;
+      denied.binding = &altered_binding;
       denied.execution = &altered_execution;
       for (n = 0u; n < 2u; ++n) {
         altered_params[0].flags = (cmeta_param_flags)(
@@ -565,8 +595,8 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
             contract, "Calc", "Add", projection, &altered_binding,
             &altered_plan, &diagnostic), DATA_BIND_OK);
         check_not_null(altered_plan);
-        denied.method_plan = altered_plan;
-        check_equal(chttp_server_rpc_mount(&server, &denied), SALTS_ENOTSUP);
+        denied.plan = altered_plan;
+        check_equal(typed_rpc_init(&server, &denied, 1), SALTS_ENOTSUP);
         data_bind_rpc_method_plan_free(altered_plan);
         altered_plan = NULL;
       }
@@ -584,7 +614,7 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
       DataBindServiceNativeBinding borrowed_binding = binding;
       DataBindNativeExecution borrowed_execution = execution;
       DataBindRpcMethodPlan *borrowed_plan = NULL;
-      chttp_server_rpc_mount_options denied = mount;
+      chttp_rpc_method denied = mount;
 
       borrowed_return.result_flags = CMETA_RESULT_BORROWED;
       borrowed_abi.function = &borrowed_return;
@@ -592,7 +622,7 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
       borrowed_execution.function = &borrowed_return;
       borrowed_execution.abi = &borrowed_abi;
       borrowed_execution.invoke = turboagent_typed_invoke;
-      denied.native_binding = &borrowed_binding;
+      denied.binding = &borrowed_binding;
       denied.execution = &borrowed_execution;
       check_true(cmeta_function_desc_valid(&borrowed_return));
       check_true(cmeta_function_abi_desc_valid(&borrowed_abi));
@@ -601,14 +631,15 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
           contract, "Calc", "Add", projection, &borrowed_binding,
           &borrowed_plan, &diagnostic), DATA_BIND_OK);
       check_not_null(borrowed_plan);
-      denied.method_plan = borrowed_plan;
-      check_equal(chttp_server_rpc_mount(&server, &denied), SALTS_ENOTSUP);
+      denied.plan = borrowed_plan;
+      check_equal(typed_rpc_init(&server, &denied, 1), SALTS_ENOTSUP);
       data_bind_rpc_method_plan_free(borrowed_plan);
     }
-    check_equal(chttp_server_rpc_mount(&server, &mount), SALTS_OK);
-    check_equal(chttp_server_rpc_mount(&server, &mount), SALTS_EALREADY);
-    check_equal(chttp_server_start(&server), SALTS_OK);
-    check_equal(chttp_server_port(&server, &port), SALTS_OK);
+    const chttp_rpc_method duplicate[] = {mount, mount};
+    check_equal(typed_rpc_init(&server, duplicate, 2), SALTS_EALREADY);
+    check_equal(typed_rpc_init(&server, &mount, 1), SALTS_OK);
+    check_equal(chttp_application_start(&server.app), SALTS_OK);
+    check_equal(chttp_application_port(&server.app, &port), SALTS_OK);
     check_true(snprintf(uri, sizeof(uri), "tcp://127.0.0.1:%u",
                         (unsigned int)port) > 0);
 
@@ -675,9 +706,9 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
       check_equal(rejected.sum, UINT32_C(0xdecafbad));
       check_equal(typed_async_probe.terminals, 0);
     }
-    async_deadline = cmeta_monotonic_ms() + TYPED_TIMEOUT_MS;
+    async_deadline = monotonic_ms() + TYPED_TIMEOUT_MS;
     while (typed_async_probe.terminals == 0 &&
-           cmeta_monotonic_ms() < async_deadline) {
+           monotonic_ms() < async_deadline) {
       size_t completions = 0u;
       check_equal(chttp_async_client_poll(&async_client, 5u, &completions), SALTS_OK);
     }
@@ -690,8 +721,8 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
     check_equal(chttp_async_client_destroy(&async_client), SALTS_OK);
     check_equal(typed_async_probe.terminals, 1);
 
-    check_equal(chttp_server_stop(&server, TYPED_TIMEOUT_MS), SALTS_OK);
-    check_equal(chttp_server_destroy(&server), SALTS_OK);
+    check_equal(chttp_application_close(&server.app, TYPED_TIMEOUT_MS), SALTS_OK);
+    check_null(server.app.impl);
     data_bind_rpc_method_plan_free(plan);
     data_bind_free(contract);
   }
@@ -724,10 +755,10 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
     const turboagent_rpc_provider_dso_offer *offer = NULL;
     turboagent_rpc_provider_dso_probe probe = {0};
     bool quiescent = false;
-    chttp_server server = {0};
+    typed_rpc_server server = {0};
     chttp_server_config server_config = agent_http_test_server_config();
     chttp_server_rpc_config rpc_config = CHTTP_SERVER_RPC_CONFIG_INIT;
-    chttp_server_rpc_mount_options mount = CHTTP_SERVER_RPC_MOUNT_OPTIONS_INIT;
+    chttp_rpc_method mount = {0};
     chttp_client client = {0};
     chttp_client_config client_config = typed_client_config();
     chttp_client_rpc_call_options call = CHTTP_CLIENT_RPC_CALL_OPTIONS_INIT;
@@ -740,7 +771,7 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
     uint16_t port = 0u;
     char uri[64];
     turboagent_typed_call_thread pending = {0};
-    cmeta_thread_t blocked = {0};
+    sync_thread_t blocked = {0};
     uint64_t deadline = 0u;
     int entered = 0;
     static const char bad_partial[] =
@@ -794,22 +825,22 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
     rpc_config.max_inflight_calls = 2u;
     rpc_config.native_max_items = 64u;
     rpc_config.native_max_owned_bytes = 1024u;
-    mount.target = "/rpc";
-    mount.method_plan = plan;
-    mount.native_binding = &binding;
+    mount.path = "/rpc";
+    mount.codec = contract;
+    mount.plan = plan;
+    mount.binding = &binding;
     mount.execution = &execution;
     mount.plugin_registry = &registry;
     mount.plugin_ref = ref;
-    check_equal(chttp_server_init(&server, &server_config), SALTS_OK);
-    check_equal(chttp_server_rpc_configure(&server, &rpc_config), SALTS_OK);
-    check_equal(chttp_server_rpc_mount(&server, &mount), SALTS_OK);
+    typed_rpc_configure(&server, &server_config, &rpc_config);
+    check_equal(typed_rpc_init(&server, &mount, 1), SALTS_OK);
     check_equal(cmeta_plugin_registry_release(
         &registry, &discovery), CMETA_PLUGIN_OK);
     check_equal(cmeta_plugin_registry_get_lifecycle(
         &registry, ref, &lifecycle), CMETA_PLUGIN_OK);
     check_equal(lifecycle.active_leases, (size_t)1u);
-    check_equal(chttp_server_start(&server), SALTS_OK);
-    check_equal(chttp_server_port(&server, &port), SALTS_OK);
+    check_equal(chttp_application_start(&server.app), SALTS_OK);
+    check_equal(chttp_application_port(&server.app, &port), SALTS_OK);
     check_true(snprintf(uri, sizeof(uri), "tcp://127.0.0.1:%u",
                         (unsigned int)port) > 0);
 
@@ -922,18 +953,18 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
       check_true(deadline_handle.slot != 0u &&
                  deadline_handle.generation != 0u);
 
-      entered_until = cmeta_monotonic_ms() + TYPED_TIMEOUT_MS;
+      entered_until = monotonic_ms() + TYPED_TIMEOUT_MS;
       while (atomic_load_explicit(&probe.entered, memory_order_acquire) == 0 &&
-             cmeta_monotonic_ms() < entered_until && poll_status == SALTS_OK) {
+             monotonic_ms() < entered_until && poll_status == SALTS_OK) {
         size_t completions = 0u;
         poll_status = chttp_async_client_poll(
             &deadline_client, 5u, &completions);
       }
       saw_entered = atomic_load_explicit(
           &probe.entered, memory_order_acquire);
-      terminal_until = cmeta_monotonic_ms() + TYPED_TIMEOUT_MS;
+      terminal_until = monotonic_ms() + TYPED_TIMEOUT_MS;
       while (deadline_probe.terminals == 0 &&
-             cmeta_monotonic_ms() < terminal_until &&
+             monotonic_ms() < terminal_until &&
              poll_status == SALTS_OK) {
         size_t completions = 0u;
         poll_status = chttp_async_client_poll(
@@ -1021,9 +1052,9 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
           &async_probe, &async_handle), SALTS_OK);
       check_true(async_handle.slot != 0u && async_handle.generation != 0u);
 
-      entered_deadline = cmeta_monotonic_ms() + 2000u;
+      entered_deadline = monotonic_ms() + 2000u;
       while (atomic_load_explicit(&probe.entered, memory_order_acquire) == 0 &&
-             cmeta_monotonic_ms() < entered_deadline) {
+             monotonic_ms() < entered_deadline) {
         size_t completions = 0u;
         poll_status = chttp_async_client_poll(&async_client, 5u, &completions);
         if (poll_status != SALTS_OK) break;
@@ -1049,9 +1080,9 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
       check_equal(cancel_admission, SALTS_OK);
       check_equal(duplicate_cancel, SALTS_EALREADY);
 
-      terminal_deadline = cmeta_monotonic_ms() + TYPED_TIMEOUT_MS;
+      terminal_deadline = monotonic_ms() + TYPED_TIMEOUT_MS;
       while (async_probe.terminals == 0 &&
-             cmeta_monotonic_ms() < terminal_deadline) {
+             monotonic_ms() < terminal_deadline) {
         size_t completions = 0u;
         poll_status = chttp_async_client_poll(&async_client, 5u, &completions);
         if (poll_status != SALTS_OK) break;
@@ -1090,41 +1121,49 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
     atomic_store_explicit(&probe.entered, 0, memory_order_release);
     atomic_store_explicit(&probe.release, 0, memory_order_release);
     atomic_store_explicit(&probe.enabled, 1, memory_order_release);
-    check_equal(cmeta_thread_create(
+    check_equal(sync_thread_create(
         &blocked, turboagent_typed_call_worker, &pending), SALTS_OK);
-    deadline = cmeta_monotonic_ms() + 2500u;
+    deadline = monotonic_ms() + 2500u;
     while (atomic_load_explicit(&probe.entered, memory_order_acquire) == 0 &&
-           cmeta_monotonic_ms() < deadline)
-      cmeta_thread_yield();
+           monotonic_ms() < deadline)
+      sync_thread_yield();
     entered = atomic_load_explicit(&probe.entered, memory_order_acquire);
     if (entered != 0) {
       check_equal(cmeta_plugin_registry_request_stop(
           &registry, ref), CMETA_PLUGIN_OK);
       check_equal(cmeta_plugin_registry_unload(
           &registry, ref), CMETA_PLUGIN_BUSY);
-      check_equal(chttp_server_stop(&server, 10u), SALTS_ETIMEDOUT);
-      check_equal(chttp_server_destroy(&server), SALTS_EBUSY);
+      check_equal(chttp_application_close(&server.app, 10u), SALTS_ETIMEDOUT);
+      check_not_null(server.app.impl);
       check_equal(cmeta_plugin_registry_get_lifecycle(
           &registry, ref, &lifecycle), CMETA_PLUGIN_OK);
       check_equal(lifecycle.active_leases, (size_t)1u);
     }
     atomic_store_explicit(&probe.release, 1, memory_order_release);
-    check_equal(cmeta_thread_join(&blocked), SALTS_OK);
-    cmeta_thread_destroy(&blocked);
+    check_equal(sync_thread_join(&blocked), SALTS_OK);
+    sync_thread_destroy(&blocked);
     check_equal(entered, 1);
     check_equal(atomic_load_explicit(&pending.finished, memory_order_acquire), 1);
-    check_equal(pending.status, SALTS_OK);
-    check_equal(pending.kind, CHTTP_CLIENT_RPC_SUCCESS);
-    check_equal(pending.response.sum, (uint32_t)17u);
+    /* Application close may cancel response publication while the provider
+     * callback is still pinned. Only a delivered response can contain a sum. */
+    if (pending.status == SALTS_OK) {
+      check_equal(pending.kind, CHTTP_CLIENT_RPC_SUCCESS);
+      check_equal(pending.response.sum, (uint32_t)17u);
+    } else {
+      check_true(pending.status == SALTS_EPROTO || pending.status == SALTS_ECONNRESET ||
+                 pending.status == SALTS_ECANCELED || pending.status == SALTS_EOF);
+      check_equal(pending.kind, CHTTP_CLIENT_RPC_NONE);
+      check_equal(pending.response.sum, (uint32_t)0u);
+    }
 
     /* Stop is not permission to unload the Provider callback while the
      * Server still retains its Generation pin. */
     check_equal(cmeta_plugin_registry_unload(
         &registry, ref), CMETA_PLUGIN_BUSY);
-    check_equal(chttp_server_stop(&server, TYPED_TIMEOUT_MS), SALTS_OK);
+    check_equal(chttp_application_close(&server.app, TYPED_TIMEOUT_MS), SALTS_OK);
     check_equal(cmeta_plugin_registry_unload(
         &registry, ref), CMETA_PLUGIN_BUSY);
-    check_equal(chttp_server_destroy(&server), SALTS_OK);
+    check_null(server.app.impl);
     check_equal(cmeta_plugin_registry_poll_quiescent(
         &registry, ref, &quiescent), CMETA_PLUGIN_OK);
     check_true(quiescent);
@@ -1140,7 +1179,7 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
     {
       cmeta_plugin_ref replacement = {0};
       cmeta_plugin_lease refused = {0};
-      chttp_server replacement_server = {0};
+      typed_rpc_server replacement_server = {0};
       chttp_server_config replacement_config = agent_http_test_server_config();
       chttp_server_rpc_config replacement_rpc = rpc_config;
       chttp_client replacement_client = {0};
@@ -1182,31 +1221,26 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
       atomic_store_explicit(&probe.invoked, 0, memory_order_release);
       atomic_store_explicit(&probe.enabled, 0, memory_order_release);
       replacement_rpc.method_capacity = 1u;
-      check_equal(chttp_server_init(
-          &replacement_server, &replacement_config), SALTS_OK);
-      check_equal(chttp_server_rpc_configure(
-          &replacement_server, &replacement_rpc), SALTS_OK);
+      typed_rpc_configure(&replacement_server, &replacement_config, &replacement_rpc);
 
       /* The CHttp Owner maps failed Plugin acquisition to EBUSY. Use only
        * currently leased code and host-owned descriptors for this rejection;
        * failure must neither leak a lease nor consume the one method slot. */
       mount.plugin_ref = ref;
-      check_equal(chttp_server_rpc_mount(
-          &replacement_server, &mount), SALTS_EBUSY);
+      check_equal(typed_rpc_init(&replacement_server, &mount, 1), SALTS_EBUSY);
       check_equal(atomic_load_explicit(&probe.invoked, memory_order_acquire), 0);
       check_equal(cmeta_plugin_registry_get_lifecycle(
           &registry, replacement, &lifecycle), CMETA_PLUGIN_OK);
       check_equal(lifecycle.active_leases, (size_t)1u);
       mount.plugin_ref = replacement;
-      check_equal(chttp_server_rpc_mount(
-          &replacement_server, &mount), SALTS_OK);
+      check_equal(typed_rpc_init(&replacement_server, &mount, 1), SALTS_OK);
       check_equal(cmeta_plugin_registry_release(
           &registry, &discovery), CMETA_PLUGIN_OK);
       check_equal(cmeta_plugin_registry_get_lifecycle(
           &registry, replacement, &lifecycle), CMETA_PLUGIN_OK);
       check_equal(lifecycle.active_leases, (size_t)1u);
-      check_equal(chttp_server_start(&replacement_server), SALTS_OK);
-      check_equal(chttp_server_port(&replacement_server, &port), SALTS_OK);
+      check_equal(chttp_application_start(&replacement_server.app), SALTS_OK);
+      check_equal(chttp_application_port(&replacement_server.app, &port), SALTS_OK);
       check_true(snprintf(uri, sizeof(uri), "tcp://127.0.0.1:%u",
                           (unsigned int)port) > 0);
       response.sum = UINT32_C(0xdecafbad);
@@ -1223,8 +1257,8 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
           &registry, replacement), CMETA_PLUGIN_OK);
       check_equal(cmeta_plugin_registry_unload(
           &registry, replacement), CMETA_PLUGIN_BUSY);
-      check_equal(chttp_server_stop(&replacement_server, TYPED_TIMEOUT_MS), SALTS_OK);
-      check_equal(chttp_server_destroy(&replacement_server), SALTS_OK);
+      check_equal(chttp_application_close(&replacement_server.app, TYPED_TIMEOUT_MS), SALTS_OK);
+      check_null(replacement_server.app.impl);
       check_equal(cmeta_plugin_registry_get_lifecycle(
           &registry, replacement, &lifecycle), CMETA_PLUGIN_OK);
       check_equal(lifecycle.active_leases, (size_t)0u);
@@ -1269,10 +1303,10 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
     const cmeta_plugin_export *entry = NULL;
     const turboagent_rpc_provider_dso_offer *offer = NULL;
     turboagent_rpc_provider_dso_probe provider = {0};
-    chttp_server server = {0};
+    typed_rpc_server server = {0};
     chttp_server_config server_config = agent_http_test_server_config();
     chttp_server_rpc_config server_rpc = CHTTP_SERVER_RPC_CONFIG_INIT;
-    chttp_server_rpc_mount_options mount = CHTTP_SERVER_RPC_MOUNT_OPTIONS_INIT;
+    chttp_rpc_method mount = {0};
     chttp_async_client client = {0};
     chttp_client_config client_config = typed_client_config();
     chttp_client_rpc_call_options call = CHTTP_CLIENT_RPC_CALL_OPTIONS_INIT;
@@ -1293,7 +1327,7 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
     cmeta_plugin_status unload_status = CMETA_PLUGIN_OK;
     cmeta_plugin_status lifecycle_status = CMETA_PLUGIN_BUSY;
     int short_stop = SALTS_OK;
-    int early_destroy = SALTS_OK;
+    int close_retained = 0;
     size_t leases_during_stop = 0u;
     bool quiescent = false;
 
@@ -1341,22 +1375,22 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
     server_rpc.max_inflight_calls = 2u;
     server_rpc.native_max_items = 64u;
     server_rpc.native_max_owned_bytes = 1024u;
-    mount.target = "/rpc";
-    mount.method_plan = plan;
-    mount.native_binding = &binding;
+    mount.path = "/rpc";
+    mount.codec = contract;
+    mount.plan = plan;
+    mount.binding = &binding;
     mount.execution = &execution;
     mount.plugin_registry = &registry;
     mount.plugin_ref = ref;
-    check_equal(chttp_server_init(&server, &server_config), SALTS_OK);
-    check_equal(chttp_server_rpc_configure(&server, &server_rpc), SALTS_OK);
-    check_equal(chttp_server_rpc_mount(&server, &mount), SALTS_OK);
+    typed_rpc_configure(&server, &server_config, &server_rpc);
+    check_equal(typed_rpc_init(&server, &mount, 1), SALTS_OK);
     check_equal(cmeta_plugin_registry_release(
         &registry, &discovery), CMETA_PLUGIN_OK);
     check_equal(cmeta_plugin_registry_get_lifecycle(
         &registry, ref, &lifecycle), CMETA_PLUGIN_OK);
     check_equal(lifecycle.active_leases, (size_t)1u);
-    check_equal(chttp_server_start(&server), SALTS_OK);
-    check_equal(chttp_server_port(&server, &port), SALTS_OK);
+    check_equal(chttp_application_start(&server.app), SALTS_OK);
+    check_equal(chttp_application_port(&server.app, &port), SALTS_OK);
     check_true(snprintf(uri, sizeof(uri), "tcp://127.0.0.1:%u",
                         (unsigned int)port) > 0);
 
@@ -1385,9 +1419,9 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
 
     /* The Provider's actual *dynamic library* code has entered and is
      * blocked before cancellation or Server stop is admitted. */
-    deadline = cmeta_monotonic_ms() + 2000u;
+    deadline = monotonic_ms() + 2000u;
     while (atomic_load_explicit(&provider.entered, memory_order_acquire) == 0 &&
-           cmeta_monotonic_ms() < deadline) {
+           monotonic_ms() < deadline) {
       size_t seen = 0u;
       poll_status = chttp_async_client_poll(&client, 5u, &seen);
       if (poll_status != SALTS_OK) break;
@@ -1400,8 +1434,8 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
       duplicate_status = chttp_async_request_cancel(&client, handle);
       stop_status = cmeta_plugin_registry_request_stop(&registry, ref);
       unload_status = cmeta_plugin_registry_unload(&registry, ref);
-      short_stop = chttp_server_stop(&server, 10u);
-      early_destroy = chttp_server_destroy(&server);
+      short_stop = chttp_application_close(&server.app, 10u);
+      close_retained = server.app.impl != NULL;
       lifecycle_status = cmeta_plugin_registry_get_lifecycle(
           &registry, ref, &lifecycle);
       if (lifecycle_status == CMETA_PLUGIN_OK)
@@ -1417,12 +1451,12 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
     check_equal(stop_status, CMETA_PLUGIN_OK);
     check_equal(unload_status, CMETA_PLUGIN_BUSY);
     check_equal(short_stop, SALTS_ETIMEDOUT);
-    check_equal(early_destroy, SALTS_EBUSY);
+    check_true(close_retained);
     check_equal(lifecycle_status, CMETA_PLUGIN_OK);
     check_equal(leases_during_stop, (size_t)1u);
 
-    deadline = cmeta_monotonic_ms() + TYPED_TIMEOUT_MS;
-    while (completed.terminals == 0 && cmeta_monotonic_ms() < deadline) {
+    deadline = monotonic_ms() + TYPED_TIMEOUT_MS;
+    while (completed.terminals == 0 && monotonic_ms() < deadline) {
       size_t seen = 0u;
       poll_status = chttp_async_client_poll(&client, 5u, &seen);
       if (poll_status != SALTS_OK) break;
@@ -1444,40 +1478,33 @@ spec("TurboAgent installed DataBind IDL typed RPC Owner") {
      * first Owner still pins its active DSO. Failed admission must not steal
      * or leak another lease, nor register an executable native method. */
     {
-      chttp_server rejected_server = {0};
+      typed_rpc_server rejected_server = {0};
       chttp_server_config rejected_config = agent_http_test_server_config();
       chttp_server_rpc_config rejected_rpc = CHTTP_SERVER_RPC_CONFIG_INIT;
-      chttp_server_rpc_mount_options rejected_mount = mount;
+      chttp_rpc_method rejected_mount = mount;
       cmeta_plugin_lifecycle_info after_refusal = {0};
 
       rejected_rpc.method_capacity = 1u;
       rejected_rpc.max_inflight_calls = 1u;
       rejected_rpc.native_max_items = 64u;
       rejected_rpc.native_max_owned_bytes = 1024u;
-      check_equal(chttp_server_init(
-          &rejected_server, &rejected_config), SALTS_OK);
-      check_equal(chttp_server_rpc_configure(
-          &rejected_server, &rejected_rpc), SALTS_OK);
+      typed_rpc_configure(&rejected_server, &rejected_config, &rejected_rpc);
       /* A missing generation half is an ABI error, not an unleased mount. */
       rejected_mount.plugin_ref = (cmeta_plugin_ref){0};
-      check_equal(chttp_server_rpc_mount(
-          &rejected_server, &rejected_mount), SALTS_EINVAL);
+      check_equal(typed_rpc_init(&rejected_server, &rejected_mount, 1), SALTS_EINVAL);
       rejected_mount = mount;
-      check_equal(chttp_server_rpc_mount(
-          &rejected_server, &rejected_mount), SALTS_EBUSY);
+      check_equal(typed_rpc_init(&rejected_server, &rejected_mount, 1), SALTS_EBUSY);
       check_equal(cmeta_plugin_registry_get_lifecycle(
           &registry, ref, &after_refusal), CMETA_PLUGIN_OK);
       check_equal(after_refusal.active_leases, (size_t)1u);
-      check_equal(chttp_server_stop(
-          &rejected_server, TYPED_TIMEOUT_MS), SALTS_OK);
-      check_equal(chttp_server_destroy(&rejected_server), SALTS_OK);
+      check_null(rejected_server.app.impl);
     }
 
     /* The old Provider still belongs to Server until final drain/destroy.
      * Only the final quiescent unload may call native dlclose/FreeLibrary. */
-    check_equal(chttp_server_stop(&server, TYPED_TIMEOUT_MS), SALTS_OK);
+    check_equal(chttp_application_close(&server.app, TYPED_TIMEOUT_MS), SALTS_OK);
     check_equal(cmeta_plugin_registry_unload(&registry, ref), CMETA_PLUGIN_BUSY);
-    check_equal(chttp_server_destroy(&server), SALTS_OK);
+    check_null(server.app.impl);
     check_equal(cmeta_plugin_registry_poll_quiescent(
         &registry, ref, &quiescent), CMETA_PLUGIN_OK);
     check_true(quiescent);

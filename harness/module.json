@@ -1,0 +1,30 @@
+{
+  "kind": "shared",
+  "sources": {
+    "files": ["src/turbo_agent_harness.c", "src/turbo_agent_harness_server.c", "src/turbo_agent_harness_transport.c"]
+  },
+  "public": {
+    "deps": ["turbo_agent", "agent_compiler"],
+    "includeDirs": ["include", "$root/include"]
+  },
+  "private": {
+    "deps": ["cmeta_cstl", "json_parser", "runtime_core", "runtime_data", "runtime_tools", "salts", "turbo_runtime"],
+    "defines": {
+      "TURBO_HARNESS_API": "TURBO_EXPORT"
+    }
+  },
+  "name": "turbo_agent_harness",
+  "install": {
+    "headers": [
+      {
+        "from": "include",
+        "to": "include"
+      },
+      {
+        "from": "../include",
+        "to": "include"
+      }
+    ]
+  },
+  "include": ["tests/module.json"]
+}

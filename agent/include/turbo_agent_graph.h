@@ -16,7 +16,7 @@ extern "C" {
  * @param user_data `turbo_agent_t*`
  * @return 0 on success, non-zero on error.
  */
-CXX_C_API int turbo_agent_model_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
+TURBO_AGENT_API int turbo_agent_model_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
 
 /**
  * @brief Graph node that runs a planner turn, optionally against replan-specific input.
@@ -24,7 +24,7 @@ CXX_C_API int turbo_agent_model_node(turbo_graph_exec_ctx_t *ctx, void *user_dat
  * @param user_data `turbo_agent_t*`
  * @return 0 on success, non-zero on error.
  */
-CXX_C_API int turbo_agent_planner_model_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
+TURBO_AGENT_API int turbo_agent_planner_model_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
 
 /**
  * @brief Graph node that executes pending tool calls and appends outputs.
@@ -32,7 +32,7 @@ CXX_C_API int turbo_agent_planner_model_node(turbo_graph_exec_ctx_t *ctx, void *
  * @param user_data `turbo_agent_t*`
  * @return 0 on success, non-zero on error.
  */
-CXX_C_API int turbo_agent_tool_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
+TURBO_AGENT_API int turbo_agent_tool_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
 
 /**
  * @brief Graph node that parses the last assistant text as planner JSON and stores `state.plan`.
@@ -40,7 +40,7 @@ CXX_C_API int turbo_agent_tool_node(turbo_graph_exec_ctx_t *ctx, void *user_data
  * @param user_data Unused.
  * @return 0 on success, non-zero on parse failure.
  */
-CXX_C_API int turbo_agent_plan_commit_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
+TURBO_AGENT_API int turbo_agent_plan_commit_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
 
 /**
  * @brief Graph node that prepares executor input for the current plan step.
@@ -55,7 +55,7 @@ CXX_C_API int turbo_agent_plan_commit_node(turbo_graph_exec_ctx_t *ctx, void *us
  * outside the state owner. Example: install a planner/engineering loop to use
  * this node before executor model/tool dispatch.
  */
-CXX_C_API int turbo_agent_plan_step_prepare_node(turbo_graph_exec_ctx_t *ctx,
+TURBO_AGENT_API int turbo_agent_plan_step_prepare_node(turbo_graph_exec_ctx_t *ctx,
                                                         void *user_data);
 
 /**
@@ -64,7 +64,7 @@ CXX_C_API int turbo_agent_plan_step_prepare_node(turbo_graph_exec_ctx_t *ctx,
  * @param user_data `turbo_agent_t*`
  * @return 0 on success, non-zero on error.
  */
-CXX_C_API int turbo_agent_executor_model_node(turbo_graph_exec_ctx_t *ctx,
+TURBO_AGENT_API int turbo_agent_executor_model_node(turbo_graph_exec_ctx_t *ctx,
                                                      void *user_data);
 
 /**
@@ -73,7 +73,7 @@ CXX_C_API int turbo_agent_executor_model_node(turbo_graph_exec_ctx_t *ctx,
  * @param user_data `turbo_agent_t*`
  * @return 0 on success, non-zero on error.
  */
-CXX_C_API int turbo_agent_executor_tool_node(turbo_graph_exec_ctx_t *ctx,
+TURBO_AGENT_API int turbo_agent_executor_tool_node(turbo_graph_exec_ctx_t *ctx,
                                                     void *user_data);
 
 /**
@@ -82,7 +82,7 @@ CXX_C_API int turbo_agent_executor_tool_node(turbo_graph_exec_ctx_t *ctx,
  * @param user_data Unused.
  * @return 0 on success, non-zero on error.
  */
-CXX_C_API int turbo_agent_replan_prepare_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
+TURBO_AGENT_API int turbo_agent_replan_prepare_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
 
 /**
  * @brief Graph node that advances the current plan by one completed step.
@@ -90,7 +90,7 @@ CXX_C_API int turbo_agent_replan_prepare_node(turbo_graph_exec_ctx_t *ctx, void 
  * @param user_data Unused.
  * @return 0 on success, non-zero on error.
  */
-CXX_C_API int turbo_agent_plan_advance_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
+TURBO_AGENT_API int turbo_agent_plan_advance_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
 
 /**
  * @brief Graph node representing a human review gate.
@@ -98,7 +98,7 @@ CXX_C_API int turbo_agent_plan_advance_node(turbo_graph_exec_ctx_t *ctx, void *u
  * @param user_data Unused.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_review_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
+TURBO_AGENT_API int turbo_agent_review_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
 
 /**
  * @brief Graph node that re-arms an existing review gate for the next step.
@@ -106,7 +106,7 @@ CXX_C_API int turbo_agent_review_node(turbo_graph_exec_ctx_t *ctx, void *user_da
  * @param user_data Unused.
  * @return 0 on success.
  */
-CXX_C_API int turbo_agent_review_reset_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
+TURBO_AGENT_API int turbo_agent_review_reset_node(turbo_graph_exec_ctx_t *ctx, void *user_data);
 
 /**
  * @brief Edge predicate: true if the last model event contains tool calls.
@@ -114,7 +114,7 @@ CXX_C_API int turbo_agent_review_reset_node(turbo_graph_exec_ctx_t *ctx, void *u
  * @param user_data Unused.
  * @return 1 if tool calls exist, else 0.
  */
-CXX_C_API int turbo_agent_has_pending_tool_calls(const turbo_graph_exec_ctx_t *ctx,
+TURBO_AGENT_API int turbo_agent_has_pending_tool_calls(const turbo_graph_exec_ctx_t *ctx,
                                                         void *user_data);
 
 /**
@@ -123,7 +123,7 @@ CXX_C_API int turbo_agent_has_pending_tool_calls(const turbo_graph_exec_ctx_t *c
  * @param user_data Unused.
  * @return 1 if replanning is requested, else 0.
  */
-CXX_C_API int turbo_agent_should_replan(const turbo_graph_exec_ctx_t *ctx, void *user_data);
+TURBO_AGENT_API int turbo_agent_should_replan(const turbo_graph_exec_ctx_t *ctx, void *user_data);
 
 /**
  * @brief Route to either replanning or normal plan advance.
@@ -132,7 +132,7 @@ CXX_C_API int turbo_agent_should_replan(const turbo_graph_exec_ctx_t *ctx, void 
  *        graph routing continues through outgoing edges.
  * @return 0 on success, non-zero on error.
  */
-CXX_C_API int turbo_agent_replan_route_node(turbo_graph_exec_ctx_t *ctx,
+TURBO_AGENT_API int turbo_agent_replan_route_node(turbo_graph_exec_ctx_t *ctx,
                                                    void *user_data);
 
 /**
@@ -141,7 +141,7 @@ CXX_C_API int turbo_agent_replan_route_node(turbo_graph_exec_ctx_t *ctx,
  * @param user_data Unused.
  * @return 1 if approved, else 0.
  */
-CXX_C_API int turbo_agent_review_approved_predicate(const turbo_graph_exec_ctx_t *ctx,
+TURBO_AGENT_API int turbo_agent_review_approved_predicate(const turbo_graph_exec_ctx_t *ctx,
                                                            void *user_data);
 
 /**
@@ -154,7 +154,7 @@ CXX_C_API int turbo_agent_review_approved_predicate(const turbo_graph_exec_ctx_t
  * @param user_data Unused.
  * @return 0 on success, non-zero on error.
  */
-CXX_C_API int turbo_agent_detect_failed_step_node(turbo_graph_exec_ctx_t *ctx,
+TURBO_AGENT_API int turbo_agent_detect_failed_step_node(turbo_graph_exec_ctx_t *ctx,
                                                          void *user_data);
 
 #ifdef __cplusplus

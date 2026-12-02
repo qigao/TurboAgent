@@ -12,9 +12,9 @@
 
 #include <stdlib.h>
 #include <string.h>
-#include <tstr.h>
+#include <core/tstr.h>
 
-CXX_C_API void turbo_agent_clear_last_stream_sse(turbo_agent_t *agent) {
+TURBO_AGENT_API void turbo_agent_clear_last_stream_sse(turbo_agent_t *agent) {
   if (!agent) {
     return;
   }
@@ -41,7 +41,7 @@ static void turbo_agent_take_owned_tool_registry(turbo_agent_t *agent,
   agent->owns_tool_registry = tool_registry ? 1 : 0;
 }
 
-CXX_C_API int turbo_agent_attach_owned_resource(turbo_agent_t *agent, void *resource,
+TURBO_AGENT_API int turbo_agent_attach_owned_resource(turbo_agent_t *agent, void *resource,
                                                 turbo_agent_owned_resource_free_fn free_resource) {
   if (!agent || !resource || !free_resource) {
     return -1;
@@ -148,7 +148,7 @@ turbo_agent_create_with_owned_tool_registry(const turbo_agent_config_t *config,
   return agent;
 }
 
-CXX_C_API turbo_agent_t *turbo_agent_create(const turbo_agent_config_t *config) {
+TURBO_AGENT_API turbo_agent_t *turbo_agent_create(const turbo_agent_config_t *config) {
   turbo_agent_t *agent;
   const turbo_model_provider_t *provider;
 
@@ -189,7 +189,7 @@ CXX_C_API turbo_agent_t *turbo_agent_create(const turbo_agent_config_t *config) 
   return agent;
 }
 
-CXX_C_API int turbo_agent_set_tool_policy(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_set_tool_policy(turbo_agent_t *agent,
                                           const turbo_agent_policy_t *policy) {
   turbo_agent_policy_t replacement;
   char *workspace_root = NULL;
@@ -208,7 +208,7 @@ CXX_C_API int turbo_agent_set_tool_policy(turbo_agent_t *agent,
   return 0;
 }
 
-CXX_C_API int turbo_agent_tool_authority_snapshot_get(
+TURBO_AGENT_API int turbo_agent_tool_authority_snapshot_get(
     const turbo_agent_t *agent, turbo_agent_tool_authority_snapshot_t *out_snapshot) {
   uint32_t mask = 0;
   if (!agent || !out_snapshot) return -1;
@@ -235,7 +235,7 @@ CXX_C_API int turbo_agent_tool_authority_snapshot_get(
   return 0;
 }
 
-CXX_C_API int turbo_agent_tool_authority_snapshot_is_current(
+TURBO_AGENT_API int turbo_agent_tool_authority_snapshot_is_current(
     const turbo_agent_t *agent, const turbo_agent_tool_authority_snapshot_t *snapshot) {
   if (!agent || !snapshot || snapshot->struct_size < sizeof(*snapshot) ||
       snapshot->abi_version != TURBO_AGENT_TOOL_AUTHORITY_SNAPSHOT_ABI_VERSION ||
@@ -244,15 +244,15 @@ CXX_C_API int turbo_agent_tool_authority_snapshot_is_current(
          snapshot->generation ? 1 : 0;
 }
 
-CXX_C_API const turbo_tool_registry_t *turbo_agent_tool_registry(const turbo_agent_t *agent) {
+TURBO_AGENT_API const turbo_tool_registry_t *turbo_agent_tool_registry(const turbo_agent_t *agent) {
   return agent ? agent->tool_registry : NULL;
 }
 
-CXX_C_API size_t turbo_agent_tool_count(const turbo_agent_t *agent) {
+TURBO_AGENT_API size_t turbo_agent_tool_count(const turbo_agent_t *agent) {
   return turbo_tool_registry_count(turbo_agent_tool_registry(agent));
 }
 
-CXX_C_API turbo_agent_t *
+TURBO_AGENT_API turbo_agent_t *
 turbo_agent_create_with_action_tools(const turbo_agent_config_t *config,
                                      const turbo_action_tool_registry_t *action_tool_registry) {
   turbo_tool_registry_t *tool_registry;
@@ -269,7 +269,7 @@ turbo_agent_create_with_action_tools(const turbo_agent_config_t *config,
   return turbo_agent_create_with_owned_tool_registry(config, tool_registry);
 }
 
-CXX_C_API void turbo_agent_destroy(turbo_agent_t *agent) {
+TURBO_AGENT_API void turbo_agent_destroy(turbo_agent_t *agent) {
   if (!agent) {
     return;
   }

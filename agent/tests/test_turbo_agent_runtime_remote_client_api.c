@@ -1,3 +1,4 @@
+#include "../examples/runtime_remote_http_server.h"
 #include "tinytest.h"
 
 #include <http_server/http.h>
@@ -27,7 +28,7 @@ typedef struct {
 } remote_client_graph_registry_t;
 
 typedef struct {
-  chttp_server server;
+  runtime_remote_http_server server;
   int server_initialized;
   int server_started;
   turbo_graph_t *graph;
@@ -106,7 +107,7 @@ static chttp_server_config remote_client_test_server_config(void) {
   return config;
 }
 
-static int remote_client_test_server_start(chttp_server *server, int *initialized,
+static int remote_client_test_server_start(runtime_remote_http_server *server, int *initialized,
                                            int *started,
                                            turbo_agent_runtime_remote_t *remote,
                                            char *endpoint_url,
@@ -121,16 +122,13 @@ static int remote_client_test_server_start(chttp_server *server, int *initialize
     return -1;
   }
   config = remote_client_test_server_config();
-  status = chttp_server_init(server, &config);
+  status = runtime_remote_http_server_init(server, remote, &config, "/v1/runtime/jsonrpc");
   if (status != SALTS_OK) return -1;
   *initialized = 1;
-  status = turbo_agent_runtime_remote_chttp_mount(
-      remote, server, "/v1/runtime/jsonrpc");
-  if (status != SALTS_OK) return -1;
-  status = chttp_server_start(server);
+  status = chttp_application_start(&server->app);
   if (status != SALTS_OK) return -1;
   *started = 1;
-  status = chttp_server_port(server, &port);
+  status = chttp_application_port(&server->app, &port);
   if (status != SALTS_OK || port == 0u) return -1;
   written = snprintf(endpoint_url, endpoint_capacity,
                      "http://127.0.0.1:%u/v1/runtime/jsonrpc",
@@ -138,15 +136,14 @@ static int remote_client_test_server_start(chttp_server *server, int *initialize
   return written > 0 && (size_t)written < endpoint_capacity ? 0 : -1;
 }
 
-static void remote_client_test_server_cleanup(chttp_server *server,
+static void remote_client_test_server_cleanup(runtime_remote_http_server *server,
                                               int *initialized, int *started) {
   if (!server || !initialized || !started) return;
   if (*started) {
-    (void)chttp_server_stop(server, REMOTE_CLIENT_TEST_TIMEOUT_MS);
     *started = 0;
   }
   if (*initialized) {
-    (void)chttp_server_destroy(server);
+    (void)chttp_application_close(&server->app, UINT32_MAX);
     *initialized = 0;
   }
 }

@@ -1,0 +1,26 @@
+{
+  "forEach": [
+    {
+      "files": ["test_*.c"],
+      "target": {
+        "kind": "executable",
+        "private": {
+          "deps": [
+            "agent_compiler",
+            "tinytest",
+            "cmeta_cmeta",
+            "cmeta_cflow",
+            "json_parser",
+            "runtime_data",
+            "runtime_tools",
+            "salts"
+          ]
+        },
+        "test": {},
+        "when": {
+          "native": true
+        }
+      }
+    }
+  ]
+}

@@ -28,7 +28,7 @@ static int turbo_agent_approval_field_matches(const json_value_t *note, const ch
       memcmp(text, expected, length) == 0;
 }
 
-CXX_C_API int turbo_agent_tool_approval_review_matches(const json_value_t *state,
+TURBO_AGENT_API int turbo_agent_tool_approval_review_matches(const json_value_t *state,
                                                        const char *call_id,
                                                        const char *tool_name,
                                                        const char *arguments_json) {
@@ -83,7 +83,7 @@ static int turbo_agent_middleware_reserve(turbo_agent_t *agent) {
   return 0;
 }
 
-CXX_C_API int turbo_agent_add_middleware(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_add_middleware(turbo_agent_t *agent,
                                          const turbo_agent_middleware_t *middleware) {
   if (!agent || !middleware) {
     return -1;
@@ -121,7 +121,7 @@ static int turbo_agent_guardrail_reserve(turbo_agent_t *agent) {
   return 0;
 }
 
-CXX_C_API int turbo_agent_add_guardrail(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_add_guardrail(turbo_agent_t *agent,
                                         const turbo_agent_guardrail_t *guardrail) {
   if (!agent || !guardrail) {
     return -1;
@@ -191,7 +191,7 @@ static int turbo_agent_action_policy_before_tool(
   return -1;
 }
 
-CXX_C_API int turbo_agent_add_action_policy_guardrail(
+TURBO_AGENT_API int turbo_agent_add_action_policy_guardrail(
     turbo_agent_t *agent, const turbo_action_tool_registry_t *action_tool_registry,
     const turbo_agent_policy_t *policy) {
   turbo_agent_action_policy_guardrail_t *guardrail_data;
@@ -269,7 +269,7 @@ static int turbo_agent_trace_json_value_sink_reserve(turbo_agent_t *agent) {
   return 0;
 }
 
-CXX_C_API int turbo_agent_add_trace_sink(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_add_trace_sink(turbo_agent_t *agent,
                                          const turbo_agent_trace_sink_t *sink) {
   if (!agent || !sink || !sink->callback) {
     return -1;
@@ -283,7 +283,7 @@ CXX_C_API int turbo_agent_add_trace_sink(turbo_agent_t *agent,
   return 0;
 }
 
-CXX_C_API int turbo_agent_add_trace_json_value_sink(
+TURBO_AGENT_API int turbo_agent_add_trace_json_value_sink(
     turbo_agent_t *agent, const turbo_agent_trace_json_value_sink_t *sink) {
   if (!agent || !sink || !sink->callback) {
     return -1;
@@ -297,7 +297,7 @@ CXX_C_API int turbo_agent_add_trace_json_value_sink(
   return 0;
 }
 
-CXX_C_API int turbo_agent_set_trace_history_enabled(turbo_agent_t *agent, int enabled) {
+TURBO_AGENT_API int turbo_agent_set_trace_history_enabled(turbo_agent_t *agent, int enabled) {
   if (!agent) {
     return -1;
   }
@@ -370,7 +370,7 @@ static int turbo_agent_append_trace_history(json_value_t *state,
   return 0;
 }
 
-CXX_C_API void turbo_agent_emit_trace(turbo_agent_t *agent, json_value_t *state,
+TURBO_AGENT_API void turbo_agent_emit_trace(turbo_agent_t *agent, json_value_t *state,
                                       turbo_agent_trace_event_kind_t kind, const char *name,
                                       const char *detail, const char *payload, int status) {
   size_t i;
@@ -406,7 +406,7 @@ CXX_C_API void turbo_agent_emit_trace(turbo_agent_t *agent, json_value_t *state,
   }
 }
 
-CXX_C_API int turbo_agent_invoke_before_model_guardrails(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_invoke_before_model_guardrails(turbo_agent_t *agent,
                                                          const json_value_t *state,
                                                          const char *request_json,
                                                          char **out_reason) {
@@ -435,7 +435,7 @@ CXX_C_API int turbo_agent_invoke_before_model_guardrails(turbo_agent_t *agent,
   return 0;
 }
 
-CXX_C_API int turbo_agent_invoke_after_model_guardrails(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_invoke_after_model_guardrails(turbo_agent_t *agent,
                                                         const json_value_t *state,
                                                         const char *response_json,
                                                         const json_value_t *response,
@@ -465,7 +465,7 @@ CXX_C_API int turbo_agent_invoke_after_model_guardrails(turbo_agent_t *agent,
   return 0;
 }
 
-CXX_C_API int turbo_agent_invoke_before_tool_guardrails(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_invoke_before_tool_guardrails(turbo_agent_t *agent,
                                                         const json_value_t *state,
                                                         const char *call_id,
                                                         const char *tool_name,
@@ -496,7 +496,7 @@ CXX_C_API int turbo_agent_invoke_before_tool_guardrails(turbo_agent_t *agent,
   return 0;
 }
 
-CXX_C_API int turbo_agent_invoke_after_tool_guardrails(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_invoke_after_tool_guardrails(turbo_agent_t *agent,
                                                        const json_value_t *state,
                                                        const char *call_id,
                                                        const char *tool_name,
@@ -529,7 +529,7 @@ CXX_C_API int turbo_agent_invoke_after_tool_guardrails(turbo_agent_t *agent,
   return 0;
 }
 
-CXX_C_API int turbo_agent_invoke_before_model_middlewares(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_invoke_before_model_middlewares(turbo_agent_t *agent,
                                                           json_value_t *state,
                                                           char **inout_request_json) {
   size_t i;
@@ -554,7 +554,7 @@ CXX_C_API int turbo_agent_invoke_before_model_middlewares(turbo_agent_t *agent,
   return 0;
 }
 
-CXX_C_API int turbo_agent_invoke_after_model_middlewares(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_invoke_after_model_middlewares(turbo_agent_t *agent,
                                                          json_value_t *state,
                                                          const char *request_json,
                                                          char **inout_response_json,
@@ -581,7 +581,7 @@ CXX_C_API int turbo_agent_invoke_after_model_middlewares(turbo_agent_t *agent,
   return 0;
 }
 
-CXX_C_API int turbo_agent_invoke_before_tool_middlewares(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_invoke_before_tool_middlewares(turbo_agent_t *agent,
                                                          json_value_t *state,
                                                          const char *call_id,
                                                          const char *tool_name,
@@ -608,7 +608,7 @@ CXX_C_API int turbo_agent_invoke_before_tool_middlewares(turbo_agent_t *agent,
   return 0;
 }
 
-CXX_C_API int turbo_agent_invoke_after_tool_middlewares(turbo_agent_t *agent,
+TURBO_AGENT_API int turbo_agent_invoke_after_tool_middlewares(turbo_agent_t *agent,
                                                         json_value_t *state,
                                                         const char *call_id,
                                                         const char *tool_name,

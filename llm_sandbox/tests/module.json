@@ -1,0 +1,214 @@
+{
+  "targets": {
+    "wasm_guest_fixtures": {
+      "kind": "header_only",
+      "testOnly": true,
+      "preTasks": [
+        {
+          "name": "guest-bad_effects",
+          "tool": "wasm-clang",
+          "inputs": ["guest_tool_runtime_bad_effects.c", "../include/turbo_wasm_tools_guest.h"],
+          "outputs": ["$builddir/gen/wasm/guest_tool_runtime_bad_effects.wasm"],
+          "args": ["-Wl,--max-memory=131072", "-o", "$builddir/gen/wasm/guest_tool_runtime_bad_effects.wasm", "$moduledir/guest_tool_runtime_bad_effects.c"]
+        },
+        {
+          "name": "guest-control",
+          "tool": "wasm-clang",
+          "inputs": ["guest_tool_runtime_control.c", "../include/turbo_wasm_tools_guest.h"],
+          "outputs": ["$builddir/gen/wasm/guest_tool_runtime_control.wasm"],
+          "args": ["-Wl,--max-memory=131072", "-o", "$builddir/gen/wasm/guest_tool_runtime_control.wasm", "$moduledir/guest_tool_runtime_control.c"]
+        },
+        {
+          "name": "guest-embedded_nul",
+          "tool": "wasm-clang",
+          "inputs": ["guest_tool_runtime_embedded_nul.c", "../include/turbo_wasm_tools_guest.h"],
+          "outputs": ["$builddir/gen/wasm/guest_tool_runtime_embedded_nul.wasm"],
+          "args": ["-Wl,--max-memory=131072", "-o", "$builddir/gen/wasm/guest_tool_runtime_embedded_nul.wasm", "$moduledir/guest_tool_runtime_embedded_nul.c"]
+        },
+        {
+          "name": "guest-forbidden_import",
+          "tool": "wasm-clang",
+          "inputs": ["guest_tool_runtime_forbidden_import.c", "../include/turbo_wasm_tools_guest.h"],
+          "outputs": ["$builddir/gen/wasm/guest_tool_runtime_forbidden_import.wasm"],
+          "args": [
+            "-Wl,--max-memory=131072",
+            "-o",
+            "$builddir/gen/wasm/guest_tool_runtime_forbidden_import.wasm",
+            "$moduledir/guest_tool_runtime_forbidden_import.c"
+          ]
+        },
+        {
+          "name": "guest-tool",
+          "tool": "wasm-clang",
+          "inputs": ["guest_tool_runtime_wasm3.c", "../include/turbo_wasm_tools_guest.h"],
+          "outputs": ["$builddir/gen/wasm/guest_tool_runtime_wasm3.wasm"],
+          "args": ["-Wl,--max-memory=131072", "-o", "$builddir/gen/wasm/guest_tool_runtime_wasm3.wasm", "$moduledir/guest_tool_runtime_wasm3.c"]
+        },
+        {
+          "name": "guest-bad_invoke",
+          "tool": "wasm-clang",
+          "inputs": ["guest_tool_runtime_wasm3_bad_invoke.c", "../include/turbo_wasm_tools_guest.h"],
+          "outputs": ["$builddir/gen/wasm/guest_tool_runtime_wasm3_bad_invoke.wasm"],
+          "args": [
+            "-Wl,--max-memory=131072",
+            "-o",
+            "$builddir/gen/wasm/guest_tool_runtime_wasm3_bad_invoke.wasm",
+            "$moduledir/guest_tool_runtime_wasm3_bad_invoke.c"
+          ]
+        },
+        {
+          "name": "guest-bad_metadata_ptr",
+          "tool": "wasm-clang",
+          "inputs": ["guest_tool_runtime_wasm3_bad_metadata_ptr.c", "../include/turbo_wasm_tools_guest.h"],
+          "outputs": ["$builddir/gen/wasm/guest_tool_runtime_wasm3_bad_metadata_ptr.wasm"],
+          "args": [
+            "-Wl,--max-memory=131072",
+            "-o",
+            "$builddir/gen/wasm/guest_tool_runtime_wasm3_bad_metadata_ptr.wasm",
+            "$moduledir/guest_tool_runtime_wasm3_bad_metadata_ptr.c"
+          ]
+        },
+        {
+          "name": "guest-bad_schema",
+          "tool": "wasm-clang",
+          "inputs": ["guest_tool_runtime_wasm3_bad_schema.c", "../include/turbo_wasm_tools_guest.h"],
+          "outputs": ["$builddir/gen/wasm/guest_tool_runtime_wasm3_bad_schema.wasm"],
+          "args": [
+            "-Wl,--max-memory=131072",
+            "-o",
+            "$builddir/gen/wasm/guest_tool_runtime_wasm3_bad_schema.wasm",
+            "$moduledir/guest_tool_runtime_wasm3_bad_schema.c"
+          ]
+        },
+        {
+          "name": "guest-memory_grow",
+          "tool": "wasm-clang",
+          "inputs": ["guest_tool_runtime_wasm3_memory_grow.c", "../include/turbo_wasm_tools_guest.h"],
+          "outputs": ["$builddir/gen/wasm/guest_tool_runtime_wasm3_memory_grow.wasm"],
+          "args": [
+            "-Wl,--max-memory=1179648",
+            "-o",
+            "$builddir/gen/wasm/guest_tool_runtime_wasm3_memory_grow.wasm",
+            "$moduledir/guest_tool_runtime_wasm3_memory_grow.c"
+          ]
+        },
+        {
+          "name": "guest-missing_export",
+          "tool": "wasm-clang",
+          "inputs": ["guest_tool_runtime_wasm3_missing_export.c", "../include/turbo_wasm_tools_guest.h"],
+          "outputs": ["$builddir/gen/wasm/guest_tool_runtime_wasm3_missing_export.wasm"],
+          "args": [
+            "-Wl,--max-memory=131072",
+            "-o",
+            "$builddir/gen/wasm/guest_tool_runtime_wasm3_missing_export.wasm",
+            "$moduledir/guest_tool_runtime_wasm3_missing_export.c"
+          ]
+        },
+        {
+          "name": "guest-negative_count",
+          "tool": "wasm-clang",
+          "inputs": ["guest_tool_runtime_wasm3_negative_count.c", "../include/turbo_wasm_tools_guest.h"],
+          "outputs": ["$builddir/gen/wasm/guest_tool_runtime_wasm3_negative_count.wasm"],
+          "args": [
+            "-Wl,--max-memory=131072",
+            "-o",
+            "$builddir/gen/wasm/guest_tool_runtime_wasm3_negative_count.wasm",
+            "$moduledir/guest_tool_runtime_wasm3_negative_count.c"
+          ]
+        },
+        {
+          "name": "guest-zero_tools",
+          "tool": "wasm-clang",
+          "inputs": ["guest_tool_runtime_wasm3_zero_tools.c", "../include/turbo_wasm_tools_guest.h"],
+          "outputs": ["$builddir/gen/wasm/guest_tool_runtime_wasm3_zero_tools.wasm"],
+          "args": [
+            "-Wl,--max-memory=131072",
+            "-o",
+            "$builddir/gen/wasm/guest_tool_runtime_wasm3_zero_tools.wasm",
+            "$moduledir/guest_tool_runtime_wasm3_zero_tools.c"
+          ]
+        }
+      ]
+    },
+    "test_turbo_tool_runtime_wasm": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_tool_runtime_wasm.c"]
+      },
+      "private": {
+        "deps": [
+          "wasm_tools",
+          "tinytest",
+          "wasm_guest_fixtures",
+          "json_parser",
+          "runtime_core",
+          "runtime_data",
+          "runtime_tools",
+          "salts"
+        ],
+        "defines": {
+          "LLM_SANDBOX_WASM_BAD_EFFECTS_WASM_PATH": "\"$builddir/gen/wasm/guest_tool_runtime_bad_effects.wasm\"",
+          "LLM_SANDBOX_WASM_CONTROL_WASM_PATH": "\"$builddir/gen/wasm/guest_tool_runtime_control.wasm\"",
+          "LLM_SANDBOX_WASM_EMBEDDED_NUL_WASM_PATH": "\"$builddir/gen/wasm/guest_tool_runtime_embedded_nul.wasm\"",
+          "LLM_SANDBOX_WASM_FORBIDDEN_IMPORT_WASM_PATH": "\"$builddir/gen/wasm/guest_tool_runtime_forbidden_import.wasm\"",
+          "LLM_SANDBOX_WASM_TOOL_WASM_PATH": "\"$builddir/gen/wasm/guest_tool_runtime_wasm3.wasm\"",
+          "LLM_SANDBOX_WASM_BAD_INVOKE_WASM_PATH": "\"$builddir/gen/wasm/guest_tool_runtime_wasm3_bad_invoke.wasm\"",
+          "LLM_SANDBOX_WASM_BAD_METADATA_WASM_PATH": "\"$builddir/gen/wasm/guest_tool_runtime_wasm3_bad_metadata_ptr.wasm\"",
+          "LLM_SANDBOX_WASM_BAD_SCHEMA_WASM_PATH": "\"$builddir/gen/wasm/guest_tool_runtime_wasm3_bad_schema.wasm\"",
+          "LLM_SANDBOX_WASM_MEMORY_GROW_WASM_PATH": "\"$builddir/gen/wasm/guest_tool_runtime_wasm3_memory_grow.wasm\"",
+          "LLM_SANDBOX_WASM_MISSING_EXPORT_WASM_PATH": "\"$builddir/gen/wasm/guest_tool_runtime_wasm3_missing_export.wasm\"",
+          "LLM_SANDBOX_WASM_NEGATIVE_COUNT_WASM_PATH": "\"$builddir/gen/wasm/guest_tool_runtime_wasm3_negative_count.wasm\"",
+          "LLM_SANDBOX_WASM_ZERO_TOOLS_WASM_PATH": "\"$builddir/gen/wasm/guest_tool_runtime_wasm3_zero_tools.wasm\""
+        }
+      },
+      "test": {}
+    },
+    "test_turbo_wasm_tool_pack": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_wasm_tool_pack.c"]
+      },
+      "private": {
+        "deps": [
+          "wasm_tools",
+          "tinytest",
+          "agent_compiler",
+          "wasm_guest_fixtures",
+          "json_parser",
+          "runtime_data",
+          "runtime_tools"
+        ],
+        "defines": {
+          "LLM_SANDBOX_WASM_TOOL_WASM_PATH": "\"$builddir/gen/wasm/guest_tool_runtime_wasm3.wasm\"",
+          "LLM_SANDBOX_WASM_MEMORY_GROW_WASM_PATH": "\"$builddir/gen/wasm/guest_tool_runtime_wasm3_memory_grow.wasm\"",
+          "LLM_SANDBOX_WASM_ZERO_TOOLS_WASM_PATH": "\"$builddir/gen/wasm/guest_tool_runtime_wasm3_zero_tools.wasm\""
+        }
+      },
+      "test": {}
+    },
+    "test_turbo_wasm_tool_pack_workspace": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_wasm_tool_pack_workspace.c"]
+      },
+      "private": {
+        "deps": ["wasm_tools", "tinytest", "turbo_agent", "wasm_guest_fixtures", "runtime_tools", "salts"],
+        "defines": {
+          "LLM_SANDBOX_WASM_TOOL_WASM_PATH": "\"$builddir/gen/wasm/guest_tool_runtime_wasm3.wasm\""
+        }
+      },
+      "test": {}
+    },
+    "test_turbo_wasm_invoke_gate": {
+      "kind": "executable",
+      "sources": {
+        "files": ["test_turbo_wasm_invoke_gate.c", "../src/turbo_wasm_invoke_gate.c"]
+      },
+      "private": {
+        "deps": ["wasm_tools", "tinytest", "runtime_core", "salts"],
+        "includeDirs": ["../src"]
+      },
+      "test": {}
+    }
+  }
+}

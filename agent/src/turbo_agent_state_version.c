@@ -21,7 +21,7 @@ turbo_agent_state_current_object_version_local(const json_value_t *state, const 
   return json_array_get(versions, json_array_size(versions) - 1);
 }
 
-CXX_C_API const json_value_t *turbo_agent_state_get_current_object_version_const_impl(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_get_current_object_version_const_impl(
     const json_value_t *state, const char *key) {
   return turbo_agent_state_current_object_version_local(state, key);
 }
@@ -49,12 +49,12 @@ static json_value_t *turbo_agent_state_get_versions_array_local(json_value_t *st
   return json_type(versions) == JSON_ARRAY ? versions : NULL;
 }
 
-CXX_C_API json_value_t *turbo_agent_state_get_versions_array_impl(json_value_t *state,
+TURBO_AGENT_API json_value_t *turbo_agent_state_get_versions_array_impl(json_value_t *state,
                                                                   const char *key) {
   return turbo_agent_state_get_versions_array_local(state, key);
 }
 
-CXX_C_API int turbo_agent_state_append_array_version(json_value_t *state, const char *key,
+TURBO_AGENT_API int turbo_agent_state_append_array_version(json_value_t *state, const char *key,
                                                      json_value_t *value) {
   json_value_t *versions;
 
@@ -70,7 +70,7 @@ CXX_C_API int turbo_agent_state_append_array_version(json_value_t *state, const 
   return json_array_add_checked(versions, value) ? 0 : -1;
 }
 
-CXX_C_API int turbo_agent_state_append_object_version(json_value_t *state, const char *key,
+TURBO_AGENT_API int turbo_agent_state_append_object_version(json_value_t *state, const char *key,
                                                       json_value_t *value) {
   json_value_t *versions;
 
@@ -98,7 +98,7 @@ static json_value_t *turbo_agent_state_get_current_array_version_local(json_valu
   return json_array_get(versions, json_array_size(versions) - 1);
 }
 
-CXX_C_API json_value_t *turbo_agent_state_get_current_array_version_impl(json_value_t *state,
+TURBO_AGENT_API json_value_t *turbo_agent_state_get_current_array_version_impl(json_value_t *state,
                                                                          const char *key) {
   return turbo_agent_state_get_current_array_version_local(state, key);
 }
@@ -108,7 +108,7 @@ static json_value_t *turbo_agent_state_get_current_object_version_mutable_local(
   return turbo_agent_state_get_current_array_version_local(state, key);
 }
 
-CXX_C_API json_value_t *turbo_agent_state_get_current_object_version_impl(json_value_t *state,
+TURBO_AGENT_API json_value_t *turbo_agent_state_get_current_object_version_impl(json_value_t *state,
                                                                           const char *key) {
   return turbo_agent_state_get_current_object_version_mutable_local(state, key);
 }
@@ -128,7 +128,7 @@ static const json_value_t *turbo_agent_state_get_current_array_version_const_loc
              : NULL;
 }
 
-CXX_C_API const json_value_t *turbo_agent_state_get_current_array_version_const_impl(
+TURBO_AGENT_API const json_value_t *turbo_agent_state_get_current_array_version_const_impl(
     const json_value_t *state, const char *key) {
   return turbo_agent_state_get_current_array_version_const_local(state, key);
 }
@@ -142,7 +142,7 @@ turbo_agent_state_current_version_string_field_local(const json_value_t *state,
   return object ? json_get_string(object, field_key) : NULL;
 }
 
-CXX_C_API const char *turbo_agent_state_current_version_string_field_impl(
+TURBO_AGENT_API const char *turbo_agent_state_current_version_string_field_impl(
     const json_value_t *state, const char *version_key, const char *field_key) {
   return turbo_agent_state_current_version_string_field_local(state, version_key, field_key);
 }
@@ -157,7 +157,7 @@ static int turbo_agent_state_current_version_bool_field_local(const json_value_t
                 : default_value;
 }
 
-CXX_C_API int turbo_agent_state_current_version_bool_field_impl(const json_value_t *state,
+TURBO_AGENT_API int turbo_agent_state_current_version_bool_field_impl(const json_value_t *state,
                                                                 const char *version_key,
                                                                 const char *field_key,
                                                                 int default_value) {
@@ -184,7 +184,7 @@ static int turbo_agent_state_append_single_string_object_version_local(json_valu
   return turbo_agent_state_append_object_version(state, version_key, object);
 }
 
-CXX_C_API int turbo_agent_state_append_single_string_object_version_impl(
+TURBO_AGENT_API int turbo_agent_state_append_single_string_object_version_impl(
     json_value_t *state, const char *version_key, const char *field_key,
     const char *field_value) {
   return turbo_agent_state_append_single_string_object_version_local(
@@ -210,12 +210,12 @@ static int turbo_agent_state_append_review_version_local(json_value_t *state, in
   return turbo_agent_state_append_object_version(state, "review_versions", review_object);
 }
 
-CXX_C_API int turbo_agent_state_append_review_version_impl(json_value_t *state, int required,
+TURBO_AGENT_API int turbo_agent_state_append_review_version_impl(json_value_t *state, int required,
                                                            int approved, const char *note) {
   return turbo_agent_state_append_review_version_local(state, required, approved, note);
 }
 
-CXX_C_API int turbo_agent_state_append_replan_version(json_value_t *state, int requested,
+TURBO_AGENT_API int turbo_agent_state_append_replan_version(json_value_t *state, int requested,
                                                       size_t count, size_t max_count,
                                                       const char *reason) {
   json_value_t *replan_object;

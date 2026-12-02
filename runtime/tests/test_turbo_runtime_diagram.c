@@ -1,6 +1,6 @@
 #include "tinytest.h"
 #include "turbo_runtime_diagram.h"
-#include <fmt.h>
+#include <core/fmt.h>
 #include <string.h>
 
 static int put(turbo_agent_runtime_t *runtime, const char *collection, const char *id, const char *text) {

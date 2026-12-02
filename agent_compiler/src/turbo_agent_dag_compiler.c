@@ -1,6 +1,6 @@
 #include "turbo_agent_dag_compiler.h"
 #include "turbo_diagram.h"
-#include <fmt.h>
+#include <core/fmt.h>
 
 #include "turbo_runtime_json.h"
 #include "turbo_tool_schema.h"

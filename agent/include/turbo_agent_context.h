@@ -64,7 +64,7 @@ typedef struct turbo_agent_context_policy_s {
  * single-writer PREPARED plus commit-marker protocol; configuring two live
  * writers for one thread is unsupported.
  */
-CXX_C_API int turbo_agent_session_context_configure(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_context_configure(turbo_agent_session_t *session,
                                                     const turbo_agent_context_policy_t *policy);
 
 /**
@@ -73,11 +73,11 @@ CXX_C_API int turbo_agent_session_context_configure(turbo_agent_session_t *sessi
  * Full durable history is unchanged. Returns SALTS_ENOENT when no complete
  * atomic event segment is eligible for compaction.
  */
-CXX_C_API int turbo_agent_session_context_compact(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_context_compact(turbo_agent_session_t *session,
                                                   const json_value_t *state);
 
 /** Return the active committed context head, or SALTS_ENOENT when absent. */
-CXX_C_API int turbo_agent_session_context_status(turbo_agent_session_t *session,
+TURBO_AGENT_API int turbo_agent_session_context_status(turbo_agent_session_t *session,
                                                  json_value_t **out_status);
 
 #ifdef __cplusplus

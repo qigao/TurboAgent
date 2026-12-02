@@ -5,7 +5,7 @@
 #include "turbo_tool_schema.h"
 
 #include <string.h>
-#include <tstr.h>
+#include <core/tstr.h>
 
 /* Host example only; this header is not installed or part of the public ABI.
  * The catalog and all its strings are borrowed. Keep them immutable and alive

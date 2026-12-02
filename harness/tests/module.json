@@ -1,0 +1,29 @@
+{
+  "forEach": [
+    {
+      "files": ["test_*.c"],
+      "target": {
+        "kind": "executable",
+        "private": {
+          "deps": [
+            "turbo_agent_harness",
+            "tinytest",
+            "agent_compiler",
+            "json_parser",
+            "runtime_data",
+            "runtime_tools",
+            "salts",
+            "turbo_agent",
+            "turbo_provider",
+            "turbo_runtime"
+          ]
+        },
+        "test": {},
+        "when": {
+          "native": true
+        }
+      }
+    }
+  ],
+  "include": ["process_crash/module.json"]
+}

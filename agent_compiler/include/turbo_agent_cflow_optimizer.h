@@ -64,13 +64,13 @@ typedef struct turbo_agent_cflow_optimizer_options_s {
 typedef struct turbo_agent_cflow_optimizer_result_s
     turbo_agent_cflow_optimizer_result_t;
 
-CXX_C_API void turbo_agent_cflow_value_edge_init(
+TURBO_AGENT_COMPILER_API void turbo_agent_cflow_value_edge_init(
     turbo_agent_cflow_value_edge_t *edge);
 
-CXX_C_API void turbo_agent_cflow_composition_source_init(
+TURBO_AGENT_COMPILER_API void turbo_agent_cflow_composition_source_init(
     turbo_agent_cflow_composition_source_t *source);
 
-CXX_C_API void turbo_agent_cflow_optimizer_options_init(
+TURBO_AGENT_COMPILER_API void turbo_agent_cflow_optimizer_options_init(
     turbo_agent_cflow_optimizer_options_t *options);
 
 /**
@@ -85,39 +85,39 @@ CXX_C_API void turbo_agent_cflow_optimizer_options_init(
  * provider/descriptor/code lifetime as that DAG. Destroy the optimizer result
  * before the DAG and before any borrowed provider lifetime ends.
  */
-CXX_C_API turbo_agent_cflow_optimizer_status_t
+TURBO_AGENT_COMPILER_API turbo_agent_cflow_optimizer_status_t
 turbo_agent_cflow_optimizer_discover(
     const turbo_agent_executable_dag_t *dag,
     const turbo_agent_cflow_composition_source_t *source,
     const turbo_agent_cflow_optimizer_options_t *options,
     turbo_agent_cflow_optimizer_result_t **out_result);
 
-CXX_C_API void turbo_agent_cflow_optimizer_result_destroy(
+TURBO_AGENT_COMPILER_API void turbo_agent_cflow_optimizer_result_destroy(
     turbo_agent_cflow_optimizer_result_t *result);
 
-CXX_C_API int turbo_agent_cflow_optimizer_enabled(
+TURBO_AGENT_COMPILER_API int turbo_agent_cflow_optimizer_enabled(
     const turbo_agent_cflow_optimizer_result_t *result);
 
-CXX_C_API size_t turbo_agent_cflow_optimizer_region_count(
+TURBO_AGENT_COMPILER_API size_t turbo_agent_cflow_optimizer_region_count(
     const turbo_agent_cflow_optimizer_result_t *result);
 
-CXX_C_API size_t turbo_agent_cflow_optimizer_region_step_count(
+TURBO_AGENT_COMPILER_API size_t turbo_agent_cflow_optimizer_region_step_count(
     const turbo_agent_cflow_optimizer_result_t *result,
     size_t region_index);
 
-CXX_C_API size_t turbo_agent_cflow_optimizer_region_dag_step_index(
+TURBO_AGENT_COMPILER_API size_t turbo_agent_cflow_optimizer_region_dag_step_index(
     const turbo_agent_cflow_optimizer_result_t *result,
     size_t region_index,
     size_t position);
 
 /** Borrow the canonical RuntimeTools identity frozen in the source DAG. */
-CXX_C_API const char *turbo_agent_cflow_optimizer_region_tool_name(
+TURBO_AGENT_COMPILER_API const char *turbo_agent_cflow_optimizer_region_tool_name(
     const turbo_agent_cflow_optimizer_result_t *result,
     size_t region_index,
     size_t position);
 
 /** Borrow one compiled #63 region plan owned by the optimizer result. */
-CXX_C_API const turbo_agent_cflow_region_plan_t *
+TURBO_AGENT_COMPILER_API const turbo_agent_cflow_region_plan_t *
 turbo_agent_cflow_optimizer_region_plan(
     const turbo_agent_cflow_optimizer_result_t *result,
     size_t region_index);
@@ -129,12 +129,12 @@ turbo_agent_cflow_optimizer_region_plan(
  * value is fail-closed diagnostic data only. When optimization is disabled,
  * no admission is performed and INVALID_ARGUMENT is returned.
  */
-CXX_C_API turbo_agent_cflow_region_status_t
+TURBO_AGENT_COMPILER_API turbo_agent_cflow_region_status_t
 turbo_agent_cflow_optimizer_edge_status(
     const turbo_agent_cflow_optimizer_result_t *result,
     size_t edge_index);
 
-CXX_C_API const char *turbo_agent_cflow_optimizer_status_string(
+TURBO_AGENT_COMPILER_API const char *turbo_agent_cflow_optimizer_status_string(
     turbo_agent_cflow_optimizer_status_t status);
 
 #ifdef __cplusplus

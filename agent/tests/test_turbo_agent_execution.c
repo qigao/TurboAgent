@@ -4,12 +4,12 @@
 #include "turbo_agent_execution.h"
 #include "turbo_agent_state.h"
 
-#include <cmeta_uuid.h>
+#include <core/uuid.h>
 
 #include <stdatomic.h>
 #include <string.h>
-#include <salts/clock.h>
-#include <salts/thread_pool.h>
+#include <core/clock.h>
+#include <threads/thread_pool.h>
 
 typedef struct execution_gate_s {
   atomic_int entered;
@@ -35,7 +35,7 @@ static int execution_gated_node(turbo_graph_exec_ctx_t *ctx, void *user_data) {
 
   atomic_store_explicit(&gate->entered, 1, memory_order_release);
   while (!atomic_load_explicit(&gate->open, memory_order_acquire)) {
-    cmeta_thread_yield();
+    sync_thread_yield();
   }
   return execution_write_node(ctx, "visited_start");
 }
@@ -45,7 +45,7 @@ static void execution_blocking_task(void *user_data) {
 
   atomic_store_explicit(&gate->entered, 1, memory_order_release);
   while (!atomic_load_explicit(&gate->open, memory_order_acquire)) {
-    cmeta_thread_yield();
+    sync_thread_yield();
   }
 }
 
@@ -65,8 +65,8 @@ static turbo_graph_t *execution_create_graph(turbo_graph_json_value_node_fn star
 
 spec("turbo agent execution") {
   it("runs a durable operation asynchronously and moves its result once") {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 4};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 4};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_agent_runtime_store_t store = turbo_agent_runtime_store_memory_create();
     turbo_agent_runtime_t *runtime = turbo_agent_runtime_create(&store);
     turbo_graph_t *graph = execution_create_graph(execution_write_node, "visited_start");
@@ -104,12 +104,12 @@ spec("turbo agent execution") {
     turbo_runtime_json_destroy(input);
     turbo_graph_destroy(graph);
     turbo_agent_runtime_destroy(runtime);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("cancels after a running node and returns a resumable checkpoint") {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 4};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 4};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_agent_runtime_store_t store = turbo_agent_runtime_store_memory_create();
     turbo_agent_runtime_t *runtime = turbo_agent_runtime_create(&store);
     execution_gate_t gate;
@@ -133,7 +133,7 @@ spec("turbo agent execution") {
                      &execution),
                  SALTS_OK);
     while (!atomic_load_explicit(&gate.entered, memory_order_acquire)) {
-      cmeta_thread_yield();
+      sync_thread_yield();
     }
     check_equal(turbo_agent_execution_wait(execution, 0), SALTS_ETIMEDOUT);
     check_equal(turbo_agent_execution_cancel(execution, TURBO_CANCEL_USER), SALTS_OK);
@@ -154,12 +154,12 @@ spec("turbo agent execution") {
     turbo_runtime_json_destroy(input);
     turbo_graph_destroy(graph);
     turbo_agent_runtime_destroy(runtime);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("turns an expired execution deadline into a timed-out run") {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 4};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 4};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_agent_runtime_store_t store = turbo_agent_runtime_store_memory_create();
     turbo_agent_runtime_t *runtime = turbo_agent_runtime_create(&store);
     turbo_graph_t *graph = execution_create_graph(execution_write_node, "visited_start");
@@ -169,7 +169,7 @@ spec("turbo agent execution") {
     turbo_agent_execution_t *execution = NULL;
     turbo_agent_execution_status_t status = TURBO_AGENT_EXECUTION_FAILED;
     turbo_agent_execution_options_t options = {sizeof(options), TURBO_AGENT_EXECUTION_ABI_VERSION,
-                                               cmeta_monotonic_ms()};
+                                               monotonic_ms()};
 
     check_equal(turbo_agent_execution_start(
                      pool, runtime, graph, input, NULL,
@@ -189,12 +189,12 @@ spec("turbo agent execution") {
     turbo_runtime_json_destroy(input);
     turbo_graph_destroy(graph);
     turbo_agent_runtime_destroy(runtime);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 
   it("fails fast when the caller-owned executor queue is full") {
-    cmeta_threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
-    cmeta_threadpool_t *pool = cmeta_threadpool_create_with_config(&pool_config);
+    threadpool_config_t pool_config = {.num_threads = 1, .queue_capacity = 1};
+    threadpool_t *pool = threadpool_create_with_config(&pool_config);
     turbo_agent_runtime_store_t store = turbo_agent_runtime_store_memory_create();
     turbo_agent_runtime_t *runtime = turbo_agent_runtime_create(&store);
     turbo_graph_t *graph = execution_create_graph(execution_write_node, "visited_start");
@@ -207,11 +207,11 @@ spec("turbo agent execution") {
     check_not_null(pool);
     check_not_null(runtime);
     check_not_null(input);
-    check_equal(cmeta_threadpool_try_submit(pool, execution_blocking_task, &gate), 0);
+    check_equal(threadpool_try_submit(pool, execution_blocking_task, &gate), 0);
     while (!atomic_load_explicit(&gate.entered, memory_order_acquire)) {
-      cmeta_thread_yield();
+      sync_thread_yield();
     }
-    check_equal(cmeta_threadpool_try_submit(pool, execution_blocking_task, &gate), 0);
+    check_equal(threadpool_try_submit(pool, execution_blocking_task, &gate), 0);
     check_equal(turbo_agent_execution_start(
                      pool, runtime, graph, input, NULL,
                      &(turbo_agent_runtime_exec_options_t){.thread_id = "async-rejected"}, NULL,
@@ -220,10 +220,10 @@ spec("turbo agent execution") {
     check_null(execution);
 
     atomic_store_explicit(&gate.open, 1, memory_order_release);
-    cmeta_threadpool_wait(pool);
+    threadpool_wait(pool);
     turbo_runtime_json_destroy(input);
     turbo_graph_destroy(graph);
     turbo_agent_runtime_destroy(runtime);
-    cmeta_threadpool_destroy(pool);
+    threadpool_destroy(pool);
   }
 }

@@ -1,0 +1,41 @@
+{
+  "kind": "shared",
+  "sources": {
+    "files": ["src/turbo_mcp_protocol.c", "src/turbo_mcp_tool_pack.c"]
+  },
+  "public": {
+    "deps": ["runtime_tools", "json_parser", "uri_parser", "chttp_client"],
+    "includeDirs": ["include", "$root/include"]
+  },
+  "name": "mcp_tools",
+  "private": {
+    "defines": {
+      "TURBO_MCP_TOOLS_API": "TURBO_EXPORT"
+    },
+    "deps": ["cmeta_cstl", "runtime_core", "salts"]
+  },
+  "install": {
+    "headers": [
+      {
+        "from": "include",
+        "to": "include"
+      },
+      {
+        "from": "../include",
+        "to": "include"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "when": {
+        "os": ["linux", "macos", "android"]
+      },
+      "private": {
+        "libs": ["m"]
+      }
+    }
+  ],
+  "include": ["tests/module.json"],
+  "runtimeDeps": ["data_bind"]
+}

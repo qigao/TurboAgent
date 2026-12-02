@@ -29,7 +29,7 @@ slate install --preset release --build-dir build/release --components runtime,de
 python slates/verify_install.py build/sdk/local
 ```
 
-The verification script relocates the SDK, builds and runs four C11/C++17 consumers against its package metadata. SDKs that include PraktorTools run an additional consumer. For installed Android SDKs, pass `--android` to cross-link the same consumers. The SDK metadata supplies the matching C++ shared runtime. Use `--filter` to select a test by name. The `live` integration suite also needs the existing explicit provider opt-in. `slate exec --list` lists project host tools.
+The verification script relocates the SDK, builds and runs nine C11/C++17 consumers against its package metadata. SDKs that include PraktorTools run an additional consumer. For installed Android SDKs, pass `--android` to cross-link the same consumers. The SDK metadata supplies the matching C++ shared runtime. Use `--filter` to select a test by name. The `live` integration suite also needs the existing explicit provider opt-in. `slate exec --list` lists project host tools.
 
 | Preset | Output |
 | --- | --- |

@@ -54,11 +54,22 @@ jobs:
         with:
           profile: ${{ matrix.profile }}
           triplet: ${{ matrix.triplet }}
+      - if: runner.os == 'macOS'
+        run: python slates/tests/test_job_file_conformance.py
       - run: slate build --preset "$PRESET" --build-dir build/native
       - if: matrix.profile != 'android-arm64'
         run: slate test --preset "$PRESET" --build-dir build/native
       - run: |
           slate install --preset "$PRESET" --build-dir build/native --components runtime,dev --prefix "build/sdk/$RID"
+      - name: Qualify Job file recovery on macOS arm64
+        if: runner.os == 'macOS'
+        run: python slates/run-job-file-conformance.py --build-dir build/native --preset "$PRESET" --evidence-dir build/job-file-evidence --expected-commit "$GITHUB_SHA" --require-macos-arm64
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'macOS'
+        with:
+          name: job-file-conformance-macos-arm64
+          path: build/job-file-evidence
+          if-no-files-found: warn
       - name: Archive and verify the installed SDK
         run: |
           set -euo pipefail

@@ -1,7 +1,7 @@
 {
   "kind": "shared",
   "sources": {
-    "files": ["src/turbo_diagram.c", "src/turbo_runtime_json.c"]
+    "files": ["src/turbo_diagram.c", "src/turbo_runtime_json.c", "src/turbo_event.c"]
   },
   "public": {
     "deps": ["json_parser", "salts"],

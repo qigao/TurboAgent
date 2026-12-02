@@ -1,5 +1,6 @@
 """Run a recovery fixture in fresh processes and retain failed cases for inspection."""
 import hashlib
+import json
 import os
 import re
 from pathlib import Path
@@ -41,6 +42,17 @@ BOUNDARIES = {
         "handoff_after_delivery": "handoff_after_delivery"
     },
     "report": {
+        "gate_before_record": "after_drain_before_gate_failure_record",
+        "gate_after_record": "after_gate_failure_record_before_error_return",
+        "gate_after_return": "after_gate_error_return",
+        "gate_lost_ack": "after_gate_failure_lost_ack_return",
+        "gate_unwritten": "after_unwritten_gate_error_return",
+        "cleanup_before_failure": "after_cleanup_error_before_failure_record",
+        "cleanup_after_failure": "after_cleanup_failure_record_before_return",
+        "cleanup_after_return": "after_cleanup_error_return",
+        "cleanup_lost_ack": "after_cleanup_diagnostic_lost_ack_return",
+        "cleanup_unwritten": "after_unwritten_cleanup_error_return",
+
         "before_manifest": "before_manifest_create",
         "after_manifest": "after_manifest_before_admission",
         "after_fan_in": "after_cohort_before_aggregation",
@@ -115,11 +127,96 @@ def report_cli(worker, work):
             env={**env, "REPORT_AUDIT_DIR": str(work), "REPORT_AUDIT_ID": identity})
         if result.returncode != 1 or result.stdout or b"Report stopped at configuration" not in result.stderr:
             raise RuntimeError(f"{identity}: unexpected report configuration result {result}")
+    for args in ((work, "valid"), (work, "bad/id", "host-parent"), (work / "absent directory", "valid", "host-parent")):
+        result = subprocess.run([worker, "--inspect", *args], capture_output=True, timeout=10, env=env)
+        if result.returncode != 1 or result.stdout:
+            raise ValueError(f"unexpected inspection result for {args}")
+    if (work / "absent directory/host.db").exists():
+        raise ValueError("inspection created a missing database")
     if not (work / "host.db").exists() or (work / "draft.db").exists():
         raise ValueError("unexpected stores after configuration failure")
 
 
-def recovery_case(run, family, cut, role):
+def inspect_report(cli, work, cut):
+    env = {k: v for k, v in os.environ.items() if k not in
+           ("REPORT_A_MODEL", "REPORT_B_MODEL", "REPORT_EXEC_MODEL", "REPORT_PLAN_MODEL")}
+    proc = subprocess.run([cli, "--inspect", work, "subject", "report-host"],
+                          env=env, capture_output=True, timeout=20)
+    if cut == "before_manifest":
+        if proc.returncode != 1 or proc.stdout or b"inspection failed" not in proc.stderr:
+            raise ValueError("missing manifest inspection did not fail")
+        return
+    proc.check_returncode()
+    result = json.loads(proc.stdout)
+    if proc.stderr or result["semantics"] != "historical_report_trace_inspection" or result["recovery_authorized"] or result["delivery_proven"]:
+        raise ValueError("inspection returned invalid historical semantics")
+    failure = result["records"]["gate-failure"]
+    if cut.startswith("gate_") and cut != "gate_before_record":
+        if (failure["semantics"] != "post_drain_report_gate_failure_observation" or
+                failure["gate_id"] != "subject-fan-in" or failure["gate_outcome"] != "unresolved" or
+                not failure["gate_return_code"] or len(failure["acknowledged_gates"]) != 3):
+            raise ValueError("invalid gate failure projection")
+    elif cut == "stop_lost_ack" or (cut.startswith("cleanup_") and cut != "cleanup_before_failure"):
+        if (failure["schema_version"] != 2 or failure["semantics"] != "post_drain_report_cleanup_failure_observation"
+                or not failure["operation_code"] or not failure["gate_return_code"] or failure["gate_outcome"] != "unresolved"):
+            raise ValueError("invalid cleanup failure projection")
+    elif failure is not None:
+        raise ValueError("unexpected gate failure projection")
+
+
+def sqlite_owner(worker, work, profile):
+    args = [work / "journal.db", work / "external-effects.marker", work / "contender-checked.marker"]
+    crash = profile == "crash_after_effect"
+    subprocess.run([worker, "seed", *args], check=True, timeout=15)
+    with subprocess.Popen([worker, "hold_crash" if crash else "hold", *args], stdout=subprocess.PIPE) as holder:
+        try:
+            subprocess.run([worker, "contend", *args], stdin=holder.stdout, check=True, timeout=25)
+            if holder.wait(timeout=25) != (86 if crash else 0):
+                raise RuntimeError("unexpected SQLite holder exit")
+        finally:
+            if holder.poll() is None:
+                holder.kill()
+    subprocess.run([worker, "reopen_crash" if crash else "reopen", *args], check=True, timeout=15)
+
+
+def job_case(worker, work, cut, mode):
+    trace_dir = os.environ.get("TURBOAGENT_JOB_FILE_EVIDENCE_DIR") if mode == "files" else None
+    if trace_dir:
+        trace_dir = Path(trace_dir)
+        if not trace_dir.is_absolute():
+            raise ValueError("evidence directory must be absolute")
+        trace_dir.mkdir(exist_ok=True, parents=True)
+        trace = trace_dir / (cut + ".tsv")
+        trace.touch(exist_ok=False)
+    stages = ["init", "crash", "inspect"]
+    if mode in ("acceptance", "delivery", "verified", "files", "job"):
+        stages.append("denied")
+        if mode != "job" or cut != "before_claim":
+            stages.append("stale")
+        if mode in ("verified", "files"):
+            stages.extend(["verification_source_changed", "verification_evidence_missing", "verification_evidence_changed"])
+        stages.extend(["recover", "replay"])
+    elif mode in ("admission", "receipt", "observation"):
+        stages.append("denied")
+        if mode != "observation":
+            stages.append("duplicate")
+        stages.append("verify")
+    else:
+        stages.extend(["recover", "verify" if mode == "root" else "replay"])
+    for stage in stages:
+        expected = (87 if cut.endswith("lost_ack") else 86) if stage == "crash" else 0
+        args = [worker, stage, cut, work] + ([] if mode == "root" else [mode])
+        result = subprocess.run(args, capture_output=True, timeout=20)
+        output = result.stdout + result.stderr
+        if trace_dir:
+            with trace.open("a", encoding="utf-8") as f:
+                print(stage, result.returncode, expected, sep="\t", file=f)
+            (trace_dir / f"{cut}-{stage}.log").write_bytes(output)
+        if result.returncode != expected:
+            raise RuntimeError(f"{stage}: expected {expected}, got {result.returncode}: {output!r}")
+
+
+def recovery_case(run, family, cut, role, work):
     run("init")
     markers = []
     recovered = []
@@ -150,8 +247,12 @@ def recovery_case(run, family, cut, role):
         run("healthy")
         run("verify")
     elif family in BOUNDARIES:
+        if family == "report":
+            inspect_report(role, work, cut)
         run("recover", markers=recovered)
         run("verify")
+        if family == "report":
+            inspect_report(role, work, cut)
     elif family == "inbox":
         run("transition_error")
         if cut not in ("after_applied", "before_delivery"):
@@ -175,12 +276,16 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix=family + "-", suffix=" with spaces", dir=root))
     try:
-        if family == "report_cli":
+        if family == "job":
+            job_case(worker, work, *params)
+        elif family == "sqlite_owner":
+            sqlite_owner(worker, work, *params)
+        elif family == "report_cli":
             report_cli(worker, work)
         else:
             timeout = {"report": 20, "group": 15, "review": 15, "sqlite": 15}.get(family, 10)
             def run(stage, expected=0, markers=()):
-                args = params[:2] if family == "sqlite" else params
+                args = params[:2] if family == "sqlite" else params[:1] if family == "report" else params
                 proc = subprocess.run([worker, stage, *args, work], capture_output=True, timeout=timeout)
                 output = (proc.stdout + proc.stderr).decode(errors="replace")
                 if proc.returncode != expected or any(m not in output for m in markers):
@@ -189,7 +294,7 @@ def main():
             if family == "sqlite":
                 sqlite_case(run, work, params[0], params[1], params[2] if len(params) > 2 else None)
             else:
-                recovery_case(run, family, params[0], params[1] if len(params) > 1 else "")
+                recovery_case(run, family, params[0], params[1] if len(params) > 1 else "", work)
     except BaseException:
         print(f"Evidence retained in {work}", file=sys.stderr)
         raise

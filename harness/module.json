@@ -1,14 +1,25 @@
 {
   "kind": "shared",
   "sources": {
-    "files": ["src/turbo_agent_harness.c", "src/turbo_agent_harness_server.c", "src/turbo_agent_harness_transport.c"]
+    "files": [
+      "src/turbo_agent_harness.c",
+      "src/turbo_agent_harness_server.c",
+      "src/turbo_agent_harness_transport.c",
+      "src/turbo_agent_job.c",
+      "src/turbo_agent_job_acceptance.c",
+      "src/turbo_agent_job_admission.c",
+      "src/turbo_agent_job_delivery.c",
+      "src/turbo_agent_job_execution.c",
+      "src/turbo_agent_job_file_verifier.c",
+      "src/turbo_agent_job_observation.c"
+    ]
   },
   "public": {
     "deps": ["turbo_agent", "agent_compiler"],
     "includeDirs": ["include", "$root/include"]
   },
   "private": {
-    "deps": ["cmeta_cstl", "json_parser", "runtime_core", "runtime_data", "runtime_tools", "salts", "turbo_runtime"],
+    "deps": ["cmeta_cstl", "json_parser", "runtime_core", "runtime_data", "runtime_tools", "salts", "turbo_runtime", "salts_crypto"],
     "defines": {
       "TURBO_HARNESS_API": "TURBO_EXPORT"
     }

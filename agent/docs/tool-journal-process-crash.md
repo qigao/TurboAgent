@@ -122,15 +122,52 @@ dependency between distinct identities. The same regression composes the atomic 
 with nested identity: two owners in one Run/turn/call admit one callback, while parent
 and explicit-fork Run IDs keep otherwise identical nested calls independent and replay
 each lineage without another callback. This is bounded by the backend primitive; the
-legacy file/custom fallback does not gain a cross-owner guarantee.
+file/custom backends without `create_if_absent` can no longer admit new
+Runtime-bound tool effects through a put fallback.
 
-The Journal suite separately exercises the real legacy file Store, whose callback table has
-no `create_if_absent`. For both root and nested identities, a committed result survives a
-close/reopen and replays without another callback. If the callback completed but the
-COMMITTED write failed, the persisted STARTED record reopens as UNKNOWN and still does not
-dispatch again. No admitted claim is created. This qualifies only single-owner lifecycle
-recovery; the file backend still provides no cross-owner/process admission, atomic replace,
-or crash-durability guarantee.
+The Journal suite also verifies that a real file Store with no atomic primitive
+returns `SALTS_ENOTSUP` **before** a new callback, journal write or claim,
+including after process-local close/reopen. The real SQLite Store
+`test_turbo_agent_tool_sqlite_owner` separately checks exclusive open rejection,
+reopen after the first Runtime closes, current-policy denial, exact committed
+result replay, mismatched arguments rejection and an independent new effect.
+This is single-active-owner SQLite evidence within one application process,
+not concurrent cross-process writer, distributed lease or power-loss proof.
+Historical committed records may still be read and validated for replay, but
+they do not grant permission to
+re-dispatch an absent or UNKNOWN effect. A custom backend with an atomic PLANNED
+write but an unsupported backend-entry claim stops before callback and leaves
+the original PLANNED evidence. Callers with no Runtime remain explicitly
+non-durable, subject to their Host serialization and policy contract.
+
+The `test_tool_journal_sqlite_cross_process_owner` executes separate seed,
+holder, contender, and fresh-reopen applications using the production SQLite
+Store. The holder's READY stdout is piped to the contender's stdin; each
+process's exact exit code is required. The contending second OS process must
+receive `SALTS_EBUSY` with cleared Store outputs while the first owns the
+SQLite database. After both processes exit, a third owner must replay the
+committed Tool Journal without repeating the external effect marker, then admit
+one distinct identity with precisely two committed journals, two claims and
+two independent effect markers. This proves actual OS-process exclusive-owner
+locking and deterministic normal-close reopening, **not** concurrent SQLite
+writers, power-loss durability or remote external-effect reconciliation.
+
+The adjacent `test_tool_journal_sqlite_cross_process_owner_crash` adds a
+controlled abnormal-owner-exit boundary using the **same real production
+Store**. Once the contender has observed `SALTS_EBUSY` and confirmed the
+exclusive Owner, the holder starts a distinct Tool effect. Its callback closes
+an externally visible second marker and then invokes exactly `_Exit(86)`
+before returning a result or committing the Tool Journal. CMake requires the
+independent holder/contender exit vector `86;0`; an unrelated failure is RED.
+A fresh process then opens SQLite without an Owner lease or fallback, verifies
+the exact original `COMMITTED` and interrupted `STARTED` records with both
+admitted claims, replays the interrupted identity as
+`UNKNOWN_SIDE_EFFECT` without a callback/output/new external marker, replays
+the old committed result, and executes one *different* identity exactly once.
+This proves selected clean OS crash/lock-release recovery with a committed
+external effect and uncertain Journal outcome. It does **not** qualify power
+loss, arbitrary instruction-boundary kills, an external effect transaction,
+automatic retry/reconciliation, remote lease takeover or multiple writers.
 
 The adjacent Journal suite also runs the Executor over the real bounded SQLite Store.
 An over-quota or database-full PLANNED record returns `SALTS_ENOSPC` before any callback and

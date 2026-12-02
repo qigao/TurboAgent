@@ -1,4 +1,4 @@
-#include "../../examples/single_agent_report.h"
+#include "../../examples/single_agent_report_inspect.h"
 #include "turbo_model_provider.h"
 #include "turbo_runtime_store_sqlite.h"
 #include <core/fmt.h>
@@ -25,8 +25,11 @@ struct fixture_s {
   json_value_t **delivery;
 };
 static const char *names[] = {"writer", "reviewer", "planner", "executor"};
+static const char *endpoint_ids[] = {"draft", "review", "synthesis", "delivery"};
 static const char *files[] = {"draft.db", "review.db", "synthesis.db", "delivery.db"};
-static int stop_cut(const fixture_t *f) { return !strncmp(f->cut, "stop_", 5); }
+static int cleanup_cut(const fixture_t *f) { return !strncmp(f->cut, "cleanup_", 8); }
+static int stop_cut(const fixture_t *f) { return !strncmp(f->cut, "stop_", 5) || cleanup_cut(f); }
+static int gate_cut(const fixture_t *f) { return !strncmp(f->cut, "gate_", 5); }
 static void crash_now(fixture_t *f, const char *boundary) {
   fprintf(stderr, "REPORT_CRASH cut=%s boundary=%s\n", f->cut, boundary); fflush(stderr); _Exit(86);
 }
@@ -68,13 +71,18 @@ static int host_create(void *u, const char *c, const char *id, const char *text)
   int ready = !strcmp(c, SINGLE_AGENT_REPORT_READY) && !strcmp(id, "subject-ready");
   int stopped_task = !strcmp(c, TURBO_AGENT_ROUTER_OBSERVATION_COLLECTION) && !strcmp(id, "subject-stop-aggregate");
   int stop = !strcmp(c, SINGLE_AGENT_REPORT_STOPS) && !strcmp(id, "subject-stop");
-  if (f->inject && (manifest || fan_in || review || ready || stopped_task || stop)) {
+  int gate_failure = !strcmp(c, SINGLE_AGENT_REPORT_GATE_FAILURES) && !strcmp(id, "subject-gate-failure");
+  if (f->inject && (manifest || fan_in || review || ready || stopped_task || stop || gate_failure)) {
     if (!f->delivery || *f->delivery) return SALTS_EPROTO;
     fprintf(stderr, "REPORT_PREPUBLISH delivery_null=1\n");
     if (manifest && !strcmp(f->cut, "before_manifest")) crash_now(f, "before_manifest_create");
     if (ready && !strcmp(f->cut, "before_ready")) crash_now(f, "before_ready_create");
     if (stopped_task && !strcmp(f->cut, "stop_before_observation")) crash_now(f, "after_drain_before_terminal_observation");
     if (stop && !strcmp(f->cut, "stop_before_record")) crash_now(f, "after_terminal_observation_before_stop_record");
+    if (gate_failure && !strcmp(f->cut, "gate_before_record")) crash_now(f, "after_drain_before_gate_failure_record");
+    if (fan_in && !strcmp(f->cut, "gate_unwritten")) return SALTS_ENOSPC;
+    if (stopped_task && !strcmp(f->cut, "cleanup_unwritten")) return SALTS_ENOSPC;
+    if (gate_failure && !strcmp(f->cut, "cleanup_before_failure")) crash_now(f, "after_cleanup_error_before_failure_record");
   }
   rc = f->base.create_if_absent(f->base.user_data, c, id, text);
   if (!rc && f->inject) {
@@ -85,6 +93,13 @@ static int host_create(void *u, const char *c, const char *id, const char *text)
     if (stopped_task && !strcmp(f->cut, "stop_after_observation")) crash_now(f, "after_terminal_observation_before_stop_record");
     if (stop && !strcmp(f->cut, "stop_after_record")) crash_now(f, "after_stop_record_before_error_return");
     if (stop && !strcmp(f->cut, "stop_lost_ack")) return SALTS_EIO;
+    if (fan_in && gate_cut(f)) return SALTS_EIO;
+    if (gate_failure && !strcmp(f->cut, "gate_after_record")) crash_now(f, "after_gate_failure_record_before_error_return");
+    if (gate_failure && !strcmp(f->cut, "gate_lost_ack")) return SALTS_ENOSPC;
+    if (stopped_task && (!strcmp(f->cut, "cleanup_before_failure") || !strcmp(f->cut, "cleanup_after_failure"))) return SALTS_EIO;
+    if (stop && (!strcmp(f->cut, "cleanup_after_return") || !strcmp(f->cut, "cleanup_lost_ack"))) return SALTS_ENOSPC;
+    if (gate_failure && !strcmp(f->cut, "cleanup_after_failure")) crash_now(f, "after_cleanup_failure_record_before_return");
+    if (gate_failure && !strcmp(f->cut, "cleanup_lost_ack")) return SALTS_EBUSY;
   }
   return rc;
 }
@@ -171,7 +186,7 @@ static int setup(fixture_t *f) {
     f->agent[i] = turbo_agent_create(&config); REQUIRE(f->agent[i]);
     REQUIRE(!turbo_agent_set_tool_policy(f->agent[i], &policy));
     if (i < 4) {
-      endpoints[i].id = names[i]; endpoints[i].agent = f->agent[i]; endpoints[i].runtime = f->runtime[i];
+      endpoints[i].id = endpoint_ids[i]; endpoints[i].agent = f->agent[i]; endpoints[i].runtime = f->runtime[i];
       endpoints[i].roles = i == 2 ? TURBO_AGENT_ROUTER_PLAN : TURBO_AGENT_ROUTER_EXECUTE;
       endpoints[i].capabilities = TURBO_AGENT_ROUTER_TEXT | (i == 3 ? TURBO_AGENT_ROUTER_TOOL_PROPOSALS : 0);
       endpoints[i].max_difficulty = 100; endpoints[i].max_input_tokens = endpoints[i].max_output_tokens = 10000;
@@ -201,12 +216,31 @@ static int crash_stage(fixture_t *f) {
   json_value_t *delivery = NULL; const char *phase = NULL;
   REQUIRE(!setup(f)); f->inject = 1; f->delivery = &delivery;
   int rc = single_agent_report_run(&f->config, &delivery, &phase);
+  if (gate_cut(f)) {
+    int unwritten = !strcmp(f->cut, "gate_unwritten"), lost_ack = !strcmp(f->cut, "gate_lost_ack");
+    REQUIRE(rc == (unwritten ? SALTS_ENOSPC : SALTS_EIO) && !delivery && !strcmp(phase, "workers"));
+    REQUIRE(f->diagnostics.operation_code == rc && !strcmp(f->diagnostics.operation_phase, phase));
+    REQUIRE(f->diagnostics.gate_audit_attempted && f->diagnostics.gate_audit_code == (lost_ack ? SALTS_ENOSPC : 0));
+    REQUIRE(!f->diagnostics.stop_audit_attempted && !counter_add(f, "gate-return"));
+    REQUIRE(unwritten || lost_ack || !strcmp(f->cut, "gate_after_return"));
+    crash_now(f, unwritten ? "after_unwritten_gate_error_return" : lost_ack ? "after_gate_failure_lost_ack_return" : "after_gate_error_return");
+  }
+  if (cleanup_cut(f)) {
+    int lost = !strcmp(f->cut, "cleanup_lost_ack"), unwritten = !strcmp(f->cut, "cleanup_unwritten");
+    REQUIRE(rc == SALTS_ENOSPC && !delivery && !strcmp(phase, "stop-audit"));
+    REQUIRE(f->diagnostics.operation_code == SALTS_EIO && !strcmp(f->diagnostics.operation_phase, "aggregation"));
+    REQUIRE(f->diagnostics.stop_audit_attempted && f->diagnostics.stop_audit_code == SALTS_ENOSPC);
+    REQUIRE(f->diagnostics.gate_audit_attempted && f->diagnostics.gate_audit_code == (lost ? SALTS_EBUSY : 0));
+    REQUIRE(!counter_add(f, "stop-return") && (lost || unwritten || !strcmp(f->cut, "cleanup_after_return")));
+    crash_now(f, lost ? "after_cleanup_diagnostic_lost_ack_return" : unwritten ? "after_unwritten_cleanup_error_return" : "after_cleanup_error_return");
+  }
   if (stop_cut(f)) {
     int lost_ack = !strcmp(f->cut, "stop_lost_ack");
     REQUIRE(rc == SALTS_EIO && !delivery);
     REQUIRE(!strcmp(phase, lost_ack ? "stop-audit" : "aggregation"));
     REQUIRE(f->diagnostics.operation_code == SALTS_EIO && !strcmp(f->diagnostics.operation_phase, "aggregation"));
     REQUIRE(f->diagnostics.stop_audit_attempted && f->diagnostics.stop_audit_code == (lost_ack ? SALTS_EIO : 0));
+    REQUIRE(f->diagnostics.gate_audit_attempted == lost_ack && !f->diagnostics.gate_audit_code);
     REQUIRE(!counter_add(f, "stop-return"));
     REQUIRE(lost_ack || !strcmp(f->cut, "stop_after_return"));
     crash_now(f, lost_ack ? "after_stop_lost_ack_return" : "after_stop_error_return");
@@ -218,8 +252,16 @@ static int crash_stage(fixture_t *f) {
   crash_now(f, "after_application_delivery"); return 2;
 }
 static int inspect(fixture_t *f, int healthy) {
+  single_agent_report_binding_t bindings[4]; json_value_t *inspection = NULL;
+  for (size_t i = 0; i < 4; ++i) bindings[i] = (single_agent_report_binding_t){endpoint_ids[i], f->runtime[i], i == 3};
+  REQUIRE(single_agent_report_inspect(f->host, bindings, 4, "subject", "report-host", &inspection) ==
+      (!strcmp(f->cut, "before_manifest") ? SALTS_ENOENT : SALTS_OK));
+  if (inspection) {
+    REQUIRE(!json_get_bool(inspection, "recovery_authorized", 1) && !json_get_bool(inspection, "delivery_proven", 1));
+    json_free(inspection);
+  }
   int no_work = !strcmp(f->cut, "before_manifest") || !strcmp(f->cut, "after_manifest");
-  int drafts_only = !strcmp(f->cut, "after_fan_in"), paused = !strcmp(f->cut, "after_review");
+  int drafts_only = !strcmp(f->cut, "after_fan_in") || gate_cut(f), paused = !strcmp(f->cut, "after_review");
   int stopped = stop_cut(f), terminal = !no_work && !drafts_only && !paused && !stopped;
   int returned = !strcmp(f->cut, "after_return") || !strcmp(f->cut, "after_delivery");
   int delivered = !strcmp(f->cut, "after_delivery"), n;
@@ -241,12 +283,17 @@ static int inspect(fixture_t *f, int healthy) {
   REQUIRE(!counter_get(f, "healthy-tool", &n) && n == healthy);
   REQUIRE(!counter_get(f, "healthy-handoff", &n) && n == healthy);
   REQUIRE(!counter_get(f, "healthy-delivery", &n) && n == healthy);
-  int stop_returned = !strcmp(f->cut, "stop_after_return") || !strcmp(f->cut, "stop_lost_ack");
+  int stop_returned = !strcmp(f->cut, "stop_after_return") || !strcmp(f->cut, "stop_lost_ack") ||
+      !strcmp(f->cut, "cleanup_after_return") || !strcmp(f->cut, "cleanup_lost_ack") || !strcmp(f->cut, "cleanup_unwritten");
   REQUIRE(!counter_get(f, "subject-stop-return", &n) && n == stop_returned);
   REQUIRE(!counter_get(f, "healthy-stop-return", &n) && n == 0);
+  int gate_returned = !strcmp(f->cut, "gate_after_return") || !strcmp(f->cut, "gate_lost_ack") || !strcmp(f->cut, "gate_unwritten");
+  REQUIRE(!counter_get(f, "subject-gate-return", &n) && n == gate_returned);
+  REQUIRE(!counter_get(f, "healthy-gate-return", &n) && n == 0);
   if (!no_work) {
-    REQUIRE(turbo_agent_router_load_group_observation(f->host, "subject-fan-in", &record) == SALTS_OK);
-    for (int i = 0; i < 2; ++i) {
+    REQUIRE(turbo_agent_router_load_group_observation(f->host, "subject-fan-in", &record) ==
+        (!strcmp(f->cut, "gate_unwritten") ? SALTS_ENOENT : SALTS_OK));
+    for (int i = 0; record && i < 2; ++i) {
       const json_value_t *member = json_array_get(json_object_get(record, "members"), i);
       json_value_t *run = NULL; REQUIRE(turbo_agent_runtime_get_run(f->runtime[i], json_get_string(member, "runtime_run_id"), &run) == SALTS_OK);
       REQUIRE(!strcmp(json_get_string(run, "thread_id"), i ? "subject-worker-b" : "subject-worker-a")); json_free(run);
@@ -276,8 +323,8 @@ static int inspect(fixture_t *f, int healthy) {
   }
   if (stopped) {
     json_value_t *intent = NULL, *observation = NULL, *stop = NULL, *run = NULL;
-    int observed = strcmp(f->cut, "stop_before_observation") != 0;
-    int recorded = !strcmp(f->cut, "stop_after_record") || stop_returned;
+    int observed = strcmp(f->cut, "stop_before_observation") && strcmp(f->cut, "cleanup_unwritten");
+    int recorded = !strcmp(f->cut, "stop_after_record") || (stop_returned && strcmp(f->cut, "cleanup_unwritten"));
     REQUIRE(turbo_agent_router_load_intent(f->host, "subject-aggregate", &intent) == SALTS_OK);
     REQUIRE(turbo_agent_router_load_observation(f->host, "subject-stop-aggregate", &observation) == (observed ? SALTS_OK : SALTS_ENOENT));
     if (observation) {
@@ -303,6 +350,34 @@ static int inspect(fixture_t *f, int healthy) {
     }
     json_free(intent); json_free(observation); json_free(stop); json_free(run);
   }
+  json_value_t *failure = NULL;
+  int cleanup_failure = !strcmp(f->cut, "stop_lost_ack") || (cleanup_cut(f) && strcmp(f->cut, "cleanup_before_failure"));
+  int recorded = (gate_cut(f) && strcmp(f->cut, "gate_before_record")) || cleanup_failure;
+  REQUIRE(turbo_agent_runtime_store_get_json_status(f->host, SINGLE_AGENT_REPORT_GATE_FAILURES, "subject-gate-failure", &failure) ==
+      (recorded ? SALTS_OK : SALTS_ENOENT));
+  if (failure && !cleanup_failure) {
+    REQUIRE(!strcmp(json_get_string(failure, "gate_id"), "subject-fan-in"));
+    REQUIRE(!strcmp(json_get_string(failure, "gate_outcome"), "unresolved"));
+    REQUIRE(!strcmp(json_get_string(failure, "operation_phase"), "workers"));
+    REQUIRE(!strcmp(json_get_string(failure, "parent_run_id"), "report-host"));
+    REQUIRE(turbo_runtime_json_value_as_int64(json_object_get(failure, "gate_return_code"), 0) ==
+        (!strcmp(f->cut, "gate_unwritten") ? SALTS_ENOSPC : SALTS_EIO));
+    REQUIRE(json_array_size(json_object_get(failure, "acknowledged_gates")) == 3);
+  }
+  if (failure && cleanup_failure) {
+    int task_gate = !strcmp(f->cut, "cleanup_after_failure") || !strcmp(f->cut, "cleanup_unwritten");
+    REQUIRE(turbo_runtime_json_value_as_int64(json_object_get(failure, "schema_version"), 0) == 2);
+    REQUIRE(!strcmp(json_get_string(failure, "gate_id"), task_gate ? "subject-stop-aggregate" : "subject-stop"));
+    REQUIRE(!strcmp(json_get_string(failure, "semantics"), "post_drain_report_cleanup_failure_observation"));
+    REQUIRE(!strcmp(json_get_string(failure, "operation_phase"), "aggregation"));
+    REQUIRE(!strcmp(json_get_string(failure, "gate_outcome"), "unresolved"));
+    REQUIRE(turbo_runtime_json_value_as_int64(json_object_get(failure, "operation_code"), 0) == SALTS_EIO);
+    REQUIRE(turbo_runtime_json_value_as_int64(json_object_get(failure, "gate_return_code"), 0) ==
+        (!strcmp(f->cut, "stop_lost_ack") || !strcmp(f->cut, "cleanup_after_failure") ? SALTS_EIO : SALTS_ENOSPC));
+    REQUIRE(json_array_size(json_object_get(failure, "acknowledged_gates")) == 5);
+    REQUIRE(json_array_size(json_object_get(failure, "acknowledged_cleanup")) == (task_gate ? 0 : 1));
+  }
+  json_free(failure);
   json_free(manifest);
   fprintf(stderr, "REPORT_INSPECT cut=%s old_handoff=%d old_delivery=%d healthy=%d\n", f->cut, returned, delivered, healthy);
   return 0;
@@ -334,7 +409,7 @@ int main(int argc, char **argv) {
   fixture_t f = {0}; int rc; REQUIRE(argc == 4); f.cut = argv[2];
   REQUIRE(!open_fixture(&f, argv[3], !strcmp(argv[1], "init")));
   if (!strcmp(argv[1], "init")) {
-    static const char *kinds[] = {"model-0", "model-1", "model-2", "model-3", "review", "tool", "handoff", "delivery", "stop-return"};
+    static const char *kinds[] = {"model-0", "model-1", "model-2", "model-3", "review", "tool", "handoff", "delivery", "stop-return", "gate-return"};
     for (int i = 0; i < 2; ++i) for (size_t j = 0; j < sizeof(kinds)/sizeof(kinds[0]); ++j) {
       tstr id = tstr_format("{}-{}", i ? "healthy" : "subject", kinds[j]); REQUIRE(id);
       rc = counter_put(&f, id, 0); tstr_free(id); REQUIRE(!rc);

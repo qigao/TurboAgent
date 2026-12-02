@@ -1,5 +1,8 @@
 #include <threads/thread_pool.h>
 #include "turbo_agent_harness.h"
+#include "turbo_agent_job.h"
+#include "turbo_agent_harness_internal.h"
+#include "turbo_agent_job_internal.h"
 #include <json_parser.h>
 
 #include "turbo_agent_session_execution.h"
@@ -27,6 +30,7 @@ struct turbo_agent_harness_s {
   threadpool_t *executor;
   turbo_agent_execution_t *active_execution;
   int submitting;
+  turbo_agent_job_verifier_t job_verifier;
 };
 
 struct turbo_agent_harness_execution_s {
@@ -40,6 +44,7 @@ struct turbo_agent_harness_execution_s {
 static int turbo_agent_harness_config_valid(const turbo_agent_harness_config_t *config) {
   return config && config->struct_size >= sizeof(*config) &&
          config->abi_version == TURBO_AGENT_HARNESS_ABI_VERSION && config->app_config &&
+         config->app_config->session_config &&
          config->executor && threadpool_capacity(config->executor) > 0 &&
          threadpool_is_accepting(config->executor);
 }
@@ -67,47 +72,115 @@ void turbo_agent_harness_run_options_init(turbo_agent_harness_run_options_t *opt
   options->abi_version = TURBO_AGENT_HARNESS_ABI_VERSION;
 }
 
-turbo_agent_harness_t *turbo_agent_harness_create(const turbo_agent_harness_config_t *config) {
+static int turbo_agent_harness_construct(const turbo_agent_harness_config_t *config,
+    int explicit_store, const turbo_agent_job_verifier_t *verifier,
+    turbo_agent_harness_t **out_harness) {
   turbo_agent_harness_t *harness;
+  const turbo_agent_session_config_t *session_config;
+  const char *thread_id;
+  int rc;
 
-  if (!turbo_agent_harness_config_valid(config)) {
-    return NULL;
-  }
+  if (!out_harness) return SALTS_EINVAL;
+  *out_harness = NULL;
+  if (!turbo_agent_harness_config_valid(config)) return SALTS_EINVAL;
+  session_config = config->app_config->session_config;
+  if (explicit_store && (!session_config->runtime_store.put ||
+      !session_config->runtime_store.get || !session_config->runtime_store.list))
+    return SALTS_EINVAL;
   harness = (turbo_agent_harness_t *)calloc(1, sizeof(*harness));
-  if (!harness) {
-    return NULL;
-  }
+  if (!harness) return SALTS_ENOMEM;
+  if (verifier) harness->job_verifier = *verifier;
   atomic_init(&harness->ref_count, 1);
   sync_mutex_init(&harness->mutex);
   if (!harness->mutex) {
     free(harness);
-    return NULL;
+    return SALTS_ENOMEM;
   }
-  harness->app = turbo_agent_app_create(config->app_config);
-  if (!harness->app) {
+  /* Allocate the stable scope before App/Session consumes any store. There
+   * must be no fallible construction left after App succeeds. */
+  thread_id = session_config->thread_id;
+  if (thread_id && thread_id[0]) {
+    size_t size = strlen(thread_id) + 1;
+    harness->compiled_attempt_thread_id = (char *)malloc(size);
+    if (!harness->compiled_attempt_thread_id) {
+      sync_mutex_destroy(&harness->mutex);
+      free(harness);
+      return SALTS_ENOMEM;
+    }
+    memcpy(harness->compiled_attempt_thread_id, thread_id, size);
+  }
+  if (explicit_store) {
+    rc = turbo_agent_app_create_with_store(config->app_config, &harness->app);
+  } else {
+    harness->app = turbo_agent_app_create(config->app_config);
+    rc = harness->app ? SALTS_OK : SALTS_EIO;
+  }
+  if (rc != SALTS_OK) {
+    free(harness->compiled_attempt_thread_id);
     sync_mutex_destroy(&harness->mutex);
     free(harness);
-    return NULL;
+    return rc;
   }
-  {
-    turbo_agent_session_t *session = turbo_agent_app_session(harness->app);
-    const char *thread_id = turbo_agent_session_thread_id(session);
-    if (thread_id && thread_id[0]) {
-      size_t thread_id_size = strlen(thread_id) + 1;
-      harness->compiled_attempt_thread_id = (char *)malloc(thread_id_size);
-      if (!harness->compiled_attempt_thread_id) {
-        turbo_agent_app_destroy(harness->app);
-        sync_mutex_destroy(&harness->mutex);
-        free(harness);
-        return NULL;
-      }
-      memcpy(harness->compiled_attempt_thread_id, thread_id, thread_id_size);
-    }
-    /* Ordinary Harness creation historically permits an empty thread ID.
-     * Durable compiled Inspect captures a stable scope lazily when invoked. */
-  }
+  /* Empty thread scope is still captured lazily by compiled Inspect. */
   harness->executor = config->executor;
+  *out_harness = harness;
+  return SALTS_OK;
+}
+
+turbo_agent_harness_t *turbo_agent_harness_create(const turbo_agent_harness_config_t *config) {
+  turbo_agent_harness_t *harness = NULL;
+  (void)turbo_agent_harness_construct(config, 0, NULL, &harness);
   return harness;
+}
+
+int turbo_agent_harness_create_with_store(const turbo_agent_harness_config_t *config,
+    turbo_agent_harness_t **out_harness) {
+  return turbo_agent_harness_construct(config, 1, NULL, out_harness);
+}
+
+void turbo_agent_job_verifier_init(turbo_agent_job_verifier_t *verifier) {
+  if (!verifier) return;
+  memset(verifier, 0, sizeof(*verifier));
+  verifier->struct_size = sizeof(*verifier);
+  verifier->abi_version = TURBO_AGENT_JOB_VERIFIER_ABI_VERSION;
+}
+
+int turbo_agent_harness_create_verified_with_store(const turbo_agent_harness_config_t *config,
+    const turbo_agent_job_verifier_t *verifier, turbo_agent_harness_t **out_harness) {
+  if (out_harness) *out_harness = NULL;
+  if (!verifier || verifier->struct_size < sizeof(*verifier) ||
+      verifier->abi_version != TURBO_AGENT_JOB_VERIFIER_ABI_VERSION ||
+      !verifier->source || !verifier->evidence) return SALTS_EINVAL;
+  return turbo_agent_harness_construct(config, 1, verifier, out_harness);
+}
+
+static int turbo_agent_harness_verification_status(int rc, const char *stage,
+    turbo_agent_compile_diagnostic_t *diagnostic) {
+  if (rc != SALTS_OK && diagnostic && diagnostic->status == TURBO_AGENT_COMPILE_OK) {
+    diagnostic->status = rc == SALTS_ENOMEM ? TURBO_AGENT_COMPILE_OUT_OF_MEMORY : TURBO_AGENT_COMPILE_SOURCE_INVALID;
+    (void)snprintf(diagnostic->message, sizeof(diagnostic->message),
+        "Host Job %s verification failed (status %d); no fallback or retry", stage, rc);
+  }
+  return rc;
+}
+
+int turbo_agent_harness_verify_job_source(turbo_agent_harness_t *harness,
+    const json_value_t *snapshot, turbo_agent_compile_diagnostic_t *diagnostic) {
+  int rc = harness->job_verifier.source ?
+      harness->job_verifier.source(snapshot, harness->job_verifier.user_data) : SALTS_OK;
+  return turbo_agent_harness_verification_status(rc, "source", diagnostic);
+}
+
+int turbo_agent_harness_verify_job_evidence(const turbo_agent_job_proof_t *proof,
+    const json_value_t *reference, const json_value_t *result,
+    turbo_agent_job_acceptance_decision_t decision, const char *evidence_ref,
+    turbo_agent_compile_diagnostic_t *diagnostic) {
+  const turbo_agent_job_verifier_t *verifier = &proof->harness->job_verifier;
+  int rc = verifier->evidence ? verifier->evidence(proof->snapshot, reference, result,
+      decision, evidence_ref, verifier->user_data) : SALTS_OK;
+  rc = turbo_agent_harness_verification_status(rc, "evidence", diagnostic);
+  if (rc == SALTS_OK) rc = turbo_agent_harness_verify_job_source(proof->harness, proof->snapshot, diagnostic);
+  return rc;
 }
 
 turbo_agent_harness_t *turbo_agent_harness_retain(turbo_agent_harness_t *harness) {
@@ -267,7 +340,7 @@ static void turbo_agent_harness_terminal(void *user_data,
   turbo_agent_harness_execution_release(execution);
 }
 
-static int turbo_agent_harness_begin_submit(turbo_agent_harness_t *harness) {
+int turbo_agent_harness_begin_submit(turbo_agent_harness_t *harness) {
   int rc = SALTS_OK;
   turbo_agent_execution_t *terminal = NULL;
   turbo_agent_execution_status_t status = TURBO_AGENT_EXECUTION_QUEUED;
@@ -289,10 +362,14 @@ static int turbo_agent_harness_begin_submit(turbo_agent_harness_t *harness) {
   return rc;
 }
 
-static void turbo_agent_harness_end_failed_submit(turbo_agent_harness_t *harness) {
+void turbo_agent_harness_end_submit(turbo_agent_harness_t *harness) {
   sync_mutex_lock(&harness->mutex);
   harness->submitting = 0;
   sync_mutex_unlock(&harness->mutex);
+}
+
+threadpool_t *turbo_agent_harness_executor(turbo_agent_harness_t *harness) {
+  return harness->executor;
 }
 
 static int turbo_agent_harness_compiled_reject(
@@ -370,6 +447,7 @@ typedef struct turbo_agent_compiled_inspect_run_s {
   const char *thread_id;
   const char *tool_name;
   const char *attempt_id;
+  const json_value_t *job_snapshot;
   const char *result_schema_json;
   turbo_tool_effect_flags_t effects;
   char attempt_record_id[192];
@@ -718,7 +796,7 @@ static int turbo_agent_compiled_inspect_start_node(
   if (cancel_status != SALTS_OK) {
     run->tool_status = cancel_status == SALTS_ETIMEDOUT
         ? TURBO_TOOL_DEADLINE_EXCEEDED : TURBO_TOOL_CANCELLED;
-    run->failure_rc = SALTS_EIO;
+    run->failure_rc = run->job_snapshot ? cancel_status : SALTS_EIO;
     snprintf(run->failure_message, sizeof(run->failure_message), "%s",
              "compiled Inspect was cancelled before callback dispatch");
     if (run->diagnostic) {
@@ -771,7 +849,7 @@ static int turbo_agent_compiled_inspect_execute_node(
   if (cancel_status != SALTS_OK) {
     run->tool_status = cancel_status == SALTS_ETIMEDOUT
         ? TURBO_TOOL_DEADLINE_EXCEEDED : TURBO_TOOL_CANCELLED;
-    run->failure_rc = SALTS_EIO;
+    run->failure_rc = run->job_snapshot ? cancel_status : SALTS_EIO;
     snprintf(run->failure_message, sizeof(run->failure_message), "%s",
              "compiled Inspect was cancelled before journaled callback dispatch");
     if (run->diagnostic) {
@@ -786,6 +864,15 @@ static int turbo_agent_compiled_inspect_execute_node(
   /* Look up the stable attempt only after a fresh authority check. A COMMITTED
    * attempt is replayed through this Run's Session finalization; STARTED and
    * outcome_unknown never redispatch a callback. */
+  if (run->job_snapshot) {
+    int active = turbo_agent_harness_require_job_active(run->runtime,
+        run->job_snapshot, run->diagnostic);
+    if (active != SALTS_OK) {
+      run->tool_status = active == SALTS_ECANCELED ? TURBO_TOOL_CANCELLED : TURBO_TOOL_ERROR;
+      run->failure_rc = active;
+      return -1;
+    }
+  }
   attempt_read_status = turbo_agent_runtime_store_get_json_status(
       run->runtime, TURBO_AGENT_COMPILED_INSPECT_ATTEMPT_COLLECTION,
       run->attempt_record_id, &stored_attempt);
@@ -1054,33 +1141,231 @@ static json_value_t *turbo_agent_compiled_inspect_initial_state(
   return state;
 }
 
-/* A synchronous compiled Inspect is executed inside the existing Session/Runtime
- * Run. Three graph nodes force Runtime to persist an admitted checkpoint and
- * then a started checkpoint BEFORE the tool callback node is entered. */
+static void turbo_agent_harness_admission_destroy(turbo_agent_inspect_admission_t *admission) {
+  json_free(admission->certificate);
+  turbo_agent_executable_plan_destroy(admission->plan);
+  memset(admission, 0, sizeof(*admission));
+}
+
+static int turbo_agent_harness_compile_inspect(turbo_agent_harness_t *harness,
+    const turbo_agent_compiler_config_t *config, const char *source, size_t size,
+    const turbo_agent_tool_authority_snapshot_t *authority,
+    turbo_agent_inspect_admission_t *out, turbo_agent_compile_diagnostic_t *diagnostic) {
+  turbo_agent_compiler_config_t effective;
+  const char **capabilities = NULL;
+  const turbo_tool_registry_t *registry;
+  const json_value_t *schema = NULL;
+  int strict = 0;
+  int rc;
+  memset(out, 0, sizeof(*out));
+  if (!config || config->struct_size < sizeof(*config) ||
+      config->abi_version != TURBO_AGENT_COMPILER_CONFIG_ABI_VERSION ||
+      !config->deny_unlisted_capabilities ||
+      (config->allowed_capability_count && !config->allowed_capabilities)) return SALTS_EINVAL;
+  rc = turbo_agent_harness_compiler_authority_configure(config, authority, &effective, &capabilities);
+  if (rc != SALTS_OK) return rc;
+  registry = turbo_agent_app_tool_registry(harness->app);
+  if (!registry) {
+    rc = turbo_agent_harness_compiled_reject(diagnostic, TURBO_AGENT_COMPILE_UNRESOLVED_TOOL,
+        "Harness has no configured RuntimeTools registry");
+    goto done;
+  }
+  if (turbo_agent_compile_plan_json(&effective, registry, source, size, &out->plan, diagnostic) !=
+          TURBO_AGENT_COMPILE_OK || !out->plan) { rc = SALTS_EPROTO; goto done; }
+  out->approved = turbo_agent_executable_plan_approved_tools(out->plan);
+  out->name = turbo_agent_executable_plan_tool_name(out->plan);
+  if (!out->approved || !out->name ||
+      turbo_tool_registry_get_effects(out->approved, out->name, &out->effects) != TURBO_TOOL_OK ||
+      !(out->effects == TURBO_TOOL_EFFECT_PURE || ((out->effects & TURBO_TOOL_EFFECT_READ) &&
+        (out->effects & ~(TURBO_TOOL_EFFECT_READ | TURBO_TOOL_EFFECT_NETWORK)) == 0))) {
+    rc = turbo_agent_harness_compiled_reject(diagnostic, TURBO_AGENT_COMPILE_TEMPLATE_VIOLATION,
+        "Inspect requires declared PURE or READ(+NETWORK) effects");
+    goto done;
+  }
+  if (turbo_tool_registry_get_result_contract(out->approved, out->name, &out->result_schema,
+          &schema, &strict) != TURBO_TOOL_OK || !out->result_schema || !schema || !strict) {
+    rc = turbo_agent_harness_compiled_reject(diagnostic, TURBO_AGENT_COMPILE_TOOL_SCHEMA_INVALID,
+        "compiled Inspect requires a declared strict result schema");
+    goto done;
+  }
+  out->certificate = turbo_agent_executable_plan_certificate_json_value(out->plan);
+  if (!out->certificate) { rc = SALTS_ENOMEM; goto done; }
+  rc = SALTS_OK;
+done:
+  free((void *)capabilities);
+  if (rc != SALTS_OK) turbo_agent_harness_admission_destroy(out);
+  return rc;
+}
+
+static int turbo_agent_harness_require_scope(turbo_agent_harness_t *harness,
+    turbo_agent_session_t *session, turbo_agent_compile_diagnostic_t *out_diagnostic) {
+  int rc;
+  if (!harness->compiled_attempt_thread_id && session) {
+    const char *current_thread_id = turbo_agent_session_thread_id(session);
+    if (current_thread_id && current_thread_id[0]) {
+      const size_t thread_id_size = strlen(current_thread_id) + 1;
+      char *thread_id_copy = (char *)malloc(thread_id_size);
+      if (!thread_id_copy) {
+        rc = SALTS_ENOMEM;
+        return rc;
+      }
+      memcpy(thread_id_copy, current_thread_id, thread_id_size);
+      /* Harness serializes compiled Inspect against Session operations. */
+      harness->compiled_attempt_thread_id = thread_id_copy;
+    }
+  }
+  if (!harness->compiled_attempt_thread_id || !harness->compiled_attempt_thread_id[0]) {
+    rc = turbo_agent_harness_compiled_reject(
+        out_diagnostic, TURBO_AGENT_COMPILE_SOURCE_INVALID,
+        "durable compiled Inspect requires a stable Session thread ID; configure one or complete a Session Run first");
+    return rc;
+  }
+  return SALTS_OK;
+}
+
+/* Job metadata selects an existing execution contract; it never grants one. */
+static int turbo_agent_harness_job_snapshot(turbo_agent_runtime_t *runtime,
+    const char *job_id, uint32_t expected, const char *thread_id,
+    json_value_t **out, turbo_agent_compile_diagnostic_t *diagnostic) {
+  turbo_agent_job_t *job = NULL;
+  json_value_t *snapshot = NULL;
+  const json_value_t *binding;
+  int rc = turbo_agent_job_open(runtime, job_id, &job);
+  if (rc == SALTS_OK) rc = turbo_agent_job_get_snapshot(job, &snapshot);
+  turbo_agent_job_destroy(job);
+  if (rc != SALTS_OK) {
+    (void)turbo_agent_harness_compiled_reject(diagnostic,
+        TURBO_AGENT_COMPILE_SOURCE_INVALID, "could not read the complete persisted Job binding");
+    return rc;
+  }
+  binding = json_object_get(snapshot, "attempt");
+  if (strcmp(json_get_string(snapshot, "state"), "attempt_bound") ||
+      turbo_runtime_json_value_as_int64(json_object_get(snapshot, "revision"), -1) != expected) {
+    (void)turbo_agent_harness_compiled_reject(diagnostic,
+        TURBO_AGENT_COMPILE_SOURCE_INVALID, "Job is not bound at the expected revision");
+    rc = SALTS_EBUSY;
+  } else if (!binding || strcmp(json_get_string(binding, "thread_id"), thread_id)) {
+    rc = turbo_agent_harness_compiled_reject(diagnostic,
+        TURBO_AGENT_COMPILE_SOURCE_INVALID, "Job attempt scope does not match this Harness thread");
+  }
+  if (rc != SALTS_OK) { json_free(snapshot); return rc; }
+  *out = snapshot;
+  return SALTS_OK;
+}
+
+void turbo_agent_harness_job_proof_destroy(turbo_agent_job_proof_t *proof) {
+  turbo_agent_harness_admission_destroy(&proof->admission);
+  json_free(proof->snapshot);
+  memset(proof, 0, sizeof(*proof));
+}
+
+int turbo_agent_harness_require_job_active(turbo_agent_runtime_t *runtime,
+    const json_value_t *snapshot, turbo_agent_compile_diagnostic_t *diagnostic) {
+  int rc = turbo_agent_job_check_active(runtime, json_get_string(snapshot, "id"),
+      (uint32_t)turbo_runtime_json_value_as_int64(json_object_get(snapshot, "revision"), -1));
+  if (rc != SALTS_OK && diagnostic) {
+    diagnostic->status = TURBO_AGENT_COMPILE_SOURCE_INVALID;
+    (void)snprintf(diagnostic->message, sizeof(diagnostic->message),
+        "Job progress fenced by cancellation or unreadable control evidence (status %d)", rc);
+  }
+  return rc;
+}
+
+int turbo_agent_harness_prepare_job_proof(turbo_agent_harness_t *harness,
+    const char *id, uint32_t expected, int require_active, const turbo_agent_compiler_config_t *config,
+    turbo_agent_compile_diagnostic_t *diagnostic, turbo_agent_job_proof_t *out) {
+  turbo_agent_session_t *session = turbo_agent_app_session(harness->app);
+  const json_value_t *proposal;
+  int rc;
+  memset(out, 0, sizeof(*out));
+  out->harness = harness;
+  out->runtime = turbo_agent_session_runtime(session);
+  out->agent = turbo_agent_session_agent(session);
+  rc = turbo_agent_harness_require_scope(harness, session, diagnostic);
+  if (rc != SALTS_OK) goto fail;
+  if (!out->agent || !out->runtime ||
+      turbo_agent_tool_authority_snapshot_get(out->agent, &out->authority)) {
+    rc = turbo_agent_harness_compiled_reject(diagnostic, TURBO_AGENT_COMPILE_CAPABILITY_DENIED,
+        "Harness has no readable Host Tool Authority or Runtime snapshot");
+    goto fail;
+  }
+  rc = turbo_agent_harness_job_snapshot(out->runtime, id, expected,
+      harness->compiled_attempt_thread_id, &out->snapshot, diagnostic);
+  if (rc != SALTS_OK) goto fail;
+  if (require_active) {
+    rc = turbo_agent_harness_require_job_active(out->runtime, out->snapshot, diagnostic);
+    if (rc != SALTS_OK) goto fail;
+  }
+  proposal = json_object_get(out->snapshot, "proposal");
+  rc = turbo_agent_harness_verify_job_source(harness, out->snapshot, diagnostic);
+  if (rc != SALTS_OK) goto fail;
+  rc = turbo_agent_harness_compile_inspect(harness, config,
+      json_get_string(proposal, "source_json"),
+      json_string_len(json_object_get(proposal, "source_json")), &out->authority,
+      &out->admission, diagnostic);
+  if (rc != SALTS_OK) goto fail;
+  if (snprintf(out->plan_hash, sizeof(out->plan_hash), "%016" PRIx64,
+          (uint64_t)turbo_agent_executable_plan_hash(out->admission.plan)) < 0) {
+    rc = SALTS_EIO;
+    goto fail;
+  }
+  return SALTS_OK;
+fail:
+  turbo_agent_harness_job_proof_destroy(out);
+  return rc;
+}
+
+static json_value_t *turbo_agent_harness_job_reference(
+    const json_value_t *snapshot, const json_value_t *summary,
+    const turbo_agent_compiled_inspect_run_t *run) {
+  json_value_t *reference = json_create_object();
+  const json_value_t *proposal = json_object_get(snapshot, "proposal");
+  if (!reference ||
+      turbo_runtime_json_object_set_int64(reference, "schema_version", 1) ||
+      turbo_runtime_json_object_set_string(reference, "kind", "compiled_inspect") ||
+      turbo_runtime_json_object_set_string(reference, "job_id", json_get_string(snapshot, "id")) ||
+      turbo_runtime_json_object_set_int64(reference, "job_revision", json_get_int(snapshot, "revision", -1)) ||
+      turbo_runtime_json_object_set_int64(reference, "proposal_version", json_get_int(proposal, "revision", -1)) ||
+      turbo_runtime_json_object_set_string(reference, "thread_id", run->thread_id) ||
+      turbo_runtime_json_object_set_string(reference, "attempt_id", run->attempt_id) ||
+      turbo_runtime_json_object_set_string(reference, "attempt_record_id", run->attempt_record_id) ||
+      turbo_runtime_json_object_set_string(reference, "run_id", json_get_string(summary, "run_id")) ||
+      turbo_runtime_json_object_set_string(reference, "run_thread_id", json_get_string(summary, "thread_id")) ||
+      turbo_runtime_json_object_set_string(reference, "execution_id", run->execution_id) ||
+      turbo_runtime_json_object_set_string(reference, "plan_hash", run->plan_hash) ||
+      turbo_runtime_json_object_set_int64(reference, "authority_generation", (int64_t)run->authority.generation)) {
+    json_free(reference);
+    return NULL;
+  }
+  return reference;
+}
+
+/* A synchronous compiled Inspect uses the existing Session/Runtime Run.
+ * The graph separates admission/start/execution; the attempt and compiled
+ * journal persist before callback dispatch. Normal completion persists a Run
+ * state_snapshot, not a guaranteed checkpoint at every graph edge. */
 static int turbo_agent_harness_execute_compiled_inspect_attempt_impl(
     turbo_agent_harness_t *harness,
     const turbo_agent_compiler_config_t *compiler_config,
     const char *source_json, size_t source_json_size,
     const turbo_tool_execution_context_t *context,
-    const char *attempt_id,
+    const char *attempt_id, const char *job_id, uint32_t expected_job_revision,
     turbo_agent_compile_diagnostic_t *out_diagnostic,
     turbo_tool_status_t *out_tool_status,
     json_value_t **out_result,
-    json_value_t **out_certificate) {
+    json_value_t **out_certificate, json_value_t **out_reference, int reserved) {
+  turbo_agent_inspect_admission_t admission = {0};
+  json_value_t *job_snapshot = NULL;
+  json_value_t *job_reference = NULL;
   turbo_agent_executable_plan_t *plan = NULL;
-  const turbo_tool_registry_t *registry;
   const turbo_tool_registry_t *approved;
   turbo_agent_session_t *session = NULL;
   turbo_agent_t *agent = NULL;
   turbo_agent_runtime_t *runtime = NULL;
   turbo_agent_tool_authority_snapshot_t authority = {0};
-  turbo_agent_compiler_config_t effective_config;
-  const char **effective_capabilities = NULL;
   const char *name;
   const char *result_schema_json = NULL;
-  const json_value_t *result_schema = NULL;
   turbo_tool_effect_flags_t effects = TURBO_TOOL_EFFECT_UNKNOWN;
-  turbo_agent_compile_status_t compiled;
   turbo_agent_compiled_inspect_run_t compiled_run = {0};
   turbo_graph_t *graph = NULL;
   json_value_t *initial_state = NULL;
@@ -1092,9 +1377,9 @@ static int turbo_agent_harness_execute_compiled_inspect_attempt_impl(
   char plan_hash[32];
   int attempt_key_width;
   const char *thread_id;
-  int strict_result = 0;
   int rc = SALTS_EIO;
 
+  if (out_reference) *out_reference = NULL;
   if (out_result) *out_result = NULL;
   if (out_certificate) *out_certificate = NULL;
   if (out_tool_status) *out_tool_status = TURBO_TOOL_INVALID_ARGUMENT;
@@ -1104,40 +1389,28 @@ static int turbo_agent_harness_execute_compiled_inspect_attempt_impl(
       compiler_config->abi_version != TURBO_AGENT_COMPILER_CONFIG_ABI_VERSION ||
       !compiler_config->deny_unlisted_capabilities ||
       (compiler_config->allowed_capability_count && !compiler_config->allowed_capabilities) ||
-      !source_json || !source_json_size ||
-      !turbo_agent_compiled_inspect_attempt_id_valid(attempt_id) ||
-      !out_result || !out_certificate || !out_tool_status ||
+      (job_id ? (!turbo_agent_compiled_inspect_key_component_valid(job_id, 64) ||
+          expected_job_revision > TURBO_AGENT_JOB_MAX_REVISIONS || !out_reference ||
+          out_reference == out_result || out_reference == out_certificate ||
+          source_json || source_json_size || attempt_id) :
+          (!source_json || !source_json_size ||
+           !turbo_agent_compiled_inspect_attempt_id_valid(attempt_id))) ||
+      !out_result || !out_certificate || out_result == out_certificate || !out_tool_status ||
       (context && (context->abi_version != TURBO_TOOL_EXECUTION_CONTEXT_ABI_VERSION ||
                    context->struct_size < sizeof(*context)))) {
     return SALTS_EINVAL;
   }
 
-  rc = turbo_agent_harness_begin_submit(harness);
-  if (rc != SALTS_OK) return rc;
+  if (!reserved) {
+    rc = turbo_agent_harness_begin_submit(harness);
+    if (rc != SALTS_OK) return rc;
+  }
 
   session = turbo_agent_app_session(harness->app);
   agent = turbo_agent_session_agent(session);
   runtime = turbo_agent_session_runtime(session);
-  if (!harness->compiled_attempt_thread_id && session) {
-    const char *current_thread_id = turbo_agent_session_thread_id(session);
-    if (current_thread_id && current_thread_id[0]) {
-      const size_t thread_id_size = strlen(current_thread_id) + 1;
-      char *thread_id_copy = (char *)malloc(thread_id_size);
-      if (!thread_id_copy) {
-        rc = SALTS_ENOMEM;
-        goto done;
-      }
-      memcpy(thread_id_copy, current_thread_id, thread_id_size);
-      /* Harness serializes compiled Inspect against Session operations. */
-      harness->compiled_attempt_thread_id = thread_id_copy;
-    }
-  }
-  if (!harness->compiled_attempt_thread_id || !harness->compiled_attempt_thread_id[0]) {
-    rc = turbo_agent_harness_compiled_reject(
-        out_diagnostic, TURBO_AGENT_COMPILE_SOURCE_INVALID,
-        "durable compiled Inspect requires a stable Session thread ID; configure one or complete a Session Run first");
-    goto done;
-  }
+  rc = turbo_agent_harness_require_scope(harness, session, out_diagnostic);
+  if (rc != SALTS_OK) goto done;
   if (!agent || !runtime ||
       turbo_agent_tool_authority_snapshot_get(agent, &authority) != 0) {
     rc = turbo_agent_harness_compiled_reject(
@@ -1145,52 +1418,31 @@ static int turbo_agent_harness_execute_compiled_inspect_attempt_impl(
         "Harness has no readable Host Tool Authority or Runtime snapshot");
     goto done;
   }
-  rc = turbo_agent_harness_compiler_authority_configure(
-      compiler_config, &authority, &effective_config,
-      &effective_capabilities);
+  if (job_id) {
+    const json_value_t *proposal;
+    const json_value_t *binding;
+    rc = turbo_agent_harness_job_snapshot(runtime, job_id, expected_job_revision,
+        harness->compiled_attempt_thread_id, &job_snapshot, out_diagnostic);
+    if (rc != SALTS_OK) goto done;
+    rc = turbo_agent_harness_require_job_active(runtime, job_snapshot, out_diagnostic);
+    if (rc != SALTS_OK) goto done;
+    rc = turbo_agent_harness_verify_job_source(harness, job_snapshot, out_diagnostic);
+    if (rc != SALTS_OK) goto done;
+    proposal = json_object_get(job_snapshot, "proposal");
+    binding = json_object_get(job_snapshot, "attempt");
+    source_json = json_get_string(proposal, "source_json");
+    source_json_size = json_string_len(json_object_get(proposal, "source_json"));
+    attempt_id = json_get_string(binding, "attempt_id");
+  }
+  rc = turbo_agent_harness_compile_inspect(harness, compiler_config, source_json,
+      source_json_size, &authority, &admission, out_diagnostic);
   if (rc != SALTS_OK) goto done;
-
-  registry = turbo_agent_app_tool_registry(harness->app);
-  if (!registry) {
-    rc = turbo_agent_harness_compiled_reject(
-        out_diagnostic, TURBO_AGENT_COMPILE_UNRESOLVED_TOOL,
-        "Harness has no configured RuntimeTools registry");
-    goto done;
-  }
-  compiled = turbo_agent_compile_plan_json(
-      &effective_config, registry, source_json, source_json_size, &plan,
-      out_diagnostic);
-  if (compiled != TURBO_AGENT_COMPILE_OK || !plan) {
-    rc = SALTS_EPROTO;
-    goto done;
-  }
-
-  approved = turbo_agent_executable_plan_approved_tools(plan);
-  name = turbo_agent_executable_plan_tool_name(plan);
-  if (!approved || !name ||
-      turbo_tool_registry_get_effects(approved, name, &effects) != TURBO_TOOL_OK ||
-      !(effects == TURBO_TOOL_EFFECT_PURE ||
-        ((effects & TURBO_TOOL_EFFECT_READ) &&
-         (effects & ~(TURBO_TOOL_EFFECT_READ | TURBO_TOOL_EFFECT_NETWORK)) == 0))) {
-    rc = turbo_agent_harness_compiled_reject(
-        out_diagnostic, TURBO_AGENT_COMPILE_TEMPLATE_VIOLATION,
-        "Inspect requires declared PURE or READ(+NETWORK) effects");
-    goto done;
-  }
-  if (turbo_tool_registry_get_result_contract(
-          approved, name, &result_schema_json, &result_schema, &strict_result) !=
-          TURBO_TOOL_OK || !result_schema_json || !result_schema || !strict_result) {
-    rc = turbo_agent_harness_compiled_reject(
-        out_diagnostic, TURBO_AGENT_COMPILE_TOOL_SCHEMA_INVALID,
-        "compiled Inspect requires a declared strict result schema");
-    goto done;
-  }
-
-  certificate = turbo_agent_executable_plan_certificate_json_value(plan);
-  if (!certificate) {
-    rc = SALTS_ENOMEM;
-    goto done;
-  }
+  plan = admission.plan;
+  certificate = admission.certificate;
+  approved = admission.approved;
+  name = admission.name;
+  result_schema_json = admission.result_schema;
+  effects = admission.effects;
   *out_certificate = json_clone(certificate);
   if (!*out_certificate) {
     rc = SALTS_ENOMEM;
@@ -1263,6 +1515,7 @@ static int turbo_agent_harness_execute_compiled_inspect_attempt_impl(
   compiled_run.thread_id = thread_id;
   compiled_run.tool_name = name;
   compiled_run.attempt_id = attempt_id;
+  compiled_run.job_snapshot = job_snapshot;
   compiled_run.result_schema_json = result_schema_json;
   compiled_run.effects = effects;
   snprintf(compiled_run.plan_hash, sizeof(compiled_run.plan_hash), "%s", plan_hash);
@@ -1323,6 +1576,41 @@ static int turbo_agent_harness_execute_compiled_inspect_attempt_impl(
     rc = SALTS_EPROTO;
     goto done;
   }
+  if (job_snapshot) {
+    rc = turbo_agent_harness_verify_job_source(harness, job_snapshot, out_diagnostic);
+    if (rc != SALTS_OK) goto done;
+    rc = turbo_agent_harness_require_job_active(runtime, job_snapshot, out_diagnostic);
+    if (rc != SALTS_OK) goto done;
+    if (context && context->cancel_token) {
+      rc = turbo_cancel_token_check(context->cancel_token);
+      if (rc != SALTS_OK) {
+        if (out_diagnostic) {
+          out_diagnostic->status = TURBO_AGENT_COMPILE_SOURCE_INVALID;
+          (void)snprintf(out_diagnostic->message, sizeof(out_diagnostic->message),
+              "Job result withheld after cancellation/deadline; canonical attempt remains unchanged");
+        }
+        goto done;
+      }
+    }
+    const char *run_id = json_get_string(summary, "run_id");
+    const char *run_thread_id = json_get_string(summary, "thread_id");
+    const char *run_status = json_get_string(summary, "status");
+    if (!run_id || !run_id[0] || !run_thread_id || !run_thread_id[0] ||
+        !run_status || strcmp(run_status, "completed")) {
+      rc = turbo_agent_harness_compiled_reject(out_diagnostic,
+          TURBO_AGENT_COMPILE_SOURCE_INVALID, "Job delivery has no completed Runtime Run summary");
+      goto done;
+    }
+    job_reference = turbo_agent_harness_job_reference(job_snapshot, summary, &compiled_run);
+    if (!job_reference) {
+      (void)turbo_agent_harness_compiled_reject(out_diagnostic,
+          TURBO_AGENT_COMPILE_OUT_OF_MEMORY, "could not allocate Job execution reference after result commit");
+      rc = SALTS_ENOMEM;
+      goto done;
+    }
+    *out_reference = job_reference;
+    job_reference = NULL;
+  }
   *out_result = compiled_run.result;
   compiled_run.result = NULL;
   *out_tool_status = compiled_run.tool_status;
@@ -1332,6 +1620,9 @@ done:
   if (out_tool_status && compiled_run.plan &&
       compiled_run.tool_status != TURBO_TOOL_INVALID_ARGUMENT)
     *out_tool_status = compiled_run.tool_status;
+  if (job_id && out_tool_status && (rc == SALTS_ECANCELED || rc == SALTS_ETIMEDOUT))
+    *out_tool_status = rc == SALTS_ETIMEDOUT ? TURBO_TOOL_DEADLINE_EXCEEDED : TURBO_TOOL_CANCELLED;
+  json_free(job_reference);
   turbo_runtime_json_destroy(compiled_run.result);
   turbo_runtime_json_destroy(result_state);
   turbo_runtime_json_destroy(summary);
@@ -1341,8 +1632,8 @@ done:
   free(owned_thread_id);
   free(execution_id);
   turbo_agent_executable_plan_destroy(plan);
-  free((void *)effective_capabilities);
-  turbo_agent_harness_end_failed_submit(harness);
+  json_free(job_snapshot);
+  if (!reserved) turbo_agent_harness_end_submit(harness);
   return rc;
 }
 
@@ -1357,8 +1648,8 @@ int turbo_agent_harness_execute_compiled_inspect_attempt_json(
     json_value_t **out_result,
     json_value_t **out_certificate) {
   return turbo_agent_harness_execute_compiled_inspect_attempt_impl(
-      harness, compiler_config, source_json, source_json_size, context, attempt_id,
-      out_diagnostic, out_tool_status, out_result, out_certificate);
+      harness, compiler_config, source_json, source_json_size, context, attempt_id, NULL, 0,
+      out_diagnostic, out_tool_status, out_result, out_certificate, NULL, 0);
 }
 
 int turbo_agent_harness_execute_compiled_inspect_json(
@@ -1374,10 +1665,32 @@ int turbo_agent_harness_execute_compiled_inspect_json(
   int rc;
   if (!attempt_id) return SALTS_ENOMEM;
   rc = turbo_agent_harness_execute_compiled_inspect_attempt_impl(
-      harness, compiler_config, source_json, source_json_size, context, attempt_id,
-      out_diagnostic, out_tool_status, out_result, out_certificate);
+      harness, compiler_config, source_json, source_json_size, context, attempt_id, NULL, 0,
+      out_diagnostic, out_tool_status, out_result, out_certificate, NULL, 0);
   free(attempt_id);
   return rc;
+}
+
+int turbo_agent_harness_execute_job_inspect_json(
+    turbo_agent_harness_t *harness, const char *job_id, uint32_t expected_job_revision,
+    const turbo_agent_compiler_config_t *compiler_config,
+    const turbo_tool_execution_context_t *context,
+    turbo_agent_compile_diagnostic_t *out_diagnostic, turbo_tool_status_t *out_tool_status,
+    json_value_t **out_result, json_value_t **out_certificate, json_value_t **out_reference) {
+  /* Empty strings keep invalid job_id on Job validation, never on the legacy
+   * source/attempt path. All outputs are initialized by the common entry. */
+  return turbo_agent_harness_execute_compiled_inspect_attempt_impl(
+      harness, compiler_config, NULL, 0, context, NULL, job_id ? job_id : "",
+      expected_job_revision, out_diagnostic, out_tool_status, out_result,
+      out_certificate, out_reference, 0);
+}
+
+int turbo_agent_harness_execute_job_reserved(turbo_agent_harness_t *harness,
+    const char *id, uint32_t revision, const turbo_agent_compiler_config_t *config,
+    const turbo_tool_execution_context_t *context, turbo_agent_compile_diagnostic_t *diagnostic,
+    turbo_tool_status_t *status, json_value_t **result, json_value_t **certificate, json_value_t **reference) {
+  return turbo_agent_harness_execute_compiled_inspect_attempt_impl(harness, config,
+      NULL, 0, context, NULL, id, revision, diagnostic, status, result, certificate, reference, 1);
 }
 
 static int turbo_agent_harness_submit(turbo_agent_harness_t *harness,
@@ -1477,12 +1790,12 @@ fail_running_execution:
 fail_execution:
   turbo_agent_harness_execution_release(execution);
   turbo_agent_harness_execution_release(execution);
-  turbo_agent_harness_end_failed_submit(harness);
+  turbo_agent_harness_end_submit(harness);
   return rc;
 
 fail:
   turbo_graph_destroy(graph);
-  turbo_agent_harness_end_failed_submit(harness);
+  turbo_agent_harness_end_submit(harness);
   return rc;
 }
 

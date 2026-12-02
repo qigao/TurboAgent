@@ -251,9 +251,11 @@ If any normal persistence gate returns an error, no stop audit is attempted. Thi
 includes admission/review API errors whose public return cannot distinguish a
 pre-write rejection from a committed write with lost acknowledgement. An unacknowledged
 manifest or EALREADY namespace never permits appending a stop to an older report.
-The possible prefix remains for explicit inspection; there is no read/list/put fallback.
+The possible prefix remains for explicit inspection; a separate gate-failure observation
+described below retains the returned error without resolving that prefix. There is no read/list/put fallback.
 Cleanup audit itself stops at its first error or conflicting id, without overwrite,
-retry or further writes. Accepted owners are released even then. Independent terminal
+retry or further cleanup writes. One independent failure observation can retain that
+error as described below. Accepted owners are released even then. Independent terminal
 observations can therefore survive without the report stop row.
 
 Successful stop auditing preserves the original return code/phase. A cleanup audit
@@ -272,6 +274,141 @@ persisted stop phase/code and independent failed-return/model/tool/delivery coun
 The old report id cannot run again; current-policy denial and a distinct healthy report
 are still required. These tests qualify the specified boundaries, not arbitrary crashes,
 complete lifecycle/error coverage, external-effect certainty or delivery recovery.
+
+### Post-drain persistence-gate failures
+
+Once the manifest is acknowledged, a normal gate error triggers one independent atomic
+create in report_gate_failures at demo-gate-failure, after every accepted task is cancelled
+and drained. It records version 1 post_drain_report_gate_failure_observation semantics,
+report/parent identity, original operation phase, exact gate_id, gate_return_code, origin
+monotonic observation time and the acknowledged prefix. The prospective key is reserved
+in the current sixteen-key manifest. No task/result/prompt/tool payload is copied.
+
+gate_outcome is always unresolved: an admission/review error may precede any write, or a
+gate can commit and lose its acknowledgement. The error observation does not acknowledge
+that gate, prove pool acceptance or handoff, or justify reissuing the report. No normal
+gate/stop writes follow the failed gate, and no failed operation is read back, retried or
+overwritten. This separate diagnostic write does not change the original returned error
+or phase. Its own error/conflict/lost acknowledgement is retained in the optional
+gate_audit_attempted/gate_audit_code diagnostics, and the CLI reports both errors.
+There is no retry of the error observation and no recursive error logger.
+
+An unacknowledged/conflicting manifest does not authorize this write; preflight failures
+also have no owned manifest. A crash or storage failure can still leave no error record.
+Presence proves only that this serialized Host reached the post-drain observation after
+the reported error, not that the function returned or an external delivery occurred.
+The normal successful path still has eleven writes. Existing Runtime/Router/Journal
+schemas and installed APIs remain unchanged.
+
+Five additional seven-application process cases cut before/after the error observation,
+after original error return, after its committed write loses acknowledgement, and after
+a gate error with no gate record. Reopened owners and the real CLI check the original
+prefix/error and independent model/tool/error-return/handoff/delivery counters. Both
+ambiguous committed and absent gates remain unresolved; old ids cannot be reissued.
+
+### Cleanup failures in the same diagnostic namespace
+
+If operational stop auditing fails, the Host attempts one version-2 record at the same
+reserved report_gate_failures / demo-gate-failure key. It uses
+post_drain_report_cleanup_failure_observation semantics and retains both the original
+operation_phase/operation_code and the cleanup gate_return_code. Normal acknowledged
+gate ids and separately acknowledged_cleanup terminal-observation ids are ordered
+metadata; no result payload or second task owner is created. The manifest and existing
+normal-gate version-1 format remain unchanged.
+
+For an error from a cleanup persistence API, gate_id names its exact prospective
+observation/stop key and gate_outcome remains unresolved. A committed row with a lost
+acknowledgement may be present, but it is not added to acknowledged_cleanup. If cleanup
+construction fails outside a persistence gate, gate_id is null and gate_outcome is
+not_attempted; earlier acknowledged cleanup writes can still be present. Acknowledgement
+is captured immediately after a successful write, before later projection/allocation.
+
+The original return contract remains: a cleanup error returns that code at stop-audit,
+with the earlier operation retained in optional diagnostics. The separate failure
+observation cannot replace either error; its own error/conflict/lost acknowledgement
+is gate_audit_code, with no recursive logging, retry, readback or fallback. Existing
+ids are never overwritten. No new key, installed API or Router/Runtime/Journal schema
+is introduced, and normal successful reports still have eleven writes.
+
+Inspection accepts version 1 and version 2 independently. Version 2 must match the
+exact normal prefix, original stop phase and legal retained result segment. Confirmed
+cleanup rows must exist in order. Only the failed gate can additionally exist without
+acknowledgement; later/unrelated cleanup rows are rejected. A surviving stop row must
+agree on the original error/phase and precede the diagnostic observation time. These
+checks establish historical consistency, not authenticity, delivery or recovery rights.
+
+Five additional crash cases exercise cleanup-observation and stop-row errors, diagnostic
+commit boundaries and diagnostic lost acknowledgement. The process oracle separately
+counts original model/tool work, error returns and application delivery; old report ids
+remain unusable. Unit tests additionally project a construction-only error without
+inventing a persistence attempt; this is not an allocator-fault qualification.
+
+### Explicit inspection after restart
+
+After the prior application owner has drained/closed, inspect a known report without
+configuring models or creating another report:
+
+```sh
+single_agent_report --inspect ./audit demo actual-host-parent-run-id
+```
+
+The expected parent is supplied by the caller, not adopted from the persisted report.
+This mode opens the existing Host and four canonical SQLite databases with creation
+disabled. It follows the normal SQLite owner/lock/open contract; this is an application
+read-only operation, not a new filesystem-read-only SQLite backend. It creates no Agent,
+pool, model transport, review callback or tool registry, ignores model/report environment
+configuration, and never submits, cancels, resumes, delivers or writes Runtime records.
+Missing databases fail without a memory fallback or database creation.
+
+The example-private single_agent_report_inspect helper accepts an independent Host store,
+explicit trusted endpoint-to-Runtime bindings, a report id and the expected parent.
+Bindings are scoped separately for model-only and reviewed tool-loop routers, so the
+same endpoint id in those two pools need not identify the same store. The helper does
+not discover paths, providers or authority from persisted/model data. Owners must be
+quiescent and store access serialized for the entire call. The CLI uses its fixed original
+draft/review/synthesis/delivery bindings; embedding Hosts supply their actual bindings.
+
+Inspection reads exactly the report manifest and the sixteen known phase keys, including
+five optional cleanup keys and the optional gate-failure key. It accepts prior ten- and
+fifteen-key manifests as well as the current sixteen-key version. Current manifest/ready/stop/error fields, versions, bounded strings,
+duplicate fields and references are checked; existing typed Router loaders validate their
+own schemas and limits. Unknown versions/fields and contradictory normal phase prefixes,
+route/task/Execution/thread/parent identities, review checkpoint/segment links and stop
+references fail closed. Standalone terminal cleanup observations can exist without a
+stop row, as after an unacknowledged cleanup write. A version-1 normal gate-failure record
+must reference the exact acknowledged prefix; only its failed normal gate may be present
+or absent, with no later gate or stop records. Version 2 follows the cleanup contract
+above. An error key absent from an older manifest is rejected.
+
+Referenced canonical Runs/checkpoints are loaded only by their original recorded ids
+from the caller-bound store, checking their identities and parent/thread lineage. There
+is no latest-thread-head substitution or get/list/put fallback. Approval resume can update
+the same Run from interrupted to completed; its current status must not replace an older
+pending observation. Historical checkpoint status is checked at the original checkpoint.
+Runtime segment checkpoints use interrupted status for approval, cancellation and
+deadline snapshots, while the corresponding Run/summary can be interrupted, cancelled
+or timed_out. Inspection checks that explicit mapping rather than requiring equal
+status strings. Deterministic Runtime segment tests generate actual cancelled/timed-out
+Runs and interrupted checkpoints, and reject corrupted checkpoint outcome strings.
+The reader verifies reference identities and selected canonical metadata, not signed
+provenance, a complete Runtime/graph payload, model answer quality or external effects.
+
+Success returns one independently owned metadata JSON object, bounded to 384 KiB, with
+historical_report_trace_inspection semantics, the validated manifest and records by phase.
+Absent optional records are explicit JSON nulls: they do not prove work/effects never
+started. delivery_proven and recovery_authorized are always false. In particular identical
+ready/stop rows can precede API return, follow return or follow application delivery.
+Inspection does not reconstruct the original function return or grant any retry/resume.
+Missing referenced canonical records, corrupt data and all other backend errors withhold
+the entire output. Release success with json_free; returned data retains no store/handle.
+
+Backend reads/JSON allocations occur before projection limits. This is bounded logical
+reconciliation over trusted stores, not a cross-store snapshot transaction, authentication
+mechanism, power-loss qualification, automatic lifecycle audit or recovery coordinator.
+The report crash cases also run the actual CLI inspection before and after explicit
+reconciliation in separate processes, without model environment settings. Unit tests
+reject malformed/cross-task metadata and canonical anchors and require store writes/list
+scans and model/tool counters to remain unchanged during inspection.
 
 ## Two application routes
 

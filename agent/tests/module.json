@@ -20,7 +20,8 @@
             "chttp_app",
             "cmeta_cmeta",
             "cmeta_cstl",
-            "sqlite3"
+            "sqlite3",
+            "agent_compiler"
           ],
           "includeDirs": ["."]
         },

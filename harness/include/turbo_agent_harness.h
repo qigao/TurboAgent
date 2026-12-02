@@ -57,6 +57,16 @@ TURBO_HARNESS_API void turbo_agent_harness_run_options_init(turbo_agent_harness_
 
 TURBO_HARNESS_API turbo_agent_harness_t *
 turbo_agent_harness_create(const turbo_agent_harness_config_t *config);
+/**
+ * Construct with an explicit complete RuntimeStore, without memory fallback.
+ * Invalid configuration clears *out_harness and consumes no stores. Allocation
+ * before Session construction also consumes none. Once Session construction begins,
+ * RuntimeStore is consumed even on failure; MemoryStore transfers only on
+ * success. Executor is always borrowed. Callback completeness does not establish
+ * backend durability. Returns SALTS_OK, SALTS_EINVAL, SALTS_ENOMEM or SALTS_EIO.
+ */
+TURBO_HARNESS_API int turbo_agent_harness_create_with_store(
+    const turbo_agent_harness_config_t *config, turbo_agent_harness_t **out_harness);
 TURBO_HARNESS_API turbo_agent_harness_t *turbo_agent_harness_retain(turbo_agent_harness_t *harness);
 TURBO_HARNESS_API void turbo_agent_harness_release(turbo_agent_harness_t *harness);
 
@@ -156,6 +166,54 @@ TURBO_HARNESS_API int turbo_agent_harness_execute_compiled_inspect_attempt_json(
     turbo_tool_status_t *out_tool_status,
     json_value_t **out_result,
     json_value_t **out_certificate);
+
+/**
+ * Execute exactly the source/attempt frozen in a bound Job in this Harness's
+ * Runtime. job_id accepts 1..64 ASCII letters/digits/underscores/hyphens.
+ * expected_job_revision must match the complete current Job head (0..64).
+ * Missing/invalid/unbound Jobs, stale revisions and mismatched Harness thread
+ * scope reject before Run creation or tool dispatch. No source, thread or
+ * attempt override is accepted. Job lookup occurs inside Harness submission
+ * exclusion. The Host must also serialize all access/mutation to this Job.
+ *
+ * Compiler, current Host grants, result contract and stable-attempt recovery
+ * use the existing compiled Inspect path. STARTED/unknown attempts still refuse
+ * redispatch; committed attempts replay through Session finalization. Source
+ * freshness remains a Host responsibility: source_revision is only a stored
+ * label. The opt-in create_verified_with_store constructor additionally requires
+ * and invokes Host source/evidence callbacks; see turbo_agent_job_verifier.h.
+ * A durable cancellation request (turbo_agent_job_cancel.h) fences Job dispatch
+ * and replay with ECANCELED/TURBO_TOOL_CANCELLED. Control-read errors fail closed.
+ * The supplied token is checked again before Job result delivery: late cancel
+ * or deadline withholds result/reference even when the canonical attempt/Run
+ * committed. It does not rewrite that successful execution as cancelled or
+ * implicitly persist a cancellation request. Host must quiesce before recording
+ * durable cancellation; this API cannot force a blocking callback to terminate.
+ *
+ * On success, the three distinct output slots own independent JSON values:
+ * typed result, certificate and execution reference. The reference contains
+ * Job/proposal revision, thread/attempt identity, canonical attempt record ID,
+ * this delivery Runtime Run ID/thread, compiled execution metadata ID, plan
+ * hash and authority generation; it has no result
+ * payload and is not persisted as another result authority. It does not assert
+ * Job acceptance or external delivery. No Job record/schema is changed.
+ *
+ * Output JSON slots are cleared on rejection. After compilation a certificate
+ * can still accompany an execution failure, as on the existing path. If the
+ * result committed but reference allocation fails, ENOMEM is returned without
+ * publishing result/reference; explicit retry uses the same bound attempt.
+ * Policy stability, borrowed callback lifetimes and exclusive ownership follow
+ * execute_compiled_inspect_attempt_json throughout this synchronous operation.
+ */
+TURBO_HARNESS_API int turbo_agent_harness_execute_job_inspect_json(
+    turbo_agent_harness_t *harness, const char *job_id,
+    uint32_t expected_job_revision,
+    const turbo_agent_compiler_config_t *compiler_config,
+    const turbo_tool_execution_context_t *context,
+    turbo_agent_compile_diagnostic_t *out_diagnostic,
+    turbo_tool_status_t *out_tool_status,
+    json_value_t **out_result, json_value_t **out_certificate,
+    json_value_t **out_execution_reference);
 
 /**
  * Resume the harness default workflow.

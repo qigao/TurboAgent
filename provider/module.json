@@ -14,7 +14,7 @@
     ]
   },
   "public": {
-    "deps": ["turbo_runtime"],
+    "deps": ["runtime_data"],
     "includeDirs": ["include", "$root/include"]
   },
   "private": {

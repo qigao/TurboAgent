@@ -73,7 +73,10 @@ def main():
             config["presets"]["consumer"]["targetPlatform"] = "android-arm64"
         (project / "slate.json").write_text(json.dumps(config))
         files = ["harness/tests/test_turbo_agent_public_api.c", "harness/tests/test_turbo_agent_harness.c",
-                 "agent/tests/test_turbo_agent_runtime_remote_api.c", "tests/installed_sdk/consumer.cpp"]
+                 "agent/tests/test_turbo_agent_runtime_remote_api.c", "tests/installed_sdk/consumer.cpp",
+                 "tests/installed_sdk/provider.c", "harness/tests/test_turbo_agent_job.c",
+                 "harness/tests/test_turbo_agent_harness_compiled.c", "harness/tests/test_turbo_agent_job_file_verifier.c",
+                 "harness/tests/test_turbo_agent_job_execution.c"]
         if has_praktor:
             files.append("praktor_tools/tests/test_turbo_praktor_tool_pack.c")
         shutil.copy2(ROOT / "agent/tests/turbo_agent_test_support.h", project)
@@ -94,6 +97,8 @@ def main():
             shutil.copy2(src, project / src.name)
             targets[src.stem] = {"kind": "executable", "sources": {"files": [src.name]}, "test": {"timeout": 60},
                 "private": {"deps": list(native), "libs": [p.as_posix() for p in test_libs]}}
+        # Provider exposes JSON event/data, independent of the durable runtime.
+        targets["provider"]["private"] = {"deps": ["turbo_provider"], "libs": [test_libs[1].as_posix(), test_libs[-1].as_posix()]}
         (project / "module.json").write_text(json.dumps({"targets": targets}))
         command = "build" if args.android else "test"
         subprocess.run(["slate", command, "--preset", "consumer"], cwd=project, check=True)

@@ -15,15 +15,48 @@
             "salts",
             "turbo_agent",
             "turbo_provider",
-            "turbo_runtime"
+            "turbo_runtime",
+            "runtime_core",
+            "salts_crypto"
           ]
         },
         "test": {},
         "when": {
           "native": true
         }
-      }
+      },
+      "exclude": ["test_turbo_agent_job_file_verifier.c"]
     }
   ],
-  "include": ["process_crash/module.json"]
+  "include": ["process_crash/module.json"],
+  "targets": {
+    "test_turbo_agent_job_file_verifier": {
+      "kind": "executable",
+      "private": {
+        "deps": [
+          "turbo_agent_harness",
+          "tinytest",
+          "agent_compiler",
+          "json_parser",
+          "runtime_data",
+          "runtime_tools",
+          "salts",
+          "turbo_agent",
+          "turbo_provider",
+          "turbo_runtime",
+          "runtime_core",
+          "salts_crypto"
+        ]
+      },
+      "test": {
+        "labels": ["job-files"]
+      },
+      "when": {
+        "native": true
+      },
+      "sources": {
+        "files": ["test_turbo_agent_job_file_verifier.c"]
+      }
+    }
+  }
 }
